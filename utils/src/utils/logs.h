@@ -3,6 +3,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
+t_log* iniciar_logger(char* modulo);
 
 #endif

@@ -1,6 +1,9 @@
 #include <utils/hello.h>
 
 int main(int argc, char* argv[]) {
-    saludar("cpu");
-    return 0;
+    int conexion;
+
+    log_info(logger, "Iniciando CPU");
+    
+    conexion = crear_conexion(ip, puerto);
 }

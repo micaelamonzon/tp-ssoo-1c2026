@@ -1,15 +1,25 @@
-#include <utils/logs.h>
+#include "logs.h"
 
 t_log* iniciar_logger(char* modulo)
 {
-    char* extension = ".log"; // Está mal??
-    char* nombre_archivo = malloc(sizeof(modulo) + sizeof(extension));
+    char* extension = ".log";
+    //sizeof -> es para int, struc o t_log 
+    char* nombre_archivo = malloc(strlen(modulo) + strlen(extension) + 1);
 
-    *nombre_archivo = strcat(nombre_archivo, extension);
+    if(nombre_archivo == NULL) {
+      abort();
+    }
+
+    strcpy(nombre_archivo, modulo);
+    strcat(nombre_archivo, extension);
 	
-    t_log* nuevo_logger = log_create("tp0.log", "LOGGER", 1, LOG_LEVEL_INFO);
+    t_log* nuevo_logger = log_create(nombre_archivo, "LOGGER", 1, LOG_LEVEL_INFO);
+
+    free(nombre_archivo);
 	
-    if (nuevo_logger==NULL)
-		abort();
-	return nuevo_logger;
+    if(nuevo_logger == NULL) {
+      abort();
+    }
+		
+	  return nuevo_logger;
 }

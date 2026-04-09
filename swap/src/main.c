@@ -1,6 +1,9 @@
 #include <utils/hello.h>
-
+// Cliente
 int main(int argc, char* argv[]) {
-    saludar("swap");
-    return 0;
+    int conexion;
+
+    log_info(logger, "Iniciando SWAP");
+
+    conexion = crear_conexion(ip, puerto);
 }

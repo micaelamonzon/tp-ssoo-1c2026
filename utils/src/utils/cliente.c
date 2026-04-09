@@ -1,4 +1,4 @@
-#include <utils/server.h>
+#include "server.h"
 
 int crear_conexion(char *ip, char* puerto){
     int err;
@@ -12,8 +12,8 @@ int crear_conexion(char *ip, char* puerto){
 
 	err = getaddrinfo(ip, puerto, &hints, &server_info);
 
-    if(err!= 0){
-        gai_strerror(err); 
+    if(err != 0) {
+        log_error(logger, "Error en getaddrinfo: %s", gai_strerror(err));
         abort();
     }
 
@@ -40,7 +40,7 @@ int crear_conexion(char *ip, char* puerto){
 }
 
 void enviar_mensaje(char* mensaje, int socket_cliente){
-    send(socket_cliente,mensaje,strlen(mensaje) + 1,0);
+    send(socket_cliente, mensaje, strlen(mensaje) + 1,0);
 }
 
 void liberar_conexion(int socket_cliente)
