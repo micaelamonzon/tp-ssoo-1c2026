@@ -1,11 +1,14 @@
-#ifndef UTILS_H_
-#define UTILS_H_
+#ifndef UTILS_CLIENTE_H_
+#define UTILS_CLIENTE_H_
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <commons/log.h>
+#include <sys/socket.h>
 
-int crear_conexion(char* ip, char* puerto);
+
+int crear_conexion(char* ip, char* puerto,t_log* logger);
 void liberar_conexion(int socket_cliente);
 
 
-#endif /* UTILS_H_ */
+#endif 

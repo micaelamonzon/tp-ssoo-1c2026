@@ -1,5 +1,5 @@
-#include <utils/server.h>
-#include <errno.h>
+#include "server.h"
+
 
 int iniciar_servidor(t_log* logger)
 {
@@ -56,12 +56,13 @@ int iniciar_servidor(t_log* logger)
 
     // Corroboro que no haya fallado
     if(err == -1) {
-        log_error(logger, "Error en liste: %s", strerror(errno));
+        log_error(logger, "Error en listen: %s", strerror(errno));
         freeaddinfo(servinfo);
         close(socket_servidor);
         abort();
     }
 
+    // Libero memoria getaddrinfo
 	freeaddrinfo(servinfo);
 
 	log_trace(logger, "Listo para escuchar a mi cliente");
@@ -69,10 +70,20 @@ int iniciar_servidor(t_log* logger)
 	return socket_servidor;
 }
 
-int esperar_cliente(int socket_servidor) {
+int esperar_cliente(int socket_servidor, t_log* logger) {
+
+    int err; // Para el manejo de errores
+
     // Aceptamos un nuevo cliente
-    int socket_cliente = accept(socket_servidor, NULL, NULL);
-    log_info(logger, "Se conecto un cliente");
+    int socket_cliente = accept(socket_servidor, NULL, NULL); 
+
+    // Chequeo de Errores
+    if(err == -1){
+        log_error(logger, "Error en bind: %s", strerror(errno));
+        abort();
+    }
+    
+    log_info(logger, "Se conectó un cliente");
 
     return socket_cliente;
 }
