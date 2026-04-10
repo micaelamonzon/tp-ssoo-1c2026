@@ -8,6 +8,7 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <netdb.h>
+#include <commons/config.h>
 
 
 /**
@@ -15,7 +16,10 @@
 * @param logger Logger a utilizar para informar 
 * @return Socket del servidor
 */
-int iniciar_servidor(t_log*);
+
+extern t_log* logger;
+
+int iniciar_servidor(int puerto);
 
 int esperar_cliente(int, t_log*);
 int recibir_operacion(int);

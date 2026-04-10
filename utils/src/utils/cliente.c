@@ -1,6 +1,6 @@
 #include "cliente.h"
 
-int crear_conexion(char *ip, char* puerto,t_log* logger){
+int crear_conexion(char *ip, char* puerto){ //t_log* logger
     int err; // Para el manejo de errores
 
     struct addrinfo hints;
@@ -9,15 +9,15 @@ int crear_conexion(char *ip, char* puerto,t_log* logger){
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_PASSIVE;
 
 	err = getaddrinfo(ip, puerto, &hints, &server_info);
 
-    // Chequeo de errores
+    // Chequeo de errores 
+    /*
     if(err != 0) {
         log_error(logger, "Error en getaddrinfo: %s", gai_strerror(err));
         abort();
-    }
+    } */
 
 	int socket_cliente = socket(server_info->ai_family,
 								server_info->ai_socktype,
@@ -32,12 +32,12 @@ int crear_conexion(char *ip, char* puerto,t_log* logger){
     if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen) == -1){
         liberar_conexion(socket_cliente);
         freeaddrinfo(server_info);
-        abort();
+        return -1;
     }
 	
 	freeaddrinfo(server_info);
 
-    log_trace(logger, "Listo para conectar con el servidor.");
+    //log_trace(logger, "Listo para conectar con el servidor.");
 	
     return socket_cliente;
 }

@@ -3,4 +3,6 @@
 
 #include <utils/server.h> 
 
+void obtenerConfig();
+
 #endif

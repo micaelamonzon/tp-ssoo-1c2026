@@ -1,16 +1,22 @@
 #include "main.h"
+t_config* config;
+t_log* logger;
+t_log_level log_level;
+int puerto_escucha;
 
 // Kernel Memory es Servidor
 int main(int argc, char* argv[]) {
 
-    t_log_level log_level_info;
-    t_log* logger = log_create("kernel_memory.log", "KERNEL_MEMORY", true, log_level_info);
+    obtenerConfig();
 
-    iniciar_config();
+    logger = log_create("kernel_memory.log", "KERNEL_MEMORY", true, log_level);
+
+    log_info(logger, "KERNELMEMORY");
     
-    int socket_servidor= iniciar_servidor(logger);
-    int socket_cliente= esperar_cliente(socket_servidor,logger);
-    log_info(logger, "Iniciando Kernel Memory");
+    int socket_servidor = iniciar_servidor(puerto_escucha);
+    int socket_cpu = esperar_cliente(socket_servidor,logger); // conexion con CPU
+    //log_info(logger, "Iniciando Kernel Memory");
+    log_info(logger, "Se conecto con la CPU");
 
     /*int cliente = esperar_cliente(kernel_mem_fd, logger);
 
@@ -24,5 +30,8 @@ int main(int argc, char* argv[]) {
     return 0;
 }
 
-void obtenerConfiguracion(){
+void obtenerConfig(){
+    config = config_create("memory.config");
+    puerto_escucha = config_get_int_value(config,"PUERTO_ESCUCHA");
+    log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
 }
