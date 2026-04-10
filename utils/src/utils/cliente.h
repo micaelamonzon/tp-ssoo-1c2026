@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <commons/log.h>
 #include <sys/socket.h>
+#include <sys/types.h>
+#include <netdb.h>
 
 
 int crear_conexion(char* ip, char* puerto,t_log* logger);

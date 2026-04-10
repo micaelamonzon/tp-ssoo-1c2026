@@ -1,4 +1,5 @@
-#include <utils/utils.h>
+#include <utils/cliente.h>
+#include <utils/server.h>
 
 // Kernel Scheduler es Cliente y Servidor a la vez
 int main(int argc, char* argv[]) {

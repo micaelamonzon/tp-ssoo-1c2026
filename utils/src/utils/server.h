@@ -6,6 +6,8 @@
 #include <errno.h>
 #include <commons/log.h>
 #include <sys/socket.h>
+#include <sys/types.h>
+#include <netdb.h>
 
 
 /**

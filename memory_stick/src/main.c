@@ -1,4 +1,5 @@
-#include <utils/hello.h>
+#include <utils/server.h>
+#include <utils/cliente.h>
 // Servidor y cliente
 int main(int argc, char* argv[]) {
     t_log* logger = log_create("tp.log", "MEMORY_STICK", true, LOG_LEVEL_INFO);

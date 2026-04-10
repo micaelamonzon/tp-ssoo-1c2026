@@ -1,4 +1,4 @@
-#include <utils/utils.h>
+#include "main.h"
 
 // Kernel Memory es Servidor
 int main(int argc, char* argv[]) {
@@ -9,7 +9,7 @@ int main(int argc, char* argv[]) {
     iniciar_config();
     
     int socket_servidor= iniciar_servidor(logger);
-    int socket_cliente= esperar_cliente(/*socket_servidor*/,logger);
+    int socket_cliente= esperar_cliente(socket_servidor,logger);
     log_info(logger, "Iniciando Kernel Memory");
 
     /*int cliente = esperar_cliente(kernel_mem_fd, logger);
