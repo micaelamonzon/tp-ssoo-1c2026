@@ -2,24 +2,24 @@
 t_config* config;
 t_log* logger;
 t_log_level log_level;
-char* ip_kernel;
-char* puerto_kernel;
+char* ip_kernel_memory;
+char* puerto_kernel_memory;
 
 int main(int argc, char* argv[]) {
     obtenerConfig();
 
     logger = log_create("cpu.log", "CPU", true, log_level);
-    int socket_kernel = crear_conexion(ip_kernel,puerto_kernel); // conexion con kernel memory
-    if (socket_kernel == -1) {
+    int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    if (socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "cpu");
+    log_info(logger, "CPU conectada a Kernel Memory");
 }
 
-void obtenerConfig(){
+void obtenerConfig() {
     config = config_create("cpu.config");
-    ip_kernel = config_get_string_value(config,"IP_KERNEL");
-    puerto_kernel = config_get_string_value(config, "PUERTO_KERNEL");
-     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
+    ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
+    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+    log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
 }

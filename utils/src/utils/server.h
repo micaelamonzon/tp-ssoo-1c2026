@@ -10,8 +10,7 @@
 #include <netdb.h>
 #include <commons/config.h>
 
-
-/**
+/** 
 * @brief Devuelve un fd para un servidor que queda en espera para ser usado.
 * @param logger Logger a utilizar para informar 
 * @return Socket del servidor
@@ -19,9 +18,9 @@
 
 extern t_log* logger;
 
-int iniciar_servidor(int puerto);
+int iniciar_servidor(char* ip, char* puerto);
 
-int esperar_cliente(int, t_log*);
+int esperar_cliente(int);
 int recibir_operacion(int);
 
 #endif
