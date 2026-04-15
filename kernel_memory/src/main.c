@@ -12,10 +12,13 @@ int main(int argc, char* argv[]) {
     int socket_servidor = iniciar_servidor(ip_kernel_memory, puerto_kernel_memory);
     int socket_cpu = esperar_cliente(socket_servidor); 
     log_info(logger, "Se conecto con la CPU");
+
     int socket_memory_stick = esperar_cliente(socket_servidor); 
     log_info(logger, "Se conecto con el Memory Stick");
+
     int socket_kernel_scheduler = esperar_cliente(socket_servidor); 
     log_info(logger, "Se conecto con la Kernel Scheduler");
+    
     int socket_swap = esperar_cliente(socket_servidor);
     log_info(logger, "Se conecto con el Swap");
     

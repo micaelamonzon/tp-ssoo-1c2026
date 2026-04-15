@@ -11,6 +11,7 @@ int main(int argc, char* argv[]) {
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if (socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
+        //si el KM no esta activo entonces el programa deja de ejecutar
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Memory Stick conectada al Kernel Memory");
@@ -18,6 +19,7 @@ int main(int argc, char* argv[]) {
     // Empiezo conexion entre CPU Y memory stick (servidor)
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
     int socket_memory_stick = esperar_cliente(socket_servidor);
+    return 0;
 }
 
 void obtenerConfig() {
