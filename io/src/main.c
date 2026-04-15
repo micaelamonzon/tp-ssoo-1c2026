@@ -1,20 +1,25 @@
-#include <utils/cliente.h>
+#include "main.h"
 // Cliente
-t_config* config;
-t_log* logger;
-t_log_level log_level;
 
 int main(int argc, char* argv[]) {
-    t_log* logger = log_create("tp.log", "IO", true, LOG_LEVEL_INFO);
-    int conexion;
+    obtenerConfig();
+    
+    logger = log_create("io.log", "IO", true, log_level);
 
     log_info(logger, "Iniciando IO");
 
-    conexion = crear_conexion(ip, puerto);
+    int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    if(socket_kernel_scheduler == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Sheduler");
+        exit(EXIT_FAILURE);
+    }
+    log_info(logger, "IO conectado a Kernel Scheduler");
+
 }
 
-void obtenerConfig(){
+void obtenerConfig() {
     config = config_create("io.config");
-    //puerto_escucha = config_get_string_value(config,"PUERTO_ESCUCHA");
+    ip_kernel_scheduler = config_get_string_value(config,"IP_KERNEL_SCHEDULER");
+    puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
 }

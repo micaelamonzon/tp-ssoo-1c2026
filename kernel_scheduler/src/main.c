@@ -1,10 +1,4 @@
-#include <utils/cliente.h>
-#include <utils/server.h>
-t_config* config;
-t_log* logger;
-t_log_level log_level;
-char* ip_kernel_memory;
-char* puerto_kernel_memory;
+#include "main.h"
 
 // Kernel Scheduler es Cliente y Servidor a la vez
 int main(int argc, char* argv[]) {
@@ -17,6 +11,13 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Kernel Scheduler conectado a Kernel Memory");
+
+    //NO IDENTIFICA QUIEN SE CONECTO
+    int socket_servidor = iniciar_servidor(ip_kernel_scheduler, puerto_kernel_scheduler);
+    int socket_cpu = esperar_cliente(socket_servidor); 
+    log_info(logger, "Se conecto con la CPU");
+    int socket_io = esperar_cliente(socket_servidor);
+    log_info(logger, "Se conectó IO");
 }
 
 void obtenerConfig() {
@@ -24,4 +25,6 @@ void obtenerConfig() {
     ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
+    ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
+    puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }

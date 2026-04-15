@@ -1,11 +1,6 @@
-#include <utils/cliente.h>
-// Cliente
-t_config* config;
-t_log* logger;
-t_log_level log_level;
-char* ip_kernel_memory;
-char* puerto_kernel_memory;
+#include "main.h"
 
+// Cliente
 int main(int argc, char* argv[]) {
     obtenerConfig();
 
@@ -24,3 +19,10 @@ void obtenerConfig(){
     ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
 }
+
+/*Dado que la administración del espacio de SWAP es tarea del Kernel Memory, este módulo no deberá 
+contar con ninguna estructura administrativa más allá de lo necesario para leer y/o escribir el
+archivo utilizado para persistir la información.
+
+SWAP solamente podrá responder a 2 operaciones que consisten en la escritura o lectura de los datos.
+En ambos casos las operaciones siempre tendrán el tamaño de 1 bloque.*/
