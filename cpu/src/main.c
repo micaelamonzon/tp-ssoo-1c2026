@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
         log_error(logger, "No se pudo conectar al Memory Stick");
         exit(EXIT_FAILURE);
     }
-    realizarHandshake(socket_memory_stick);
+    //realizarHandshake(socket_memory_stick);
 
     // Conexion de CPU con Kernel Scheduler (servidor)
     int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
@@ -27,7 +27,16 @@ int main(int argc, char* argv[]) {
         log_error(logger, "No se pudo conectar al Kernel Scheduler");
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "CPU conectada a Kernel Scheduler");
+    //log_info(logger, "CPU conectada a Kernel Scheduler");
+    realizarHandshake(socket_kernel_scheduler,KERNEL_SCHEDULER);
+
+    // Prueba envio de mensaje a Scheduler
+    t_paquete* paquete = crear_paquete(MENSAJE);
+    char* mensaje = "Hola";
+    agregar_a_paquete(paquete, mensaje, strlen(mensaje) + 1);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+
+
 }
 
 void obtenerConfig() {
@@ -40,7 +49,7 @@ void obtenerConfig() {
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
-
+/*
 void realizarHandshake(int socket) {
     int32_t handshake_cliente = 1;
     int32_t resultado;
@@ -55,4 +64,4 @@ void realizarHandshake(int socket) {
         log_error(logger, "No se pudo conectar al Memory Stick");
         exit(EXIT_FAILURE);
     }
-}
+}*/

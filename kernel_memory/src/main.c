@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Se conecto con la CPU");
 
     int socket_memory_stick = esperar_cliente(socket_servidor); 
-    recibirHandshake(socket_memory_stick);
+    //recibirHandshake(socket_memory_stick);
 
     int socket_kernel_scheduler = esperar_cliente(socket_servidor); 
     log_info(logger, "Se conecto con la Kernel Scheduler");
@@ -40,7 +40,7 @@ void obtenerConfig(){
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
 }
-
+/*
 void recibirHandshake(int socket) {
     int32_t handshake_recibido;
     int32_t resultOK = 0;
@@ -57,4 +57,4 @@ void recibirHandshake(int socket) {
         log_error(logger, "No se pudo conectar al Memory Stick");
         //necesito hacer exit_failure???
     }
-}
+}*/

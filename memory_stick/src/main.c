@@ -12,12 +12,12 @@ int main(int argc, char* argv[]) {
         log_error(logger, "No se pudo conectar al Kernel Memory"); // Si el KM no esta activo entonces el programa deja de ejecutar
         exit(EXIT_FAILURE);
     }
-    realizarHandshake(socket_kernel_memory);
+    //realizarHandshake(socket_kernel_memory);
 
     // Empiezo conexion entre CPU Y memory stick (servidor)
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
     int socket_cpu = esperar_cliente(socket_servidor);
-    recibirHandshake(socket_cpu);
+    //recibirHandshake(socket_cpu);
 
     return 0;
 }
@@ -30,7 +30,7 @@ void obtenerConfig() {
     ip_memory_stick = config_get_string_value(config,"IP_MEMORY_STICK");
     puerto_memory_stick = config_get_string_value(config,"PUERTO_MEMORY_STICK");
 }
-
+/*
 void realizarHandshake(int socket) {
     int32_t handshake_cliente = 1;
     int32_t resultado;
@@ -63,4 +63,4 @@ void recibirHandshake(int socket) {
         log_error(logger, "No se pudo conectar a la CPU");
         //necesito hacer exit_failure???
     }
-}
+}*/

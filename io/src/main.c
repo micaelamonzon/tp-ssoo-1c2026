@@ -13,7 +13,8 @@ int main(int argc, char* argv[]) {
         log_error(logger, "No se pudo conectar al Kernel Sheduler");
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "IO conectado a Kernel Scheduler");
+    //log_info(logger, "IO conectado a Kernel Scheduler");
+    realizarHandshake(socket_kernel_scheduler,KERNEL_SCHEDULER);
 
 }
 
