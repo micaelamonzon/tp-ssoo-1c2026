@@ -67,18 +67,36 @@ t_modulo recibirHandshake(int socket)
             return modulo_cliente; // o sea -1
     }
 }
+void* atender_cliente(void* socket_void) {
+    int socket_cliente = *(int*) socket_void;
+    free(socket_void);
+    t_modulo modulo = recibirHandshake(socket_cliente);
 
-bool enviar_paquete(t_paquete* paquete, int socket_cliente)
-{
-	int bytes = paquete->buffer->size + 2*sizeof(int);
-	void* a_enviar = serializar_paquete(paquete, bytes);
-
-	int i = send(socket_cliente, a_enviar, bytes, 0);
-
-	free(a_enviar);
-	
-	return i!=-1;
+    log_info(logger, "Se contecto a modulo: %s", moduloToString(modulo));
+    close(socket_cliente);
+    return NULL;
 }
+
+
+
+void realizarHandshakeSINHILOS(int socket, t_modulo modulo_servidor) {
+    int32_t handshake_cliente = 1;
+    int32_t resultado;
+
+    send(socket, &handshake_cliente, sizeof(int32_t), 0);
+    recv(socket, &resultado, sizeof(int32_t), MSG_WAITALL);
+
+    if(resultado == 0) {
+        log_info(logger, "## Conectado a %s", moduloToString(modulo_servidor));
+    }
+    else {
+        log_error(logger, "No se pudo conectar al %s", moduloToString(modulo_servidor));
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+
 
 /* Esto de aca era un primer intento
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio){
@@ -97,6 +115,18 @@ void* serializar_paquete(t_paquete* paquete, int bytes){
 
     return magic;
     }
+
+bool enviar_paquete(t_paquete* paquete, int socket_cliente)
+{
+	int bytes = paquete->buffer->size + 2*sizeof(int);
+	void* a_enviar = serializar_paquete(paquete, bytes);
+
+	int i = send(socket_cliente, a_enviar, bytes, 0);
+
+	free(a_enviar);
+	
+	return i!=-1;
+}
 
 */
 
@@ -133,8 +163,7 @@ int recibir_operacion(int socket){
     if(recv(socket,&cod_op,sizeof(int),MSG_WAITALL) > 0)
         return cod_op;
 
-    else
-    {
+    else {
         close(socket);
         return -1;
     }
@@ -184,6 +213,7 @@ void enviar_paquete(t_paquete* paquete, int socket_cliente){
 
 	free(a_enviar);
 }
+
 //-----
 void eliminar_paquete(t_paquete* paquete)
 {
@@ -196,50 +226,4 @@ void liberar_conexion(int socket_cliente)
 {
 	close(socket_cliente);
 }
-
-
-void* atender_cliente(void* socket_void) {
-    int socket_cliente = *(int*) socket_void;
-    free(socket_void);
-    t_modulo modulo = recibirHandshake(socket_cliente);
-
-    log_info(logger, "Se contecto a modulo: %s", moduloToString(modulo));
-    close(socket_cliente);
-    return NULL;
-}
-
-
-
-void realizarHandshakeSINHILOS(int socket, t_modulo modulo_servidor) {
-    int32_t handshake_cliente = 1;
-    int32_t resultado;
-
-    send(socket, &handshake_cliente, sizeof(int32_t), 0);
-    recv(socket, &resultado, sizeof(int32_t), MSG_WAITALL);
-
-    if(resultado == 0) {
-        log_info(logger, "## Conectado a %s", moduloToString(modulo_servidor));
-    }
-    else {
-        log_error(logger, "No se pudo conectar al %s", moduloToString(modulo_servidor));
-        exit(EXIT_FAILURE);
-    }
-}
-
-
-/*
-
- // VER
-void* recibir_buffer(int* size, int socket)
-{
-    void * buffer;
-
-    recv(socket, size, sizeof(int), MSG_WAITALL);
-
-    buffer = malloc(*size);
-    recv(socket, buffer, *size, MSG_WAITALL);
-
-    return buffer;
-}
-*/
 

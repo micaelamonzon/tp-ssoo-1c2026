@@ -28,13 +28,7 @@ int main(int argc, char* argv[]) {
         pthread_detach(hilo_cliente);
     }
 
-    // Prueba serializacion
-    t_paquete* paquete = crear_paquete(PROCESO_NUEVO);
-    int pid = 42;
-    agregar_a_paquete(paquete, &pid,sizeof(int));
-
-    enviar_paquete(paquete,socket_cpu);
-    return 0;
+    
 }
 
 void obtenerConfig() {
@@ -72,40 +66,3 @@ void* atender_cliente(void* arg) {
     return NULL;
 }
 */
-/*
-int main(int argc, char* argv[]) {
-
-    obtenerConfig();
-
-    logger = log_create("kernel_scheduler.log","KERNELSCHEDULER",true,log_level);
-
-    int socket_kernel_memory =
-        crear_conexion(ip_kernel_memory,puerto_kernel_memory);
-
-    if(socket_kernel_memory == -1) {
-        log_error(logger,"No se pudo conectar al Kernel Memory");
-        exit(EXIT_FAILURE);
-    }
-
-    log_info(logger,
-        "Kernel Scheduler conectado a Kernel Memory");
-
-    int socket_servidor =
-        iniciar_servidor(
-            ip_kernel_scheduler,
-            puerto_kernel_scheduler
-        );
-
-    while(1) {
-
-        int socket_cliente =
-            esperar_cliente(socket_servidor);
-
-        recibirHandshake(
-            socket_cliente,
-            KERNEL_SCHEDULER
-        );
-    }
-
-    return 0;
-}*/
