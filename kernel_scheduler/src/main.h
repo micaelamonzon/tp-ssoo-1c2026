@@ -14,6 +14,5 @@ char* ip_kernel_scheduler;
 char* puerto_kernel_scheduler;
 
 void obtenerConfig();
-void recibirHandshake(int socket, t_modulo modulo_cliente);
-
+void* atender_cliente(void* arg);
 #endif

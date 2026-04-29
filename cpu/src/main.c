@@ -23,21 +23,27 @@ int main(int argc, char* argv[]) {
 
     // Conexion de CPU con Kernel Scheduler (servidor)
     int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
-    if (socket_kernel_scheduler == -1) {
-        log_error(logger, "No se pudo conectar al Kernel Scheduler");
-        exit(EXIT_FAILURE);
-    }
-    //log_info(logger, "CPU conectada a Kernel Scheduler");
-    realizarHandshake(socket_kernel_scheduler,KERNEL_SCHEDULER);
+    //if (socket_kernel_scheduler == -1) {
+    //    log_error(logger, "No se pudo conectar al Kernel Scheduler");
+    //    exit(EXIT_FAILURE);
+    //}
+    log_info(logger, "CPU conectada a Kernel Scheduler");
+    realizarHandshake(socket_kernel_scheduler,CPU);
+    
 
+    return 0;
+}
+/*
     // Prueba envio de mensaje a Scheduler
     t_paquete* paquete = crear_paquete(MENSAJE);
     char* mensaje = "Hola";
     agregar_a_paquete(paquete, mensaje, strlen(mensaje) + 1);
     enviar_paquete(paquete, socket_kernel_scheduler);
 
+*/
 
-}
+
+
 
 void obtenerConfig() {
     config = config_create("cpu.config");

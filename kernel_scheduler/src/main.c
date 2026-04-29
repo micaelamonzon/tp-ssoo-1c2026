@@ -3,35 +3,38 @@
 // Kernel Scheduler es Cliente y Servidor a la vez
 int main(int argc, char* argv[]) {
     obtenerConfig();
-
-    logger = log_create("kernel_scheduler.log", "KERNELSCHEDULER", true, log_level);
+    
+    logger = log_create("kernel_scheduler.log", "KERNELSCHEDULER", true, log_level); 
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Kernel Scheduler conectado a Kernel Memory");
+    /*
+    realizarHandshake(
+        socket_kernel_memory,
+        KERNEL_SCHEDULER
+    ); */
 
-    //NO IDENTIFICA QUIEN SE CONECTO
     int socket_servidor = iniciar_servidor(ip_kernel_scheduler, puerto_kernel_scheduler);
+    pthread_t hilo_cliente;
 
-    int socket_cpu = esperar_cliente(socket_servidor); 
-    //log_info(logger, "Se conecto con la CPU");
-    recibirHandshake(socket_cpu,CPU);
+    while(1) {
 
-    int socket_io = esperar_cliente(socket_servidor);
-    //log_info(logger, "Se conectó IO");
-    recibirHandshake(socket_io,IO);
-
-    int operacion =
-    recibir_operacion(socket_cpu);
-
-    if(operacion == MENSAJE) {
-
-        int size;
-        char* buffer = recibir_buffer(&size, socket_cpu);
-        log_info(logger, "Mensaje recibido: %s",buffer);
+        int* socket_cliente = malloc(sizeof(int));
+        *socket_cliente = esperar_cliente(socket_servidor);
+        pthread_create(&hilo_cliente, NULL, atender_cliente, socket_cliente);
+        pthread_detach(hilo_cliente);
     }
+
+    // Prueba serializacion
+    t_paquete* paquete = crear_paquete(PROCESO_NUEVO);
+    int pid = 42;
+    agregar_a_paquete(paquete, &pid,sizeof(int));
+
+    enviar_paquete(paquete,socket_cpu);
+    return 0;
 }
 
 void obtenerConfig() {
@@ -42,6 +45,33 @@ void obtenerConfig() {
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
+
+/*
+void* atender_cliente(void* arg) {
+
+    int socket_cliente = *(int*) arg;
+    free(arg);
+    t_modulo modulo = recibirHandshake(socket_cliente);
+
+    switch(modulo) {
+        case CPU:
+            log_info(logger,"Se conectó CPU");
+            // atender CPU
+            break;
+        case IO:
+            log_info(logger, "Se conectó IO");
+            // atender IO
+            break;
+        default:
+            log_error(logger, "Modulo desconocido");
+
+            close(socket_cliente);
+            break;
+    }
+    close(socket_cliente);
+    return NULL;
+}
+*/
 /*
 int main(int argc, char* argv[]) {
 

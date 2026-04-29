@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     //log_info(logger, "IO conectado a Kernel Scheduler");
-    realizarHandshake(socket_kernel_scheduler,KERNEL_SCHEDULER);
+    realizarHandshake(socket_kernel_scheduler,IO);
 
 }
 
