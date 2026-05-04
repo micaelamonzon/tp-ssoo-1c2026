@@ -13,8 +13,11 @@ char* ip_kernel_memory;
 char* puerto_kernel_memory;
 char* ip_kernel_scheduler;
 char* puerto_kernel_scheduler;
-int socket_kernel_scheduler;
+
+int socket_cpu;
+int socket_servidor_ks;
 
 void obtenerConfig();
+void conexion_cpu();
 
 #endif

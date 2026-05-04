@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 
 typedef enum {
     CPU_HANDSHAKE
@@ -20,12 +21,13 @@ typedef struct {
     t_buffer* buffer;
 } t_paquete;
 
-t_buffer *crear_buffer_(uint32_t size);
+t_buffer *crear_buffer(uint32_t size);
 void destruir_buffer(t_buffer *buffer);
 void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size);
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size);
 t_paquete* crear_paquete(t_codigo_operacion codigo);
 void liberar_paquete(t_paquete* paquete);
+int tamano_paquete(t_paquete* paquete);
 
 
 #endif
