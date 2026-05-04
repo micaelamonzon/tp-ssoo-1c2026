@@ -15,7 +15,25 @@ int main(int argc, char* argv[]) {
     //NO IDENTIFICA QUIEN SE CONECTO
     int socket_servidor = iniciar_servidor(ip_kernel_scheduler, puerto_kernel_scheduler);
     int socket_cpu = esperar_cliente(socket_servidor); 
-    log_info(logger, "Se conecto con la CPU");
+
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->buffer = malloc(sizeof(t_buffer));
+
+    recv(socket_cpu, &(paquete->codigo_operacion), sizeof(uint8_t), 0);
+
+    printf("%d", paquete->codigo_operacion);
+    recv(socket_cpu, &(paquete->buffer->size), sizeof(uint32_t), 0);
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    
+    recv(socket_cpu, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t numero_cpu;
+    memcpy(&(numero_cpu), paquete->buffer->stream, sizeof(uint32_t));
+    printf("%d", numero_cpu);
+
+    log_info(logger, "Se conecto con la CPU ");
+
     int socket_io = esperar_cliente(socket_servidor);
     log_info(logger, "Se conectó IO");
 }
