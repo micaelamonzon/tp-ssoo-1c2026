@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <commons/log.h>
-#include <string.h>
+
 
 t_log* iniciar_logger(char* modulo);
 

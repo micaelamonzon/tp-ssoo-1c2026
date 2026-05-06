@@ -19,6 +19,9 @@ int socket_servidor_ks;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
+sem_t sem_procesos_en_new;
+sem_t sem_procesos_en_ready;
+
 typedef enum{
     NEW,
     READY,

@@ -13,7 +13,21 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Kernel Scheduler conectado a Kernel Memory");
 
     socket_servidor_ks = iniciar_servidor(ip_kernel_scheduler, puerto_kernel_scheduler);
-    
+
+    pthread_mutex_init(&mutex_cola_new, NULL);
+    pthread_mutex_init(&mutex_cola_ready, NULL);
+    sem_init(&sem_procesos_en_new, 0, 0); 
+    sem_init(&sem_procesos_en_ready, 0, 0);
+    char* path_inicial = argv[7]; 
+    if(argc<3) return EXIT_FAILURE;
+
+    t_pcb* pcb_0 = crear_pcb(path_inicial,0,0);
+
+    pthread_mutex_lock(&mutex_cola_new);
+    list_add(cola_new,pcb_0);
+    pthread_mutex_unlock(&mutex_cola_new);
+
+    sem_post(&sem_procesos_en_new);
 // Aceptar conexiones tanto CPU como IO en loop
     pthread_t hilo;
     while(1) {
@@ -23,19 +37,7 @@ int main(int argc, char* argv[]) {
         pthread_detach(hilo);
     }
 
-    pthread_mutex_init(&mutex_cola_new, NULL);
-    pthread_mutex_init(&mutex_cola_ready, NULL);
-    char* path_inicial = argv[7]; 
-    if(argc<3) return EXIT_FAILURE;
-    char* path_inicial = argv[10]; // path al proceso inicial
-
-    t_pcb* pcb_0 = crear_pcb(path_inicial,0,0);
-
-    pthread_mutex_lock(&mutex_cola_new);
-    list_add(cola_new_pcb_0);
-    pthread_mutex_unlock(&mutex_cola_new);
-
-    sem_post(&sem_procesos_en_new);
+    
 }
 
 void obtenerConfig() {
