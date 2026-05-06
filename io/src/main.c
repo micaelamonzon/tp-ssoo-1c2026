@@ -3,16 +3,27 @@
 
 int main(int argc, char* argv[]) {
     // ./bin/io [Archivo Config] [Tipo]
-    if(argc < 3) {
-        // fprintf(stderr, "Uso: ./bin/io [Archivo Config] [Tipo]\n");
+    if (argc < 3) {
+        switch (argc)
+        {
+        case 2:
+            fprintf(stderr, "No se indicó el tipo de IO\n");
+            break;
+        
+        case 1:
+            fprintf(stderr, "No se indicó el archivo de Configuración.\n");
+            break;
+        }
         return EXIT_FAILURE;
     }
 
-    // Leemos el tipo desde el argumento
-    // argv[2] puede ser sleep, stdin, stdout
-    if(strcmp(argv[2], "SLEEP") == 0)       tipo_io = IO_SLEEP;
-    else if(strcmp(argv[2], "STDIN") == 0)  tipo_io = IO_STDIN;
-    else if(strcmp(argv[2], "STDOUT") == 0) tipo_io = IO_STDOUT;
+    // Leemos el tipo desde el argumento argv[2] (sleep, stdin, stdout)
+    if(strcmp(argv[2], "SLEEP") == 0)       
+        tipo_io = IO_SLEEP;
+    else if(strcmp(argv[2], "STDIN") == 0)  
+        tipo_io = IO_STDIN;
+    else if(strcmp(argv[2], "STDOUT") == 0) 
+        tipo_io = IO_STDOUT;
     else {
         fprintf(stderr, "Tipo de IO invalido: %s\n", argv[2]);
         return EXIT_FAILURE;
@@ -31,10 +42,9 @@ int main(int argc, char* argv[]) {
 
     handshake_scheduler();
 
-    // Log obligatorio de la consigna
     log_info(logger, "## Conectado a Kernel Scheduler");
 
-    // Quedarse esperando trabajo del Scheduler
+    // se queda esperando trabajo del Scheduler
     atender_scheduler();
 
     return 0;
@@ -85,20 +95,17 @@ void atender_scheduler() {
 }
 
 void ejecutar_sleep(t_paquete* paquete) {
-    // El Scheduler nos manda: PID + tiempo en milisegundos
     uint32_t pid;
     uint32_t tiempo_ms;
-    leer_buffer(paquete->buffer, &pid,      sizeof(uint32_t));
+    leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     leer_buffer(paquete->buffer, &tiempo_ms, sizeof(uint32_t));
 
-    // Log obligatorio
     log_info(logger, "## PID: %d - Inicio de IO", pid);
     log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_ms);
 
-    // usleep espera microsegundos, la consigna manda milisegundos
+    // usleep espera microsegundos, por consigna es en milisegundos
     usleep(tiempo_ms * 1000);
 
-    // Log obligatorio
     log_info(logger, "## PID: %d - Fin de IO", pid);
 
     // Avisamos al Scheduler que terminamos
@@ -170,3 +177,14 @@ void ejecutar_stdin(t_paquete* paquete) {
     free(entrada);
     liberar_paquete(respuesta);
 }
+
+/*
+void finalizar_io(uint32_t pid) {
+    log_info(logger, "## PID: %d - Fin de IO", pid);
+    t_paquete* respuesta = crear_paquete(IO_FINALIZADA);
+    respuesta->buffer = crear_buffer(sizeof(uint32_t));
+    anadir_a_buffer(respuesta->buffer, &pid, sizeof(uint32_t));
+    enviar_paquete(respuesta, socket_scheduler);
+    liberar_paquete(respuesta);
+}
+*/
