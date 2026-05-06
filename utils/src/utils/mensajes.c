@@ -46,3 +46,41 @@ void liberar_paquete(t_paquete* paquete){
 int tamano_paquete(t_paquete* paquete){
     return sizeof(int8_t) + sizeof(int32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
 }
+
+//----------------------------------------------------
+void enviar_paquete(t_paquete* paquete, int socket) {
+    // Armamos todo en un bloque contiguo de memoria y lo mandamos de una vez
+    int total = tamano_paquete(paquete);
+    void* a_enviar = malloc(total);
+    int offset = 0;
+
+    memcpy(a_enviar + offset, &paquete->codigo_operacion, sizeof(uint8_t));
+    offset += sizeof(uint8_t);
+
+    memcpy(a_enviar + offset, &paquete->buffer->size, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
+
+    send(socket, a_enviar, total, 0);
+    free(a_enviar);
+}
+
+t_paquete* recibir_paquete(int socket) {
+    // Primero leemos el codigo de operacion
+    uint8_t codigo;
+    recv(socket, &codigo, sizeof(uint8_t), MSG_WAITALL);
+
+    // Despues el tamaño del buffer
+    uint32_t size;
+    recv(socket, &size, sizeof(uint32_t), MSG_WAITALL);
+
+    // Finalmente el contenido
+    t_buffer* buffer = crear_buffer(size);
+    recv(socket, buffer->stream, size, MSG_WAITALL);
+
+    t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
+    paquete->buffer = buffer;
+
+    return paquete;
+}
