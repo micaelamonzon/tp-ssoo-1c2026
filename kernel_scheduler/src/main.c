@@ -12,7 +12,11 @@ int main(int argc, char* argv[]) {
     }
     log_info(logger, "Kernel Scheduler conectado a Kernel Memory");
 
-    socket_servidor_ks = iniciar_servidor(ip_kernel_scheduler, puerto_kernel_scheduler);
+    
+    log_info(logger, "Se conecto con la CPU ");
+
+    int socket_servidor = iniciar_servidor(ip_kernel_scheduler, puerto_kernel_scheduler);
+    pthread_t hilo_cliente;
 
     pthread_mutex_init(&mutex_cola_new, NULL);
     pthread_mutex_init(&mutex_cola_ready, NULL);
@@ -38,6 +42,38 @@ int main(int argc, char* argv[]) {
     }
 
     
+}
+
+void conexion_cpu(){
+    socket_cpu = esperar_cliente(socket_servidor_ks); 
+    t_paquete* paquete_cpu_hs = malloc(sizeof(t_paquete));
+    t_buffer * buffer_cpu_hs = malloc(sizeof(t_buffer));
+    paquete_cpu_hs->buffer= buffer_cpu_hs;
+
+    recv(socket_cpu, &(paquete_cpu_hs->codigo_operacion), sizeof(uint8_t), 0);
+    if(paquete_cpu_hs->codigo_operacion == CPU_HANDSHAKE){
+        recv(socket_cpu, &(buffer_cpu_hs->size), sizeof(uint32_t), 0);
+        printf("%d\n",buffer_cpu_hs->size);
+        buffer_cpu_hs->stream = malloc(buffer_cpu_hs->size);
+        recv(socket_cpu, buffer_cpu_hs->stream, buffer_cpu_hs->size, 0);
+
+        int32_t id_cpu;
+        memcpy(&(id_cpu), buffer_cpu_hs->stream, sizeof(uint32_t));
+        printf("%d\n", id_cpu);
+
+        log_info(logger, "CPU %d Conectada",id_cpu);
+
+        
+
+    }    
+    
+    
+
+    
+    
+
+    
+
 }
 
 void obtenerConfig() {
