@@ -5,6 +5,7 @@
 #include <utils/server.h>
 #include <string.h>
 #include <utils/mensajes.h>
+#include <utils/protocolo.h>
 
 t_config* config;
 t_log* logger;
@@ -20,4 +21,5 @@ int socket_servidor_ks;
 void obtenerConfig();
 void conexion_cpu();
 
+void* atender_cliente(void* arg);
 #endif

@@ -75,11 +75,33 @@ int main(int argc, char* argv[]){
         log_error(logger, "No se pudo conectar al Memory Stick");
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "CPU conectada a Memory Stick");
+    //realizarHandshake(socket_memory_stick);
 
     // Conexion de CPU con Kernel Scheduler (servidor)
     conexion_kernel_scheduler();
     
     log_info(logger, "CPU conectada a Kernel Scheduler");
 
+}
+    int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    //if (socket_kernel_scheduler == -1) {
+    //    log_error(logger, "No se pudo conectar al Kernel Scheduler");
+    //    exit(EXIT_FAILURE);
+    //}
+    log_info(logger, "CPU conectada a Kernel Scheduler");
+    realizarHandshake(socket_kernel_scheduler,CPU);
+    
+
+    return 0;
+}
+
+void obtenerConfig() {
+    config = config_create("cpu.config");
+    ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
+    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+    log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
+    ip_memory_stick = config_get_string_value(config,"IP_MEMORY_STICK");
+    puerto_memory_stick = config_get_string_value(config,"PUERTO_MEMORY_STICK");
+    ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
+    puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
