@@ -1,5 +1,6 @@
 #include "main.h"
 
+/*
 void conexion_kernel_scheduler() {
     socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
     if (socket_kernel_scheduler == -1) {
@@ -27,7 +28,36 @@ void conexion_kernel_scheduler() {
 
     free(handshake);
     liberar_paquete(paquete_hs);
-    // TODO que confirme que lo recibio --> recv(socket_kernel_scheduler, )
+
+}*/
+
+void handshake_scheduler() {
+    socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    if (socket_kernel_scheduler == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Scheduler");
+        exit(EXIT_FAILURE);
+    }
+
+    t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
+    paquete->buffer = crear_buffer(sizeof(int32_t));
+    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    liberar_paquete(paquete);
+
+    t_paquete* paquete_ok = recibir_paquete(socket_kernel_scheduler);
+
+    if(paquete_ok->codigo_operacion == OK_CPU_HANDSHAKE){
+        t_confirmacion confirmacion;
+        memcpy(&(confirmacion), paquete_ok->buffer>stream, sizeof(uint32_t));
+        liberar_paquete(paquete_ok);
+        if(confirmacion == OK){
+            log_info(logger, "CPU conectada a Kernel Scheduler");
+        } else {
+            log_error(logger, "No se pudo conectar al Kernel Scheduler");
+            exit(EXIT_FAILURE);
+        }
+    } 
+
 }
 
 void obtenerConfig(char* path) {
@@ -80,7 +110,7 @@ int main(int argc, char* argv[]) {
     // Conexion de CPU con Kernel Scheduler (servidor)
     conexion_kernel_scheduler();
     
-    log_info(logger, "CPU conectada a Kernel Scheduler");
+    
 
     //int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler); //<-- ESTA REPETIDO
     //if (socket_kernel_scheduler == -1) {
@@ -96,23 +126,4 @@ int main(int argc, char* argv[]) {
     handshake_scheduler();
     log_info(logger, "CPU conectada a Kernel Scheduler");
 
-}
-
-void obtenerConfig() {
-    config = config_create("cpu.config");
-    ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
-    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-    log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
-    ip_memory_stick = config_get_string_value(config,"IP_MEMORY_STICK");
-    puerto_memory_stick = config_get_string_value(config,"PUERTO_MEMORY_STICK");
-    ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
-    puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
-}
-
-void handshake_scheduler() {
-    t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
-    paquete->buffer = crear_buffer(sizeof(int32_t));
-    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
-    enviar_paquete(paquete, socket_kernel_scheduler);
-    liberar_paquete(paquete);
 }

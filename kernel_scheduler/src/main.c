@@ -46,6 +46,7 @@ int main(int argc, char* argv[]) {
 
 void conexion_cpu(){
     socket_cpu = esperar_cliente(socket_servidor_ks); 
+    t_confirmacion confirmacion;
     t_paquete* paquete_cpu_hs = malloc(sizeof(t_paquete));
     t_buffer * buffer_cpu_hs = malloc(sizeof(t_buffer));
     paquete_cpu_hs->buffer= buffer_cpu_hs;
@@ -59,20 +60,26 @@ void conexion_cpu(){
 
         int32_t id_cpu;
         memcpy(&(id_cpu), buffer_cpu_hs->stream, sizeof(uint32_t));
-        printf("%d\n", id_cpu);
 
         log_info(logger, "CPU %d Conectada",id_cpu);
 
-        
+        confirmacion = OK;
 
-    }    
-    
-    
+        send(socket_cpu, handshake, tamano_paquete(paquete_hs),0);
 
+    }    else {
+        confirmacion = ERROR;
+    }
     
-    
+    t_paquete* paquete_ok = crear_paquete(OK_CPU_HANDSHAKE);
+    paquete_ok->buffer = crear_buffer(sizeof(int32_t)):
+    anadir_a_buffer(paquete_ok->buffer, &confirmacion, sizeof(int32_t));
 
+    enviar_paquete(paquete_ok, socket_cpu);
     
+    liberar_paquete(paquete_ok);
+
+    liberar_paquete(paquete_cpu_hs);
 
 }
 
