@@ -1,4 +1,35 @@
 #include "main.h"
+/*
+void conexion_kernel_scheduler() {
+    socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    if (socket_kernel_scheduler == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Scheduler");
+        exit(EXIT_FAILURE);
+    }
+
+    t_paquete* paquete_hs = crear_paquete(CPU_HANDSHAKE);
+    t_buffer* buffer_hs = crear_buffer(sizeof(int32_t));
+
+    anadir_a_buffer(buffer_hs, &id_cpu, sizeof(int32_t));
+
+    paquete_hs->buffer = buffer_hs;
+
+    void* handshake = malloc(sizeof(int8_t)+sizeof(int32_t)+paquete_hs->buffer->size); //CodOp + Valor SizeBuffer + Size buffer
+    int offset = 0;
+    memcpy(handshake + offset , &(paquete_hs->codigo_operacion), sizeof(int8_t));
+    offset += sizeof(int8_t);
+    memcpy(handshake + offset , &(paquete_hs->buffer->size), sizeof(int32_t));
+    offset += sizeof(int32_t);    
+    memcpy(handshake + offset , paquete_hs->buffer->stream, paquete_hs->buffer->size);
+    offset += sizeof(int32_t);
+    
+    send(socket_kernel_scheduler, handshake, tamano_paquete(paquete_hs),0);
+
+    free(handshake);
+    liberar_paquete(paquete_hs);
+    // TODO que confirme que lo recibio --> recv(socket_kernel_scheduler, )
+}
+*/
 
 void obtenerConfig(char* path) {
     config = config_create(path);
