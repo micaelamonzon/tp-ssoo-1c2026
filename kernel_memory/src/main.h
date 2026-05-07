@@ -2,7 +2,7 @@
 #define MAIN_H_
 
 #include <utils/server.h> 
-#include <mensajes.h>
+#include <utils/mensajes.h>
 
 t_config* config;
 t_log* logger;
@@ -11,5 +11,6 @@ char* puerto_kernel_memory;
 char* ip_kernel_memory;
 
 void obtenerConfig();
+void identificar_cliente(int);
 
 #endif

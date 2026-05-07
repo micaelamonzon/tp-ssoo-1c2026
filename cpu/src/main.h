@@ -9,7 +9,7 @@ t_config* config;
 t_log* logger;
 t_log_level log_level;
 char* ip_kernel_memory;
-char* puerto_kernel_memory;
+char* puerto_kernel_memory;s
 char* ip_memory_stick;
 char* puerto_memory_stick;
 char* ip_kernel_scheduler;
@@ -19,7 +19,8 @@ int socket_kernel_scheduler;
 
 int32_t id_cpu;
 
-void obtenerConfig();
+void obtenerConfig(char*);
 void conexion_kernel_scheduler();
+void handshake_scheduler();
 
 #endif
