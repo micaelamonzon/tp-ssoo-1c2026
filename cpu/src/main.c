@@ -1,6 +1,6 @@
 #include "main.h"
 
-void conexion_kernel_scheduler(){
+void conexion_kernel_scheduler() {
     socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
     if (socket_kernel_scheduler == -1) {
         log_error(logger, "No se pudo conectar al Kernel Scheduler");
@@ -41,7 +41,7 @@ void obtenerConfig(char* path) {
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
 
-int main(int argc, char* argv[]){
+int main(int argc, char* argv[]) {
     
     if (argc < 3) {
         switch (argc)
@@ -82,14 +82,13 @@ int main(int argc, char* argv[]){
     
     log_info(logger, "CPU conectada a Kernel Scheduler");
 
-}
-    int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    //int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler); //<-- ESTA REPETIDO
     //if (socket_kernel_scheduler == -1) {
     //    log_error(logger, "No se pudo conectar al Kernel Scheduler");
     //    exit(EXIT_FAILURE);
     //}
     //conexion_kernel_scheduler();
-    socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    int socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
     if (socket_kernel_scheduler == -1) {
         log_error(logger, "No se pudo conectar al Kernel Scheduler");
         exit(EXIT_FAILURE);
@@ -109,6 +108,7 @@ void obtenerConfig() {
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
+
 void handshake_scheduler() {
     t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
     paquete->buffer = crear_buffer(sizeof(int32_t));

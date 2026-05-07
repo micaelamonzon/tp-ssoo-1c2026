@@ -2,6 +2,8 @@
 #define MAIN_H
 
 #include <utils/cliente.h>
+#include <utils/mensajes.h>
+#include <stdlib.h>
 
 t_config* config;
 t_log* logger;
@@ -10,6 +12,9 @@ char* ip_kernel_memory;
 char* puerto_kernel_memory;
 char* ip_memory_stick;
 char* puerto_memory_stick;
+
+int32_t tamano_memoria;
+void* espacio_reservado;
 
 void obtenerConfig();
 

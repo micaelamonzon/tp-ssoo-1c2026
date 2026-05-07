@@ -17,6 +17,7 @@
 typedef enum {
     CPU_HANDSHAKE,
     IO_HANDSHAKE,
+    MEMORY_STICK_HANDSHAKE,
     // syscalls
     SLEEP,
     STDIN,

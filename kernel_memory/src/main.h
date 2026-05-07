@@ -2,6 +2,7 @@
 #define MAIN_H_
 
 #include <utils/server.h> 
+#include <mensajes.h>
 
 t_config* config;
 t_log* logger;

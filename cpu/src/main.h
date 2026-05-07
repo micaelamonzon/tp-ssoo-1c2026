@@ -4,7 +4,6 @@
 #include <utils/cliente.h>
 #include <utils/mensajes.h>
 #include <stdlib.h>
-#include <utils/protocolo.h>
 
 t_config* config;
 t_log* logger;
@@ -19,7 +18,6 @@ char* puerto_kernel_scheduler;
 int socket_kernel_scheduler;
 
 int32_t id_cpu;
-
 
 void obtenerConfig();
 void conexion_kernel_scheduler();
