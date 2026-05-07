@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
 
     espacio_reservado = malloc(tamano_memoria);
     memset(espacio_reservado, 0, tamano_memoria);
-    log_info(logger, "Memoria de %u bytes reservada", tamano_memoria);
+    log_info(logger, "Memoria de %d bytes reservada", tamano_memoria);
 
     // Empiezo conexion entre Memory stick y KERNEL MEMORY (servidor)
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
@@ -67,7 +67,7 @@ void atender_cpu(int socket_cpu) {
             int32_t id_cpu;
             leer_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
             log_info(logger, "## CPU %d Conectada", id_cpu);
-            liberar_paquete(paquete);
+
             break;
         }
     }
