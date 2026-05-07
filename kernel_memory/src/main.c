@@ -53,9 +53,10 @@ void identificar_cliente(int socket_cliente) {
     t_paquete* paquete = recibir_paquete(socket_cliente);
     switch(paquete->codigo_operacion) {
         case MEMORY_STICK_HANDSHAKE: {
-            uint32_t tam_memoria;
-            leer_buffer(paquete->buffer, &tam_memoria, sizeof(uint32_t));
-            log_info(logger,"## Memory Stick conectada con %u bytes", tam_memoria);
+            int32_t tam_memoria;
+            leer_buffer(paquete->buffer, &tam_memoria, sizeof(int32_t));
+            log_info(logger,"## Memory Stick conectada con %d bytes", tam_memoria);
+
             break;
         }
 

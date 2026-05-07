@@ -16,6 +16,8 @@ char* puerto_memory_stick;
 int32_t tamano_memoria;
 void* espacio_reservado;
 
-void obtenerConfig();
+void handshake_memory(int);
+void atender_cpu(int);
+void obtenerConfig(char*);
 
 #endif
