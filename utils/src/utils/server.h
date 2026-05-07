@@ -9,6 +9,9 @@
 #include <sys/types.h>
 #include <netdb.h>
 #include <commons/config.h>
+#include <commons/collections/list.h>
+#include <pthread.h>
+#include <semaphore.h>
 
 /** 
 * @brief Devuelve un fd para un servidor que queda en espera para ser usado.
