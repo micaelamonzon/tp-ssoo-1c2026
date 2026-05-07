@@ -24,7 +24,7 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
 
 // Guarda size bytes del principio del buffer en la dirección data y avanza el offset
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
-    memcpy(&(data), buffer->stream + buffer->offset, size);
+    memcpy(data, buffer->stream + buffer->offset, size);
     buffer->offset += size;
 };
 

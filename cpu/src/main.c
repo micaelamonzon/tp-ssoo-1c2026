@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
         }
         return EXIT_FAILURE;
     }
-    id_cpu = (int32_t) atoi(argv[2]);
+    id_cpu = atoi(argv[2]);
     obtenerConfig(argv[1]);
 
     logger = log_create("cpu.log", "CPU", true, log_level);
