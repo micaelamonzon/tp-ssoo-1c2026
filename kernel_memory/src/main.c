@@ -59,6 +59,13 @@ void identificar_cliente(int socket_cliente) {
 
         break;
     }
+    case CPU_HANDSHAKE :
+        int32_t id_cpu;
+        leer_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
+        log_info(logger, "## CPU %d Conectada", id_cpu);
+        liberar_paquete(paquete);
+        atender_cpu(socket_cliente, id_cpu);
+        break; 
     
     default:
         break;

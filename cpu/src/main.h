@@ -16,6 +16,7 @@ char* ip_kernel_scheduler;
 char* puerto_kernel_scheduler;
 
 int socket_kernel_scheduler;
+int socket_kernel_memory;
 
 int32_t id_cpu;
 
