@@ -18,6 +18,11 @@ typedef enum {
     CPU_HANDSHAKE,
     IO_HANDSHAKE,
     MEMORY_STICK_HANDSHAKE,
+
+    //Ciclo de instrucción
+    SOLICITAR_CONTEXTO,
+    FETCH_INSTRUCCION,
+
     // syscalls
     SLEEP,
     STDIN,
