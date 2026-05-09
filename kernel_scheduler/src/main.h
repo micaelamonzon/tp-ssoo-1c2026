@@ -39,10 +39,10 @@ typedef enum{
     EXIT_ESTADO
 } t_estado;
 
-typedef struct{
-    uint32_t pc;
-    uint8_t ax,bx,cx,dc;
-    uint32_t eax,ebx,ecx,edx,si,di;
+typedef struct {
+    uint32_t PC;
+    uint8_t AX, BX, CX, DX;
+    uint32_t EAX, EBX, ECX, EDX, SI, DI;
 } t_registros_cpu;
 
 // PROCESO
