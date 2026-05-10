@@ -69,7 +69,7 @@ void identificar_cliente(int socket_cliente) {
         }
 
         default:
-            log_warning(logger, "Modulo desconocido");
+            log_error(logger, "Modulo desconocido");
             break;
     }
 
