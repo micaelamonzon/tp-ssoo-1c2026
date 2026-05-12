@@ -35,8 +35,8 @@ int main(int argc, char* argv[]) {
         int cod_op = recibir_operacion(cliente);
         log_info(logger, "Operacion recibida: %d", cod_op);
     }
-
-    log_destroy(logger);*/
+*/
+    log_destroy(logger);
 
     return 0;
 }
@@ -73,5 +73,12 @@ void identificar_cliente(int socket_cliente) {
             break;
     }
 
+    liberar_paquete(paquete);
+}
+
+void enviar_contexto_cpu(t_pcb *contexto, int socket_cpu){
+    t_paquete* paquete = crear_paquete(EXEC_PROCESS);
+    crear_paquete_contexto(paquete, contexto);
+    enviar_paquete(paquete, socket_cpu);
     liberar_paquete(paquete);
 }

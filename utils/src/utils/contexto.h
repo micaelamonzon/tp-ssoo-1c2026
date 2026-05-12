@@ -1,9 +1,11 @@
-#ifndef UTILS_CLIENTE_H_
-#define UTILS_CLIENTE_H_
+#ifndef CONTEXTO_H_
+#define CONTEXTO_H_
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <mensajes.h>
+
+#include <utils/mensajes.h>
+#include <commons/string.h>
 #include <commons/log.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -37,5 +39,7 @@ typedef struct{
 
 void leer_paquete_contexto(t_paquete *paquete, t_pcb *contexto);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
-void crear_paquete_contexto(t_codigo_operacion codigo, t_paquete *paquete, t_pcb *contexto);
+void crear_paquete_contexto(t_paquete *paquete, t_pcb *contexto);
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
+
+#endif
