@@ -1,6 +1,7 @@
 #include "main.h"
 
 // Kernel Scheduler es Cliente y Servidor a la vez
+<<<<<<< HEAD
 int main(int argc, char* argv[]) {
 //chequea que esté el ➜ ~ ./bin/ [Archivo Configkernel_scheduler] [Path Proceso Inicial]
 //                                                                  PID 0 (identidicador del proceso 0)
@@ -19,6 +20,10 @@ int main(int argc, char* argv[]) {
     char* path_inicial = argv[2];
     obtenerConfig(argv[1]);
 //-------------- CLIENTE -----------------------
+=======
+int main(int argc, char* argv[]){
+    obtenerConfig();
+>>>>>>> b9e9042 (utils-contexto-kernelmemory-enviarinst)
     logger = log_create("kernel_scheduler.log", "KERNELSCHEDULER", true, log_level);
     socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
@@ -43,6 +48,7 @@ int main(int argc, char* argv[]) {
     pthread_mutex_unlock(&mutex_cola_new);
 
     sem_post(&sem_procesos_en_new);
+<<<<<<< HEAD
 
     //hilos planificadores
     pthread_t h_largo_plazo;
@@ -53,6 +59,8 @@ int main(int argc, char* argv[]) {
     pthread_detach(h_corto_plazo);
 
 
+=======
+>>>>>>> b9e9042 (utils-contexto-kernelmemory-enviarinst)
     // Aceptar conexiones tanto CPU como IO en loop
     pthread_t hilo;
     while(1) {

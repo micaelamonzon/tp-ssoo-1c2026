@@ -29,6 +29,7 @@ typedef enum {
 } t_confirmacion;
 
 typedef enum {
+<<<<<<< HEAD
     //Ciclo de instrucción
     SOLICITAR_CONTEXTO,
     FETCH_INSTRUCCION,
@@ -40,6 +41,18 @@ typedef enum {
     SWAP_HANDSHAKE,
     KERNEL_SCHEDULER_HANDSHAKE,
     ENVIO_MEMORY_STICK,
+=======
+    IO_HANDSHAKE,
+    MEMORY_STICK_HANDSHAKE,
+    //kernel memory
+    CPU_HANDSHAKE,
+    EXEC_PROCESS,
+    READ_MEM,
+    READ_MEM_OK,
+    WRITE_MEM,
+    WRITE_MEM_OK,
+    OUT_OF_MEMORY,
+>>>>>>> b9e9042 (utils-contexto-kernelmemory-enviarinst)
     // syscalls
     SLEEP,
     STDIN,

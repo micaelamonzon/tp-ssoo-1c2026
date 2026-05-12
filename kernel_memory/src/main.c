@@ -81,4 +81,8 @@ void enviar_contexto_cpu(t_pcb *contexto, int socket_cpu){
     crear_paquete_contexto(paquete, contexto);
     enviar_paquete(paquete, socket_cpu);
     liberar_paquete(paquete);
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> b9e9042 (utils-contexto-kernelmemory-enviarinst)
