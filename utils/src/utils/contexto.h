@@ -9,8 +9,10 @@
 typedef enum t_instruccion t_instruccion;
 
 typedef struct {
-    uint32_t pid; 
+    uint32_t pid;
     t_registros_cpu valores;
+    //uint32_t prioridad;
+   // t_estado estado;
     t_registro registros[CANT_REGISTROS];
 } t_contexto_cpu;
 

@@ -3,6 +3,9 @@
 
 #include <utils/cliente.h>
 #include <utils/mensajes.h>
+#include <utils/contexto.h>
+#include <utils/registros.h>
+#include <utils/contexto.h>
 #include <stdlib.h>
 
 t_config* config;

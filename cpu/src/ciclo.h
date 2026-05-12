@@ -4,9 +4,9 @@
 #include <utils/mensajes.h>
 #include <stdint.h>
 #include <commons/string.h>
-#include "registros.h"
+#include <utils/registros.h>
+#include <utils/contexto.h>
 #include "instrucciones.h"
-#include "contexto.h"
 
 extern t_log* logger; 
 

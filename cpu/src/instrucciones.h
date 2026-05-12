@@ -3,7 +3,8 @@
 
 #include <stdbool.h>
 #include <utils/mensajes.h>
-#include "contexto.h"
+#include <utils/registros.h>
+#include <utils/contexto.h>
 
 extern t_log* logger;
 
