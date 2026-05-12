@@ -13,4 +13,6 @@ char* ip_kernel_memory;
 void obtenerConfig();
 void identificar_cliente(int);
 
+void enviar_contexto_cpu(t_contexto *contexto);
+
 #endif

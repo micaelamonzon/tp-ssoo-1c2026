@@ -2,6 +2,7 @@
 #define MAIN_H_
 
 #include <utils/cliente.h>
+#include <utils/contexto.h>
 #include <utils/server.h>
 #include <string.h>
 #include <utils/mensajes.h>
@@ -29,31 +30,6 @@ pthread_mutex_t mutex_cola_ready;
 sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
 
-typedef enum{
-    NEW,
-    READY,
-    EXEC,
-    BLOCK,
-    SUSP_READY,
-    SUSP_BLOCK,
-    EXIT_ESTADO
-} t_estado;
-
-typedef struct{
-    uint32_t pc;
-    uint8_t ax,bx,cx,dc;
-    uint32_t eax,ebx,ecx,edx,si,di;
-} t_registros_cpu;
-
-// PROCESO
-typedef struct{
-    uint32_t pid; // ID
-    uint32_t prioridad;
-    t_registros_cpu registros;
-    char* path_instrucciones; 
-    t_estado estado;
-}t_pcb;
-
 t_list* cola_new;
 t_list* cola_ready;
 t_list* cola_exec;
@@ -72,6 +48,7 @@ void  atender_cpu(int socket, int32_t id_cpu);
 void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
+// eliminar_pcb para liberar memoria?
 void planificador_largo_plazo();
 
 
