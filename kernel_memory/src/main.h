@@ -2,6 +2,7 @@
 #define MAIN_H_
 
 #include <utils/server.h> 
+#include <utils/contexto.h>
 #include <utils/mensajes.h>
 
 t_config* config;
@@ -12,5 +13,8 @@ char* ip_kernel_memory;
 
 void obtenerConfig();
 void identificar_cliente(int);
+
+void enviar_instruccion(t_ins);
+void enviar_contexto_cpu(t_pcb *contexto, int socket_cpu);
 
 #endif

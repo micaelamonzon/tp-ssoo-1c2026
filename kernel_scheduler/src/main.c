@@ -1,9 +1,8 @@
 #include "main.h"
 
 // Kernel Scheduler es Cliente y Servidor a la vez
-int main(int argc, char* argv[]) {
+int main(int argc, char* argv[]){
     obtenerConfig();
-
     logger = log_create("kernel_scheduler.log", "KERNELSCHEDULER", true, log_level);
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
@@ -32,7 +31,7 @@ int main(int argc, char* argv[]) {
     pthread_mutex_unlock(&mutex_cola_new);
 
     sem_post(&sem_procesos_en_new);
-// Aceptar conexiones tanto CPU como IO en loop
+    // Aceptar conexiones tanto CPU como IO en loop
     pthread_t hilo;
     while(1) {
         int* socket_cliente = malloc(sizeof(int));
@@ -40,8 +39,6 @@ int main(int argc, char* argv[]) {
         pthread_create(&hilo, NULL, atender_conexion, socket_cliente);
         pthread_detach(hilo);
     }
-
-    
 }
 
 void conexion_cpu(){
@@ -49,7 +46,6 @@ void conexion_cpu(){
     t_paquete* paquete_cpu_hs = malloc(sizeof(t_paquete));
     t_buffer * buffer_cpu_hs = malloc(sizeof(t_buffer));
     paquete_cpu_hs->buffer= buffer_cpu_hs;
-
     recv(socket_cpu, &(paquete_cpu_hs->codigo_operacion), sizeof(uint8_t), 0);
     if(paquete_cpu_hs->codigo_operacion == CPU_HANDSHAKE){
         recv(socket_cpu, &(buffer_cpu_hs->size), sizeof(uint32_t), 0);
@@ -60,20 +56,8 @@ void conexion_cpu(){
         int32_t id_cpu;
         memcpy(&(id_cpu), buffer_cpu_hs->stream, sizeof(uint32_t));
         printf("%d\n", id_cpu);
-
         log_info(logger, "CPU %d Conectada",id_cpu);
-
-        
-
     }    
-    
-    
-
-    
-    
-
-    
-
 }
 
 void obtenerConfig() {
