@@ -8,8 +8,6 @@
 #include <sys/types.h>
 #include <netdb.h>
 #include <commons/config.h>
-#include <string.h>
-#include <unistd.h>
 
 
 int crear_conexion(char* ip, char* puerto);

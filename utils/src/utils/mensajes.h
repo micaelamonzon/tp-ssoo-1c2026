@@ -13,21 +13,11 @@
 #include <netdb.h>
 #include <commons/config.h>
 
-typedef enum {
-    OK,
-    ERROR
-} t_confirmacion;
+
 typedef enum {
     CPU_HANDSHAKE,
-    OK_CPU_HANDSHAKE,
     IO_HANDSHAKE,
-    OK_IO_HANDSHAKE,
     MEMORY_STICK_HANDSHAKE,
-    OK_MEMORY_STICK_HANDSHAKE,
-    SWAP_HANDSHAKE,
-    OK_SWAP_HANDSHAKE,
-    KERNEL_SCHEDULER_HANDSHAKE,
-    OK_KERNEL_SCHEDULER_HANDSHAKE,
     // syscalls
     SLEEP,
     STDIN,
