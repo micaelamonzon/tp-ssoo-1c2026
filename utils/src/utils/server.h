@@ -12,8 +12,6 @@
 #include <commons/collections/list.h>
 #include <pthread.h>
 #include <semaphore.h>
-#include <string.h>
-#include <unistd.h>
 
 /** 
 * @brief Devuelve un fd para un servidor que queda en espera para ser usado.
