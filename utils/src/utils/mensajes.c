@@ -24,7 +24,7 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
 
 // Guarda size bytes del principio del buffer en la dirección data y avanza el offset
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
-    memcpy(&(data), buffer->stream + buffer->offset, size);
+    memcpy(data, buffer->stream + buffer->offset, size);
     buffer->offset += size;
 };
 
@@ -69,15 +69,18 @@ void enviar_paquete(t_paquete* paquete, int socket) {
 t_paquete* recibir_paquete(int socket) {
     // Primero leemos el codigo de operacion
     uint8_t codigo;
-    recv(socket, &codigo, sizeof(uint8_t), MSG_WAITALL);
+    if(recv(socket, &codigo, sizeof(uint8_t), MSG_WAITALL) <= 0) return NULL;
 
     // Despues el tamaño del buffer
     uint32_t size;
-    recv(socket, &size, sizeof(uint32_t), MSG_WAITALL);
+    if(recv(socket, &size, sizeof(uint32_t), MSG_WAITALL) <= 0) return NULL;
 
     // Finalmente el contenido
     t_buffer* buffer = crear_buffer(size);
-    recv(socket, buffer->stream, size, MSG_WAITALL);
+    if (recv(socket, buffer->stream, size, MSG_WAITALL) <= 0) {
+        destruir_buffer(buffer);
+        return NULL;
+    }
 
     t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
     paquete->buffer = buffer;

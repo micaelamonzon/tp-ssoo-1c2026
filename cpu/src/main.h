@@ -20,7 +20,8 @@ int socket_kernel_memory;
 
 int32_t id_cpu;
 
-void obtenerConfig();
-void conexion_kernel_scheduler();
+//void conexion_kernel_scheduler();
+void obtenerConfig(char*);
+void handshake(int);
 
 #endif
