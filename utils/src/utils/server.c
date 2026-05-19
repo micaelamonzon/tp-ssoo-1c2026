@@ -17,7 +17,7 @@ int iniciar_servidor(char* ip, char* puerto)
                         servinfo->ai_socktype,
                         servinfo->ai_protocol);
    
-	setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
+	setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int));
    
 	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
 
