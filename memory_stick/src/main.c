@@ -72,9 +72,20 @@ void obtenerConfig(char* path) {
 }
 
 void handshake_memory(int socket_kernel_memory) {
+    uint32_t tamanio_ip = strlen(ip_memory_stick) + 1;
+    uint32_t tamanio_puerto = strlen(puerto_memory_stick) + 1;
+ 
+    uint32_t buffer_size = sizeof(uint32_t) * 3 + tamanio_ip + tamanio_puerto;
+
     t_paquete* paquete = crear_paquete(MEMORY_STICK_HANDSHAKE);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    paquete->buffer = crear_buffer(buffer_size);
+
     anadir_a_buffer(paquete->buffer, &tamanio_memoria, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &tamanio_ip, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, ip_memory_stick, tamanio_ip);
+    anadir_a_buffer(paquete->buffer, &tamanio_puerto, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, puerto_memory_stick, tamanio_puerto);
+
     enviar_paquete(paquete, socket_kernel_memory);
     liberar_paquete(paquete);
 }
