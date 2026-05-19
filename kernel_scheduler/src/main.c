@@ -4,8 +4,9 @@
 int main(int argc, char* argv[]) {
     obtenerConfig();
 
-    logger = log_create("kernel_scheduler.log", "KERNELSCHEDULER", true, log_level);
+    logger = log_create("kernel_scheduler.log", "KERNEL_SCHEDULER", 1, log_level);
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
@@ -44,8 +45,36 @@ int main(int argc, char* argv[]) {
     
 }
 
+void  conexion_kernel_memory(){
+    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    if (socket_kernel_memory == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Memory");
+        exit(EXIT_FAILURE);
+    }
+
+    t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
+    paquete->buffer = crear_buffer(sizeof(int8_t));
+    enviar_paquete(paquete, socket_kernel_memory);
+    liberar_paquete(paquete);
+
+    t_paquete* paquete_ok = recibir_paquete(socket_kernel_memory);
+
+    if(paquete_ok->codigo_operacion == OK_SWAP_HANDSHAKE){
+        t_confirmacion confirmacion;
+        memcpy(&(confirmacion), paquete_ok->buffer>stream, sizeof(uint8_t));
+        liberar_paquete(paquete_ok);
+        if(confirmacion == OK){
+            log_info(logger, "SWAP conectado a Kernel Memory");
+        } else {
+            log_error(logger, "No se pudo conectar al Kernel Memory");
+            exit(EXIT_FAILURE);
+        }
+    } 
+}
+
 void conexion_cpu(){
     socket_cpu = esperar_cliente(socket_servidor_ks); 
+    t_confirmacion confirmacion;
     t_paquete* paquete_cpu_hs = malloc(sizeof(t_paquete));
     t_buffer * buffer_cpu_hs = malloc(sizeof(t_buffer));
     paquete_cpu_hs->buffer= buffer_cpu_hs;
@@ -59,20 +88,26 @@ void conexion_cpu(){
 
         int32_t id_cpu;
         memcpy(&(id_cpu), buffer_cpu_hs->stream, sizeof(uint32_t));
-        printf("%d\n", id_cpu);
 
         log_info(logger, "CPU %d Conectada",id_cpu);
 
-        
+        confirmacion = OK;
 
-    }    
-    
-    
+        send(socket_cpu, handshake, tamano_paquete(paquete_cpu_hs),0);
 
+    }    else {
+        confirmacion = ERROR;
+    }
     
-    
+    t_paquete* paquete_ok = crear_paquete(OK_CPU_HANDSHAKE);
+    paquete_ok->buffer = crear_buffer(sizeof(int32_t)):
+    anadir_a_buffer(paquete_ok->buffer, &confirmacion, sizeof(int32_t));
 
+    enviar_paquete(paquete_ok, socket_cpu);
     
+    liberar_paquete(paquete_ok);
+
+    liberar_paquete(paquete_cpu_hs);
 
 }
 
