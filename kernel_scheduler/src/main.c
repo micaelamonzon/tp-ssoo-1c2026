@@ -44,6 +44,33 @@ int main(int argc, char* argv[]) {
     
 }
 
+void  conexion_kernel_memory(){
+    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    if (socket_kernel_memory == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Memory");
+        exit(EXIT_FAILURE);
+    }
+
+    t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
+    paquete->buffer = crear_buffer(sizeof(int8_t));
+    enviar_paquete(paquete, socket_kernel_memory);
+    liberar_paquete(paquete);
+
+    t_paquete* paquete_ok = recibir_paquete(socket_kernel_memory);
+
+    if(paquete_ok->codigo_operacion == OK_SWAP_HANDSHAKE){
+        t_confirmacion confirmacion;
+        memcpy(&(confirmacion), paquete_ok->buffer>stream, sizeof(uint8_t));
+        liberar_paquete(paquete_ok);
+        if(confirmacion == OK){
+            log_info(logger, "SWAP conectado a Kernel Memory");
+        } else {
+            log_error(logger, "No se pudo conectar al Kernel Memory");
+            exit(EXIT_FAILURE);
+        }
+    } 
+}
+
 void conexion_cpu(){
     socket_cpu = esperar_cliente(socket_servidor_ks); 
     t_confirmacion confirmacion;

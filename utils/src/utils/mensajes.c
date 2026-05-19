@@ -47,7 +47,7 @@ int tamano_paquete(t_paquete* paquete){
     return sizeof(int8_t) + sizeof(int32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
 }
 
-//----------------------------------------------------
+// Envía un paquete al socket indicado
 void enviar_paquete(t_paquete* paquete, int socket) {
     // Armamos todo en un bloque contiguo de memoria y lo mandamos de una vez
     int total = tamano_paquete(paquete);
