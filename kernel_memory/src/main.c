@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
     logger = log_create("kernel_memory.log", "KERNEL_MEMORY", 1, log_level);
 
     // Inicio Servidor
-    int socket_kernel_memory = iniciar_servidor(ip_kernel_memory, puerto_kernel_memory);
+    socket_kernel_memory = iniciar_servidor(ip_kernel_memory, puerto_kernel_memory);
     if (socket_kernel_memory == -1){
         fprintf(stderr, "Hubo un error al iniciar el servidor.\n");
         return EXIT_FAILURE;

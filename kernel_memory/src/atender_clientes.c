@@ -14,7 +14,7 @@ void* identificar_clientes(void *args)
 {
     while (true)
     {
-
+        listen(socket_kernel_memory, SOMAXCONN);
         int socket_cliente = esperar_cliente(socket_kernel_memory);
         if (socket_cliente == -1)
         {

@@ -1,8 +1,52 @@
 #include "server.h"
 
-int iniciar_servidor(char* ip, char* puerto)
+int iniciar_servidor(char* host, char* port)
 {
-	int socket_servidor;
+    int fd;
+
+    struct addrinfo hints, *server_info;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+    hints.ai_protocol = 0;
+    hints.ai_canonname = NULL;
+
+    getaddrinfo(host, port, &hints, &server_info);
+
+    struct addrinfo *addr;
+
+    for (addr = server_info; addr != NULL; addr = addr->ai_next)
+    {
+        fd = socket(addr->ai_family, addr->ai_socktype,
+                    addr->ai_protocol);
+        if (fd == -1)
+            continue;
+
+        const int enable = 1;
+        if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(int)) < 0)
+            close(fd);
+
+        if (bind(fd, addr->ai_addr, addr->ai_addrlen) == 0)
+            break; /* Success */
+
+        // this means that the we could not bind the socket, so close it and try next one.
+        close(fd);
+    }
+
+    freeaddrinfo(server_info);
+
+    if (addr == NULL)
+        return -1;
+
+    int listening = listen(fd, SOMAXCONN);
+
+    if (listening == -1)
+        return -1;
+
+    return fd;
+	/*int socket_servidor;
 
 	struct addrinfo hints, *servinfo;
 
@@ -28,7 +72,7 @@ int iniciar_servidor(char* ip, char* puerto)
 	freeaddrinfo(servinfo);
 
 
-	return socket_servidor;
+	return socket_servidor;*/
 }
 
 int esperar_cliente(int socket_servidor) {

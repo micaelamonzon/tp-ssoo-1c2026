@@ -92,7 +92,7 @@ void conexion_cpu(){
 
         confirmacion = OK;
 
-        send(socket_cpu, handshake, tamano_paquete(paquete_hs),0);
+        send(socket_cpu, handshake, tamano_paquete(paquete_cpu_hs),0);
 
     }    else {
         confirmacion = ERROR;
