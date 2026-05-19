@@ -26,8 +26,6 @@ int main(int argc, char *argv[])
     lista_cpus = list_create();
 
     // Thread que se encarga de las conexiones
-    
-
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
     pthread_join(hilo_clientes,NULL);
 

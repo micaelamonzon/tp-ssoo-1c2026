@@ -1,20 +1,8 @@
 #include "atender_clientes.h"
 
-void enviar_resultado(t_codigo_operacion codigo, t_confirmacion resultado, int socket){
-    
-    t_paquete* paquete_ok = crear_paquete(codigo);
-    paquete_ok->buffer = crear_buffer(sizeof(int8_t));
-
-    anadir_a_buffer(paquete_ok->buffer, &resultado, sizeof(int8_t));
-    enviar_paquete(paquete_ok, socket);
-    liberar_paquete(paquete_ok);
-}
-
-void* identificar_clientes(void *args)
-{
-    while (true)
+void* identificar_clientes(void *args){
+    while(1)
     {
-        listen(socket_kernel_memory, SOMAXCONN);
         int socket_cliente = esperar_cliente(socket_kernel_memory);
         if (socket_cliente == -1)
         {
@@ -26,23 +14,22 @@ void* identificar_clientes(void *args)
 
         t_confirmacion resultado;
 
-        switch (paquete->codigo_operacion)
-        {
+        switch (paquete->codigo_operacion){
         case KERNEL_SCHEDULER_HANDSHAKE:
             socket_kernel_scheduler = socket_cliente;
             log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
-            resultado = OK;
-            enviar_resultado(OK_KERNEL_SCHEDULER_HANDSHAKE, resultado, socket_cliente);
+
+            pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
 
             break;
+
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d",socket_swap);
             
-            //pthread_create(X, NULL, atender_memory_stick(socket_cliente), NULL);
-            resultado = OK;
-            enviar_resultado(OK_SWAP_HANDSHAKE, resultado, socket_cliente);
+            pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             break;
+            
         case MEMORY_STICK_HANDSHAKE:
             int32_t tam_memoria;           
             
@@ -80,6 +67,7 @@ void* identificar_clientes(void *args)
             break;
 
         default:
+            log_info(logger, "Mensaje Desconocido para el contexto de conexión de módulos.");
             break;
         }
 
@@ -97,7 +85,7 @@ void* atender_cpu(void * arg){
         
         switch (paquete->codigo_operacion)
         {
-        case KERNEL_SCHEDULER_HANDSHAKE:
+        case OK:
             break;
         default:
             break;
@@ -112,11 +100,10 @@ void* atender_memory_stick(void* arg){
     
     int* socket_memory_stick = (int*)arg;
 
-    while(true){
+    while(1){
         t_paquete *paquete = recibir_paquete(*socket_memory_stick);
-        switch (paquete->codigo_operacion)
-        {
-        case KERNEL_SCHEDULER_HANDSHAKE:
+        switch (paquete->codigo_operacion){
+        case OK:
             break;
         default:
             break;
@@ -124,4 +111,32 @@ void* atender_memory_stick(void* arg){
 
         liberar_paquete(paquete);
     }
+}
+
+void* atender_scheduler(void* arg){
+    while(1){
+        t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
+        switch (paquete->codigo_operacion){
+        case OK:
+            break;
+        default:
+            break;
+        }
+
+        liberar_paquete(paquete);
+    }    
+}
+
+void* atender_swap(void* arg){
+    while(1){
+        t_paquete *paquete = recibir_paquete(socket_swap);
+        switch (paquete->codigo_operacion){
+        case OK:
+            break;
+        default:
+            break;
+        }
+
+        liberar_paquete(paquete);
+    }    
 }

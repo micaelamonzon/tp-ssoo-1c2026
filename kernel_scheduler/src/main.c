@@ -4,8 +4,9 @@
 int main(int argc, char* argv[]) {
     obtenerConfig();
 
-    logger = log_create("kernel_scheduler.log", "KERNELSCHEDULER", true, log_level);
+    logger = log_create("kernel_scheduler.log", "KERNEL_SCHEDULER", 1, log_level);
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
