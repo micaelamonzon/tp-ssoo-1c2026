@@ -69,5 +69,6 @@ void liberar_paquete(t_paquete* paquete);
 int tamano_paquete(t_paquete* paquete);
 void enviar_paquete(t_paquete* paquete, int socket);
 t_paquete* recibir_paquete(int socket);
+char* extraer_buffer(t_buffer* buffer);
 
 #endif

@@ -4,6 +4,7 @@
 #include <utils/cliente.h>
 #include <utils/mensajes.h>
 #include <stdlib.h>
+#include "ciclo.h"
 
 t_config* config;
 t_log* logger;

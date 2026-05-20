@@ -59,8 +59,11 @@ int main(int argc, char* argv[]) {
     id_cpu = atoi(argv[2]);
     obtenerConfig(argv[1]);
 
-    logger = log_create("cpu.log", "CPU", true, log_level);
-    
+    //Crea logger segun id
+    char log_name[64];
+    sprintf(log_name, "cpu_%d.log", id_cpu);
+    logger = log_create(log_name, "CPU", true, log_level);
+
     // Conexion de CPU con Kernel Memory (servidor)
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if (socket_kernel_memory == -1) {
@@ -94,8 +97,29 @@ int main(int argc, char* argv[]) {
     handshake(socket_kernel_scheduler);
     log_info(logger, "CPU conectada a Kernel Scheduler");
 
-}
+    //Espera un PID del Scheduler, ejecuta el ciclo de instruccion y devuelve el contexto al terminar (syscall o interrupcion)
+    while(1) {
+        t_paquete* paquete = recibir_paquete(socket_kernel_scheduler);
+        if(paquete == NULL) {
+            log_error(logger, "Conexión con Kernel Scheduler perdida. Cerrando CPU.");
+            break;
+        }
+        if(paquete->codigo_operacion != DESPACHAR_PROCESO) {
+            log_warning(logger, "Código de operación inesperado: %d", paquete->codigo_operacion);
+            liberar_paquete(paquete);
+            continue;
+        }
+        uint32_t pid;
+        leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+        liberar_paquete(paquete);
+        ciclo_de_instruccion(socket_kernel_scheduler, socket_kernel_scheduler, socket_kernel_memory, pid);
+    }
 
+    log_destroy(logger);
+    config_destroy(config);
+    return EXIT_SUCCESS;
+}
+ 
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
     paquete->buffer = crear_buffer(sizeof(int32_t));

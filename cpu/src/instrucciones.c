@@ -52,7 +52,7 @@ t_codigo_operacion obtener_cop_syscall(t_instruccion op) {
 }
 
 void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto) {
-    switch (op_code) {
+    switch(op_code) {
         case INST_SET: {
             uint32_t valor = atoi(parametros[2]);
             registros_escribir(contexto->registros, parametros[1], valor);
