@@ -53,11 +53,12 @@ void* identificar_clientes(void *args){
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto,nuevo_m_s->ip);
 
-            pthread_create(&(nuevo_m_s->hilo_memory_stick),NULL, atender_memory_stick, nuevo_m_s);
+            
             
             //TODO: MUTEX
             // Agrega data de meory stick a la lista global
             list_add(lista_data_memory_sticks, nuevo_m_s);
+            pthread_create(&(nuevo_m_s->hilo_memory_stick),NULL, atender_memory_stick, nuevo_m_s);
 
             break;
         case CPU_HANDSHAKE:
@@ -66,14 +67,14 @@ void* identificar_clientes(void *args){
             leer_buffer(paquete->buffer, &(nueva_cpu->id), sizeof(uint32_t));
            
             nueva_cpu->socket = socket_cliente;
-
-            pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
             
             //TODO: mutex
             // Agrega data de CPU a la lista
             list_add(lista_data_cpus, nueva_cpu);
-            
-            log_info(logger, "## CPU %d Conectada", nueva_cpu->id);
+
+            pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
+
+            log_info(logger, "CPU %d Conectada", nueva_cpu->id);
 
             break;
 

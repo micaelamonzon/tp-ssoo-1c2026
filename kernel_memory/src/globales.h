@@ -5,7 +5,7 @@
 #include <pthread.h>
 
 //Memoria Total
-extern uint total_memoria;
+extern int total_memoria;
 
 //Sockets
 extern int socket_kernel_memory;

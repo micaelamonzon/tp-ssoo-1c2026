@@ -13,7 +13,9 @@ int iniciar_servidor(char* host, char* port)
     hints.ai_protocol = 0;
     hints.ai_canonname = NULL;
 
-    getaddrinfo(host, port, &hints, &server_info);
+    if (getaddrinfo(host, port, &hints, &server_info) != 0) {
+        return -1; 
+    }
 
     struct addrinfo *addr;
 

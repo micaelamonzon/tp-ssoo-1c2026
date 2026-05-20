@@ -2,7 +2,7 @@
 #include "globales.h"
 
 //Memoria
-uint total_memoria;
+int total_memoria;
 
 //Sockets
 int socket_kernel_memory;
