@@ -19,6 +19,11 @@ typedef enum {
     INST_MUTEX_LOCK,
     INST_MUTEX_UNLOCK,
     INST_INIT_PROC,
+    INST_MOV_IN,
+    INST_MOV_OUT,
+    INST_COPY_MEM,
+    INST_MEM_ALLOC,
+    INST_MEM_FREE,
     INST_UNKNOWN
 } t_instruccion;
 
