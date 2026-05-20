@@ -11,8 +11,8 @@ void* identificar_clientes(void *args){
         }
 
         t_paquete *paquete = recibir_paquete(socket_cliente);
-
-        t_confirmacion resultado;
+        
+        if(!paquete) continue;
 
         switch (paquete->codigo_operacion){
         case KERNEL_SCHEDULER_HANDSHAKE:
@@ -26,44 +26,55 @@ void* identificar_clientes(void *args){
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d",socket_swap);
-            
+
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             break;
             
         case MEMORY_STICK_HANDSHAKE:
-            int32_t tam_memoria;           
+            t_data_memory_stick* nuevo_m_s = malloc(sizeof(t_data_memory_stick));
+          
+            leer_buffer(paquete->buffer, &(nuevo_m_s->tamano), sizeof(uint32_t));
             
-            // Leer tamaño de memoria TODO
-            leer_buffer(paquete->buffer, &tam_memoria, sizeof(int32_t));
+            //Leer IP
+            uint32_t tamano_ip;
+            leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
+            nuevo_m_s->ip=malloc(tamano_ip);
+            leer_buffer(paquete->buffer,nuevo_m_s->ip, tamano_ip);
 
-            log_info(logger, "## Memory Stick conectada con %d bytes", tam_memoria);
+            //Leer Puerto
+            uint32_t tamano_puerto;
+            leer_buffer(paquete->buffer, &tamano_puerto, sizeof(uint32_t));
+            nuevo_m_s->puerto = malloc(tamano_puerto);
+            leer_buffer(paquete->buffer,nuevo_m_s->puerto, tamano_puerto);         
+
+            //Socket  
+            nuevo_m_s->socket = socket_cliente;
+            total_memoria +=nuevo_m_s->tamano;
+
+            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto,nuevo_m_s->ip);
+
+            pthread_create(&(nuevo_m_s->hilo_memory_stick),NULL, atender_memory_stick, nuevo_m_s);
             
-            resultado = OK;
-            enviar_resultado(OK_MEMORY_STICK_HANDSHAKE, resultado, socket_cliente);
-            // Agrega socket de memory stick a la lista
-            list_add(lista_memory_sticks, &socket_cliente);
-
-            //pthread_create(X, NULL, atender_memory_stick(socket_cliente), NULL);
-
+            //TODO: MUTEX
+            // Agrega data de meory stick a la lista global
+            list_add(lista_data_memory_sticks, nuevo_m_s);
 
             break;
         case CPU_HANDSHAKE:
-            int32_t id_cpu;
-            leer_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
-            // Agrega socket de CPU a la lista
-            list_add(lista_cpus, &socket_cliente);
-            
-            log_info(logger, "## CPU %d Conectada", id_cpu);
             t_data_cpu* nueva_cpu = malloc(sizeof(t_data_cpu));
-            nueva_cpu->socket = socket_cliente;
-            nueva_cpu->id = id_cpu;
 
-            //TODO: ver donde creo el hilo
-            //pthread_create(X, NULL, atender_cpu, nueva_cpu);
-            resultado = OK;
-            enviar_resultado(OK_CPU_HANDSHAKE, resultado, socket_cliente);
+            leer_buffer(paquete->buffer, &(nueva_cpu->id), sizeof(uint32_t));
+           
+            nueva_cpu->socket = socket_cliente;
+
+            pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
             
-            free(nueva_cpu);
+            //TODO: mutex
+            // Agrega data de CPU a la lista
+            list_add(lista_data_cpus, nueva_cpu);
+            
+            log_info(logger, "## CPU %d Conectada", nueva_cpu->id);
+
             break;
 
         default:
@@ -98,10 +109,10 @@ void* atender_cpu(void * arg){
 
 void* atender_memory_stick(void* arg){
     
-    int* socket_memory_stick = (int*)arg;
+    t_data_memory_stick* data = (t_data_memory_stick*)arg;
 
     while(1){
-        t_paquete *paquete = recibir_paquete(*socket_memory_stick);
+        t_paquete *paquete = recibir_paquete(data->socket);
         switch (paquete->codigo_operacion){
         case OK:
             break;

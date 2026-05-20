@@ -8,15 +8,24 @@
 #include <stdbool.h>
 #include "globales.h"
 
-typedef struct {
+typedef struct{
+    pthread_t hilo_cpu;
     int socket;
     int id;
 }t_data_cpu;
 
+typedef struct {
+    pthread_t hilo_memory_stick;
+    int socket;
+    uint32_t tamano;
+    char* ip;
+    char* puerto;
+} t_data_memory_stick;
 
 void* atender_cpu(void * arg);
 void* atender_memory_stick(void* arg);
-void enviar_resultado(t_codigo_operacion, t_confirmacion, int);
 void* identificar_clientes(void*);
+void* atender_swap(void*);
+void* atender_scheduler(void*);
 
 #endif

@@ -19,11 +19,11 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Hubo un error al iniciar el servidor.\n");
         return EXIT_FAILURE;
     }
-
     log_info(logger, "Se inició el servidor");
 
-    lista_memory_sticks = list_create();
-    lista_cpus = list_create();
+    lista_data_memory_sticks = list_create();
+    lista_data_cpus = list_create();
+    total_memoria =0;
 
     // Thread que se encarga de las conexiones
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
@@ -42,32 +42,4 @@ void obtenerConfig(char *path)
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-}
-
-//ESTO ES DE PRUEBA
-void identificar_cliente(int socket_cliente) {
-    t_paquete* paquete = recibir_paquete(socket_cliente);
-    switch(paquete->codigo_operacion) {
-        case MEMORY_STICK_HANDSHAKE: {
-            int32_t tam_memoria;
-            leer_buffer(paquete->buffer, &tam_memoria, sizeof(int32_t));
-            log_info(logger,"## Memory Stick conectada con %d bytes", tam_memoria);
-
-            break;
-        }
-
-        case CPU_HANDSHAKE: {
-            int32_t id_cpu;
-            leer_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
-            log_info(logger, "## CPU %d Conectada", id_cpu);
-
-            break;
-        }
-
-        default:
-            log_error(logger, "Modulo desconocido");
-            break;
-    }
-
-    liberar_paquete(paquete);
 }

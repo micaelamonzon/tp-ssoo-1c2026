@@ -38,24 +38,11 @@ void  conexion_kernel_memory(){
     }
 
     t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
-    paquete->buffer = crear_buffer(sizeof(int32_t));
-    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
     enviar_paquete(paquete, socket_kernel_memory);
     liberar_paquete(paquete);
 
-    t_paquete* paquete_ok = recibir_paquete(socket_kernel_memory);
-
-    if(paquete_ok->codigo_operacion == OK_CPU_HANDSHAKE){
-        t_confirmacion confirmacion;
-        memcpy(&(confirmacion), paquete_ok->buffer>stream, sizeof(uint32_t));
-        liberar_paquete(paquete_ok);
-        if(confirmacion == OK){
-            log_info(logger, "CPU conectada a Kernel Memory");
-        } else {
-            log_error(logger, "No se pudo conectar al Kernel Memory");
-            exit(EXIT_FAILURE);
-        }
-    } 
 }
 
 
