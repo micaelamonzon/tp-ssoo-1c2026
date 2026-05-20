@@ -51,30 +51,30 @@ t_codigo_operacion obtener_cop_syscall(t_instruccion op) {
     }
 }
 
-void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* ctx) {
+void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto) {
     switch (op_code) {
         case INST_SET: {
             uint32_t valor = atoi(parametros[2]);
-            registros_escribir(ctx->registros, parametros[1], valor);
+            registros_escribir(contexto->registros, parametros[1], valor);
             break;
         }
         case INST_SUM: {
-            uint32_t reg1 = registros_leer(ctx->registros, parametros[1]);
-            uint32_t reg2 = registros_leer(ctx->registros, parametros[2]);
-            registros_escribir(ctx->registros, parametros[1], reg1 + reg2);
+            uint32_t reg1 = registros_leer(contexto->registros, parametros[1]);
+            uint32_t reg2 = registros_leer(contexto->registros, parametros[2]);
+            registros_escribir(contexto->registros, parametros[1], reg1 + reg2);
             break;
         }
         case INST_SUB: {
-            uint32_t reg1 = registros_leer(ctx->registros, parametros[1]);
-            uint32_t reg2 = registros_leer(ctx->registros, parametros[2]);
-            registros_escribir(ctx->registros, parametros[1], reg1 - reg2);
+            uint32_t reg1 = registros_leer(contexto->registros, parametros[1]);
+            uint32_t reg2 = registros_leer(contexto->registros, parametros[2]);
+            registros_escribir(contexto->registros, parametros[1], reg1 - reg2);
             break;
         }
         case INST_JNZ: {
-            uint32_t reg = registros_leer(ctx->registros, parametros[1]);
+            uint32_t reg = registros_leer(contexto->registros, parametros[1]);
             if (reg != 0) {
                 uint32_t nuevo_pc = atoi(parametros[2]);
-                registros_escribir(ctx->registros, "PC", nuevo_pc);
+                registros_escribir(contexto->registros, "PC", nuevo_pc);
             }
             break;
         }
@@ -100,7 +100,7 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             //Las maneja el ciclo de instrucción como desalojos/syscalls
             break;
         default:
-            log_error(logger, "## PID: %u - Instrucción desconocida: %s", ctx->pid, parametros[0]);
+            log_error(logger, "## PID: %u - Instrucción desconocida: %s", contexto->pid, parametros[0]);
             break;
     }
 }

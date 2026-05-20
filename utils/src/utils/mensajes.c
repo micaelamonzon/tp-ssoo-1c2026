@@ -84,3 +84,12 @@ t_paquete* recibir_paquete(int socket) {
 
     return paquete;
 }
+
+//Extraer buffer <-- CPU
+char* extraer_buffer(t_buffer* buffer) {
+    uint32_t length;
+    leer_buffer(buffer, &length, sizeof(uint32_t));
+    char* texto = malloc(length);
+    leer_buffer(buffer, texto, length);
+    return texto;
+}
