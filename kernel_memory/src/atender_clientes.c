@@ -53,11 +53,11 @@ void* identificar_clientes(void *args){
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto,nuevo_m_s->ip);
 
-            
-            
-            //TODO: MUTEX
-            // Agrega data de meory stick a la lista global
+            // Agrega data de memory stick a la lista global
+            pthread_mutex_lock(&mutex_lista_memory_sticks);
             list_add(lista_data_memory_sticks, nuevo_m_s);
+            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
             pthread_create(&(nuevo_m_s->hilo_memory_stick),NULL, atender_memory_stick, nuevo_m_s);
 
             break;
@@ -68,10 +68,12 @@ void* identificar_clientes(void *args){
            
             nueva_cpu->socket = socket_cliente;
             
-            //TODO: mutex
+            
             // Agrega data de CPU a la lista
+            pthread_mutex_lock(&mutex_lista_cpus);
             list_add(lista_data_cpus, nueva_cpu);
-
+            pthread_mutex_unlock(&mutex_lista_cpus);
+            
             pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
 
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);

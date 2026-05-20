@@ -4,6 +4,10 @@
 #include <commons/collections/list.h>
 #include <pthread.h>
 
+//Mutex
+extern pthread_mutex_t mutex_lista_cpus;
+extern pthread_mutex_t mutex_lista_memory_sticks;
+
 //Memoria Total
 extern int total_memoria;
 

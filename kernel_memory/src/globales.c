@@ -1,6 +1,11 @@
 #include <stdio.h>
 #include "globales.h"
 
+
+//Mutex
+pthread_mutex_t mutex_lista_cpus;
+pthread_mutex_t mutex_lista_memory_sticks;
+
 //Memoria
 int total_memoria;
 
