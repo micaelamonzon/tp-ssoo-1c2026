@@ -70,7 +70,7 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
         //CHECK INTERRUPT O SYSCALL
         if(es_syscall(op_code)) {
             log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
-            parametros_syscall = string_duplicate_array(parametros); //Se guarda parametros para dsp enviarlos
+            parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
             fue_interrupcion = false;
             ultima_op = op_code;
             continuar_ejecutando = false;
@@ -90,7 +90,7 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
     //Devolver contexto actualizado al Kernel Scheduler y al Kernel Memory
     contexto_actualizar_en_memoria(socket_kernel_memory, &contexto);
     if(fue_interrupcion) {
-        contexto_enviar_desalojo(socket_kernel_scheduler, &contexto);
+        contexto_enviar_interrupcion(socket_kernel_scheduler, &contexto);
     } 
     else if(parametros_syscall != NULL) {
         contexto_enviar_syscall(socket_kernel_scheduler, &contexto, ultima_op, parametros_syscall);
