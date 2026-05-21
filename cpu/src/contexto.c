@@ -13,19 +13,7 @@ t_contexto_cpu contexto_solicitar(int socket_kernel_memory, uint32_t pid) {
 
     //Se reciben los registros actualizados
     t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);
-    
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.PC, sizeof(uint32_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.AX, sizeof(uint8_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.BX, sizeof(uint8_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.CX, sizeof(uint8_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.DX, sizeof(uint8_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.EAX, sizeof(uint32_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.EBX, sizeof(uint32_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.ECX, sizeof(uint32_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.EDX, sizeof(uint32_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.SI, sizeof(uint32_t));
-    leer_buffer(paquete_recibido->buffer, &contexto.valores.DI, sizeof(uint32_t));
-    
+    leer_buffer(paquete_recibido->buffer, &contexto.valores, sizeof(t_registros_cpu));
     liberar_paquete(paquete_recibido);
 
     //Inicializamos los registros
@@ -51,17 +39,7 @@ void contexto_enviar_desalojo(int socket_kernel_scheduler, t_contexto_cpu* conte
 
     //Serializamos todo el contexto actual
     anadir_a_buffer(paquete_devolucion->buffer, &(contexto->pid), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.PC), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.AX), sizeof(uint8_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.BX), sizeof(uint8_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.CX), sizeof(uint8_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.DX), sizeof(uint8_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.EAX), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.EBX), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.ECX), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.EDX), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.SI), sizeof(uint32_t));
-    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores.DI), sizeof(uint32_t));
+    anadir_a_buffer(paquete_devolucion->buffer, &(contexto->valores), sizeof(t_registros_cpu));
 
     //Enviamos el contextp al Scheduler
     enviar_paquete(paquete_devolucion, socket_kernel_scheduler);

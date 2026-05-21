@@ -3,9 +3,11 @@
 
 #include <stdbool.h>
 #include <utils/mensajes.h>
-#include "ciclo.h"
+#include "contexto.h"
 
-typedef enum {
+extern t_log* logger;
+
+typedef enum t_instruccion {
     INST_SET,
     INST_SUM,
     INST_SUB,
@@ -30,6 +32,6 @@ typedef enum {
 t_instruccion decode_op(char*);
 bool es_syscall(t_instruccion);
 t_codigo_operacion obtener_cop_syscall(t_instruccion);
-void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*);
+//void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*);
 
 #endif

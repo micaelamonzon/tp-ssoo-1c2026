@@ -6,6 +6,8 @@
 #include "registros.h"
 #include "instrucciones.h"
 
+typedef enum t_instruccion t_instruccion;
+
 typedef struct {
     uint32_t pid; 
     t_registros_cpu valores;

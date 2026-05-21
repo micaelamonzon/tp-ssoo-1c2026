@@ -105,7 +105,7 @@ int main(int argc, char* argv[]) {
             break;
         }
         if(paquete->codigo_operacion != DESPACHAR_PROCESO) {
-            log_warning(logger, "Código de operación inesperado: %d", paquete->codigo_operacion);
+            log_error(logger, "Código de operación inesperado: %d", paquete->codigo_operacion);
             liberar_paquete(paquete);
             continue;
         }
