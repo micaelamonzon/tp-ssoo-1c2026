@@ -5,6 +5,7 @@
 #include <string.h>
 #include <semaphore.h>
 #include <utils/cliente.h>
+#include <utils/contexto.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
 sem_t sem_procesos_en_new;
@@ -29,30 +30,8 @@ int socket_kernel_memory;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
-typedef enum{
-    NEW,
-    READY,
-    EXEC, //RUNNING
-    BLOCK,
-    SUSP_READY,
-    SUSP_BLOCK,
-    EXIT_ESTADO
-} t_estado;
-
-typedef struct{
-    uint32_t PC;
-    uint8_t AX,BX,CX,DX;
-    uint32_t EAX,EBX,ECX,EDX,SI,DI;
-} t_registros_cpu;
-
-// PROCESO
-typedef struct{
-    uint32_t pid; // ID
-    uint32_t prioridad;
-    t_registros_cpu registros;
-    char* path_instrucciones; 
-    t_estado estado;
-}t_pcb;
+sem_t sem_procesos_en_new;
+sem_t sem_procesos_en_ready;
 
 t_list* cola_new;
 t_list* cola_ready;
