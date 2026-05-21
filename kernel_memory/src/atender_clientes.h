@@ -33,6 +33,7 @@ void* atender_memory_stick(void* arg);
 void* identificar_clientes(void*);
 void* atender_swap(void*);
 void* atender_scheduler(void*);
-void enviar_memory_sticks(int);
+void enviar_memory_sticks_iniciales(int);
+void enviar_nuevo_memory_stick(t_data_memory_stick* ms);
 
 #endif

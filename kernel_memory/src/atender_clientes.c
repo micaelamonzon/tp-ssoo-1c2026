@@ -58,6 +58,10 @@ void* identificar_clientes(void *args){
             list_add(lista_data_memory_sticks, nuevo_m_s);
             pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
+            log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
+            
+            enviar_nuevo_memory_stick(nuevo_m_s);
+
             pthread_create(&(nuevo_m_s->hilo_memory_stick),NULL, atender_memory_stick, nuevo_m_s);
 
             break;
@@ -71,7 +75,7 @@ void* identificar_clientes(void *args){
             
             log_info(logger, "Enviando Memory Sticks a CPU");
 
-            enviar_memory_sticks(socket_cliente);
+            enviar_memory_sticks_iniciales(socket_cliente);
 
             // Agrega data de CPU a la lista
             pthread_mutex_lock(&mutex_lista_cpus);
@@ -159,7 +163,7 @@ void* atender_swap(void* arg){
     }    
 }
 
-void enviar_memory_sticks(int socket){
+void enviar_memory_sticks_iniciales(int socket){
 
     t_list_iterator* iterador = list_iterator_create(lista_data_memory_sticks);
     
@@ -190,4 +194,39 @@ void enviar_memory_sticks(int socket){
     }
     list_iterator_destroy(iterador);
 
+}
+
+void enviar_nuevo_memory_stick(t_data_memory_stick* ms){
+    t_list_iterator* iterador = list_iterator_create(lista_data_cpus);
+    if(list_iterator_has_next(iterador)){
+        printf("Hay alguna cpu");
+    } else {
+        printf("No hay ninguna cpu");
+    }
+    while(list_iterator_has_next(iterador)){
+
+        pthread_mutex_lock(&mutex_lista_cpus);
+        t_data_cpu* cpu = list_iterator_next(iterador);
+
+        uint32_t tamanio_ip = strlen(ms->ip) + 1;
+        uint32_t tamanio_puerto = strlen(ms->puerto) + 1;
+                            // Tamaño + puerto + ip 
+        uint32_t buffer_size = sizeof(uint32_t) * 3 + tamanio_ip + tamanio_puerto;
+
+        t_paquete* envio_ms = crear_paquete(ENVIO_MEMORY_STICK);
+        envio_ms->buffer = crear_buffer(buffer_size);
+
+        anadir_a_buffer(envio_ms->buffer, &(ms->tamano), sizeof(uint32_t));
+        anadir_a_buffer(envio_ms->buffer, &tamanio_ip, sizeof(uint32_t));
+        anadir_a_buffer(envio_ms->buffer, ms->ip, tamanio_ip);
+        anadir_a_buffer(envio_ms->buffer, &tamanio_puerto, sizeof(uint32_t));
+        anadir_a_buffer(envio_ms->buffer, ms->puerto, tamanio_puerto);
+
+        enviar_paquete(envio_ms, cpu->socket);
+        liberar_paquete(envio_ms);
+
+        pthread_mutex_unlock(&mutex_lista_cpus);
+
+    }
+    list_iterator_destroy(iterador);
 }
