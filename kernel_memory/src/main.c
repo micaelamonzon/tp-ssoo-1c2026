@@ -1,77 +1,46 @@
 #include "main.h"
 
+t_log* logger;
 // Kernel Memory es Servidor
-int main(int argc, char* argv[]) {
-    obtenerConfig();
-
-    logger = log_create("kernel_memory.log", "KERNEL_MEMORY", true, log_level);
-
-    log_info(logger, "KERNELMEMORY");
-    
-    int socket_servidor = iniciar_servidor(ip_kernel_memory, puerto_kernel_memory);
-
-    //ESTO ES DE PRUEBA
-    while(true) {
-        int socket_cliente = esperar_cliente(socket_servidor);
-        if(socket_cliente != -1) {
-            identificar_cliente(socket_cliente);
-        }
+int main(int argc, char *argv[])
+{
+    if (argc < 2)
+    {
+        fprintf(stderr, "No se indicó el archivo de Configuración.\n");
+        return EXIT_FAILURE;
     }
-
-    /*int socket_cpu = esperar_cliente(socket_servidor); 
-    log_info(logger, "Se conecto con la CPU");
-
-    int socket_memory_stick = esperar_cliente(socket_servidor); 
-
-    int socket_kernel_scheduler = esperar_cliente(socket_servidor); 
-    log_info(logger, "Se conecto con la Kernel Scheduler");
     
-    int socket_swap = esperar_cliente(socket_servidor);
-    log_info(logger, "Se conecto con el Swap");*/
-    
-    /*int cliente = esperar_cliente(kernel_mem_fd, logger);
+    obtenerConfig(argv[1]);
 
-    if(cliente != 1) {
-        int cod_op = recibir_operacion(cliente);
-        log_info(logger, "Operacion recibida: %d", cod_op);
+    logger = log_create("kernel_memory.log", "KERNEL_MEMORY", 1, log_level);
+
+    // Inicio Servidor
+    socket_kernel_memory = iniciar_servidor(ip_kernel_memory, puerto_kernel_memory);
+    if (socket_kernel_memory == -1){
+        fprintf(stderr, "Hubo un error al iniciar el servidor.\n");
+        return EXIT_FAILURE;
     }
+    log_info(logger, "Se inició el servidor");
 
-    log_destroy(logger);*/
+    lista_data_memory_sticks = list_create();
+    lista_data_cpus = list_create();
+    total_memoria =0;
+
+    // Thread que se encarga de las conexiones
+    pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
+    pthread_join(hilo_clientes,NULL);
+
+
+    // TODO: liberar todo
+    log_destroy(logger);
 
     return 0;
 }
 
-void obtenerConfig(){
-    config = config_create("memory.config");
-    puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
-    log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
+void obtenerConfig(char *path)
+{
+    config = config_create(path);
+    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+    log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-}
-
-//ESTO ES DE PRUEBA
-void identificar_cliente(int socket_cliente) {
-    t_paquete* paquete = recibir_paquete(socket_cliente);
-    switch(paquete->codigo_operacion) {
-        case MEMORY_STICK_HANDSHAKE: {
-            int32_t tam_memoria;
-            leer_buffer(paquete->buffer, &tam_memoria, sizeof(int32_t));
-            log_info(logger,"## Memory Stick conectada con %d bytes", tam_memoria);
-
-            break;
-        }
-
-        case CPU_HANDSHAKE: {
-            int32_t id_cpu;
-            leer_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
-            log_info(logger, "## CPU %d Conectada", id_cpu);
-
-            break;
-        }
-
-        default:
-            log_warning(logger, "Modulo desconocido");
-            break;
-    }
-
-    liberar_paquete(paquete);
 }
