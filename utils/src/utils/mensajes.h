@@ -22,6 +22,7 @@ typedef enum {
     //Ciclo de instrucción
     SOLICITAR_CONTEXTO,
     FETCH_INSTRUCCION,
+    ACTUALIZAR_CONTEXTO,
 
     // syscalls
     SLEEP,

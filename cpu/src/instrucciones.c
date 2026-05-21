@@ -53,6 +53,8 @@ t_codigo_operacion obtener_cop_syscall(t_instruccion op) {
 
 void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto) {
     switch(op_code) {
+        case INST_NOOP: //No hace nada, solo consume ciclo
+            break;
         case INST_SET: {
             uint32_t valor = atoi(parametros[2]);
             registros_escribir(contexto->registros, parametros[1], valor);
@@ -72,31 +74,26 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         }
         case INST_JNZ: {
             uint32_t reg = registros_leer(contexto->registros, parametros[1]);
-            if (reg != 0) {
+            if(reg != 0) {
                 uint32_t nuevo_pc = atoi(parametros[2]);
                 registros_escribir(contexto->registros, "PC", nuevo_pc);
             }
             break;
         }
-        case INST_NOOP:
-            //No hace nada, solo consume ciclo
-            break;
-            //Instrucciones de memoria: CHECKPOINT 3
+        /*Instrucciones de memoria: CHECKPOINT 3
         case INST_MOV_IN:
         case INST_MOV_OUT:
-        case INST_COPY_MEM:
-        case INST_MEM_ALLOC:
-        case INST_MEM_FREE:
-            //Las maneja el ciclo de instrucción como syscalls
-            break;
-        case INST_EXIT:
-        case INST_STDIN:
-        case INST_STDOUT:
-        case INST_SLEEP:
+        case INST_COPY_MEM:*/
         case INST_MUTEX_CREATE:
         case INST_MUTEX_LOCK:
         case INST_MUTEX_UNLOCK:
+        case INST_MEM_ALLOC:
+        case INST_MEM_FREE:
+        case INST_SLEEP:
+        case INST_STDOUT:
+        case INST_STDIN:
         case INST_INIT_PROC:
+        case INST_EXIT:
             //Las maneja el ciclo de instrucción como desalojos/syscalls
             break;
         default:

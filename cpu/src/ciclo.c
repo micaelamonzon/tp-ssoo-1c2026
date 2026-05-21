@@ -39,13 +39,15 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
     //Pedimos el contexto al Kernel Memory y lo inicializamos
     t_contexto_cpu contexto = contexto_solicitar(socket_kernel_memory, pid);
     contexto.pid = pid;
+    
+    char** parametros_syscall = NULL; 
  
     while(continuar_ejecutando) {
         //FETCH
         uint32_t pc_antes = registros_leer(contexto.registros, "PC");
         char* instruccion = fetch(socket_kernel_memory, contexto.pid, pc_antes);
 
-        if (instruccion == NULL) {
+        if(instruccion == NULL) {
             log_error(logger, "Error: instrucción nula.");
             break;
         }
@@ -66,13 +68,14 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
         }
  
         //CHECK INTERRUPT O SYSCALL
-        if (es_syscall(op_code)) {
-            log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel...");
+        if(es_syscall(op_code)) {
+            log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
+            parametros_syscall = string_duplicate_array(parametros); //Se guarda parametros para dsp enviarlos
             fue_interrupcion = false;
             ultima_op = op_code;
             continuar_ejecutando = false;
         } 
-        else if (hay_interrupcion(socket_kernel_scheduler)) {
+        else if(hay_interrupcion(socket_kernel_scheduler)) {
             log_info(logger, "## Interrupción recibida");
             fue_interrupcion = true;
             ultima_op = op_code;
@@ -84,6 +87,13 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
         free(instruccion);
     }
 
-    // Devolver contexto actualizado al Kernel Scheduler
-    contexto_enviar_desalojo(socket_kernel_scheduler, &contexto, fue_interrupcion, ultima_op);
+    //Devolver contexto actualizado al Kernel Scheduler y al Kernel Memory
+    contexto_actualizar_en_memoria(socket_kernel_memory, &contexto);
+    if(fue_interrupcion) {
+        contexto_enviar_desalojo(socket_kernel_scheduler, &contexto);
+    } 
+    else if(parametros_syscall != NULL) {
+        contexto_enviar_syscall(socket_kernel_scheduler, &contexto, ultima_op, parametros_syscall);
+        string_array_destroy(parametros_syscall);
+    }
 }

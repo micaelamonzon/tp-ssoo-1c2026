@@ -15,6 +15,8 @@ typedef struct {
 } t_contexto_cpu;
 
 t_contexto_cpu contexto_solicitar(int, uint32_t);
-void contexto_enviar_desalojo(int, t_contexto_cpu*, bool, t_instruccion);
+void contexto_enviar_interrupcion(int, t_contexto_cpu*);
+void contexto_enviar_syscall(int, t_contexto_cpu*, t_instruccion, char**);
+void contexto_actualizar_en_memoria(int, t_contexto_cpu*);
 
 #endif
