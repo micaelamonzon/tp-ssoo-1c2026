@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-
 #include <stdio.h>
 #include <errno.h>
 #include <commons/log.h>
@@ -13,7 +12,6 @@
 #include <sys/types.h>
 #include <netdb.h>
 #include <commons/config.h>
-
 
 typedef enum {
     IO_HANDSHAKE,
@@ -26,6 +24,22 @@ typedef enum {
     WRITE_MEM,
     WRITE_MEM_OK,
     OUT_OF_MEMORY,
+    OK,
+    ERROR
+} t_confirmacion;
+
+typedef enum {
+    //Ciclo de instrucción
+    SOLICITAR_CONTEXTO,
+    FETCH_INSTRUCCION,
+    ACTUALIZAR_CONTEXTO,
+    // HANDSHAKES
+    CPU_HANDSHAKE,
+    IO_HANDSHAKE,
+    MEMORY_STICK_HANDSHAKE,
+    SWAP_HANDSHAKE,
+    KERNEL_SCHEDULER_HANDSHAKE,
+    ENVIO_MEMORY_STICK,
     // syscalls
     SLEEP,
     STDIN,
@@ -37,6 +51,7 @@ typedef enum {
     MUTEX_UNLOCK,
     INIT_PROC,
     EXIT,
+    BSOD,
 
     PROCESO_DESALOJADO,
 
@@ -77,5 +92,6 @@ void liberar_paquete(t_paquete* paquete);
 int tamano_paquete(t_paquete* paquete);
 void enviar_paquete(t_paquete* paquete, int socket);
 t_paquete* recibir_paquete(int socket);
+char* extraer_buffer(t_buffer* buffer);
 
 #endif
