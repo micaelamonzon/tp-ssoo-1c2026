@@ -44,7 +44,7 @@ void liberar_paquete(t_paquete* paquete){
 
 //Devuelve el tamaño del paquete
 int tamano_paquete(t_paquete* paquete){
-    return sizeof(int8_t) + sizeof(int32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
+    return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
 }
 
 // Envía un paquete al socket indicado
@@ -59,7 +59,7 @@ void enviar_paquete(t_paquete* paquete, int socket) {
 
     memcpy(a_enviar + offset, &paquete->buffer->size, sizeof(uint32_t));
     offset += sizeof(uint32_t);
-
+    
     memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
 
     send(socket, a_enviar, total, 0);
@@ -76,6 +76,7 @@ t_paquete* recibir_paquete(int socket) {
     if(recv(socket, &size, sizeof(uint32_t), MSG_WAITALL) <= 0) return NULL;
 
     // Finalmente el contenido
+
     t_buffer* buffer = crear_buffer(size);
     if (recv(socket, buffer->stream, size, MSG_WAITALL) <= 0) {
         destruir_buffer(buffer);
@@ -83,7 +84,7 @@ t_paquete* recibir_paquete(int socket) {
     }
 
     t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
-    paquete->buffer = buffer;
+    paquete->buffer = buffer; 
 
     return paquete;
 }
