@@ -11,8 +11,6 @@
 t_config* config;
 t_log_level log_level;
 
-
-
 void obtenerConfig(char*);
 
 #endif
