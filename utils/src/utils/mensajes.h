@@ -34,6 +34,7 @@ typedef enum {
     MUTEX_UNLOCK,
     INIT_PROC,
     EXIT,
+    BSOD,
 
     PROCESO_DESALOJADO,
 

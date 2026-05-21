@@ -1,10 +1,18 @@
 #ifndef MAIN_H_
 #define MAIN_H_
 
+
+#include <string.h>
+#include <semaphore.h>
 #include <utils/cliente.h>
 #include <utils/server.h>
-#include <string.h>
 #include <utils/mensajes.h>
+sem_t sem_procesos_en_new;
+sem_t sem_procesos_en_ready;
+pthread_mutex_t mutex_cola_block;
+pthread_mutex_t mutex_lista_cpus;
+sem_t sem_cpus_libres;
+
 
 t_config* config;
 t_log* logger;
@@ -13,36 +21,28 @@ char* ip_kernel_memory;
 char* puerto_kernel_memory;
 char* ip_kernel_scheduler;
 char* puerto_kernel_scheduler;
+char* algoritmo_planificacion;
+int rr_quantum;
 
-int socket_cpu;
 int socket_servidor_ks;
-
-void obtenerConfig();
-void conexion_cpu();
-
-void* atender_cliente(void* arg);
-//int socket_cpu;
-int socket_servidor_ks;
+int socket_kernel_memory;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
-sem_t sem_procesos_en_new;
-sem_t sem_procesos_en_ready;
-
 typedef enum{
     NEW,
     READY,
-    EXEC,
+    EXEC, //RUNNING
     BLOCK,
     SUSP_READY,
     SUSP_BLOCK,
     EXIT_ESTADO
 } t_estado;
 
-typedef struct {
+typedef struct{
     uint32_t PC;
-    uint8_t AX, BX, CX, DX;
-    uint32_t EAX, EBX, ECX, EDX, SI, DI;
+    uint8_t AX,BX,CX,DX;
+    uint32_t EAX,EBX,ECX,EDX,SI,DI;
 } t_registros_cpu;
 
 // PROCESO
@@ -62,17 +62,83 @@ t_list* cola_susp_ready;
 t_list* cola_susp_block;
 t_list* cola_exit;
 
+//-----
+typedef struct {
+    int32_t id_cpu;
+    int socket;
+    bool ocupado;
+    t_pcb* proceso_actual;
+} t_cpu;
 
-void obtenerConfig();
-//void conexion_cpu();
-//void conexion_io();
-void inicializar_planificador();
+typedef struct {
+    t_pcb* pcb;
+    t_cpu* cpu;
+} t_args_timer; // QUANTUM
+
+t_list* lista_cpus;       // todas las CPUs conectadas
+t_list* lista_cpus_libres;
+// Manejo de MUTEXES
+typedef struct {
+    char* nombre;             // "MUTEX_1", "MUTEX_2", etc. (viene del script)
+    bool ocupado;           
+    uint32_t owner_pid;       // PID de quien lo tiene tomado (-1 si está libre)
+    t_list* cola_bloqueados;  // lista de procesos esperando este mutex
+} t_kernel_mutex;
+
+typedef struct {
+    int socket;
+    t_tipo_io tipo;
+    bool ocupada;
+} t_io;
+
+typedef struct {
+    t_pcb* pcb;  // el proceso que está haciendo IO
+    t_io*  io;   // el módulo IO que lo está atendiendo
+} t_args_io;
+
+t_list* lista_ios;
+pthread_mutex_t mutex_lista_ios;
+
+t_list* lista_mutex;
+pthread_mutex_t mutex_lista_mutex;
+//-----
+void obtenerConfig(char*);
 void* atender_conexion(void* arg);
 void  atender_cpu(int socket, int32_t id_cpu);
 void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
-void planificador_largo_plazo();
+void* planificador_largo_plazo(void* arg);
 
+void* planificador_corto_plazo(void* arg);
+t_pcb* seleccionar_proceso();
+char* estado_to_string(t_estado estado);
+
+t_cpu* obtener_cpu_libre();
+void despachar_proceso(t_pcb* pcb, t_cpu* cpu);
+void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu);
+void* timer_quantum(void* arg);
+
+//------- BSOD --------
+void* escuchar_kernel_memory(void* arg);
+void ejecutar_BSOD();
+void finalizar_procesos();
+void finalizar_pcb(void*elemento);
+void desconectar_cpus();
+
+// ---- MUTEX --------
+void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre);
+void ejecutar_mutex_unlock(t_pcb* pcb, char* nombre);
+void ejecutar_mutex_create(t_pcb* pcb, char* nombre);
+t_kernel_mutex* buscar_mutex(char* nombre);
+void liberar_mutexes_de_proceso(t_pcb* pcb);
+void destruir_mutex(void* elemento);
+
+// ----- MANEJO IO EN SCHEDULER
+void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms);
+t_io* buscar_io_libre(t_tipo_io tipo);
+void* esperar_fin_io(void* arg);
+void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano);
+void* esperar_fin_io_stdin(void* arg);
 
 #endif
