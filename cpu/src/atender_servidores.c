@@ -1,0 +1,93 @@
+#include "atender_servidores.h"
+
+void conexion_kernel_scheduler() {
+    socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    if (socket_kernel_scheduler == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Scheduler");
+        exit(EXIT_FAILURE);
+    }
+
+    handshake(socket_kernel_scheduler);
+    log_info(logger, "Conectado a Kernel Scheduler.");
+}
+void  conexion_kernel_memory(){
+    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    if (socket_kernel_memory == -1) {
+        log_error(logger, "No se pudo conectar al Kernel Memory");
+        exit(EXIT_FAILURE);
+    }
+
+    handshake(socket_kernel_memory);
+    log_info(logger, "Conectado a Kernel Memory.");
+}
+
+// Devuelve el socket 
+int conexion_memory_stick(char* ip, char* puerto){
+    int socket_memory_stick = crear_conexion(ip, puerto);
+    if (socket_memory_stick == -1) {
+        log_error(logger, "No se pudo conectar al Memory Stick");
+        exit(EXIT_FAILURE);
+    }
+    handshake(socket_memory_stick);
+    log_info(logger, "Conectado a Memory Stick.");
+}
+
+void handshake(int socket) {
+    t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
+    paquete->buffer = crear_buffer(sizeof(int32_t));
+    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
+    enviar_paquete(paquete, socket);
+    liberar_paquete(paquete);
+}
+
+void* atender_kernel_memory(void* args){
+    while(1){
+        t_paquete *paquete = recibir_paquete(socket_kernel_memory);
+        if(paquete==NULL){
+            printf("ERROR");
+            exit(EXIT_FAILURE);
+        }
+
+        switch (paquete->codigo_operacion)
+        {
+        case ENVIO_MEMORY_STICK:{
+            t_data_memory_stick* nuevo_ms = malloc(sizeof(t_data_memory_stick));
+            
+            leer_buffer(paquete->buffer, &(nuevo_ms->tamano), sizeof(uint32_t));
+            printf(paquete->buffer->stream);
+            //Leer IP
+            uint32_t tamano_ip;
+            leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
+            nuevo_ms->ip=malloc(tamano_ip);
+            leer_buffer(paquete->buffer,nuevo_ms->ip, tamano_ip);
+
+            //Leer Puerto
+            uint32_t tamano_puerto;
+            leer_buffer(paquete->buffer, &tamano_puerto, sizeof(uint32_t));
+            nuevo_ms->puerto = malloc(tamano_puerto);
+            leer_buffer(paquete->buffer,nuevo_ms->puerto, tamano_puerto);     
+
+            nuevo_ms->socket = conexion_memory_stick(nuevo_ms->ip, nuevo_ms->puerto);
+
+            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto,nuevo_ms->ip);
+            pthread_mutex_lock(&mutex_lista_memory_sticks);
+            list_add(lista_data_memory_sticks,nuevo_ms);
+            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+            pthread_create(&(nuevo_ms->hilo_memory_stick),NULL, atender_memory_stick, nuevo_ms);
+            pthread_detach(nuevo_ms->hilo_memory_stick);
+            break;
+        }
+        default:
+        
+            break;
+        }
+        liberar_paquete(paquete);
+    }
+}
+//TODO
+void* atender_memory_stick(void* args){
+    while(1){
+        printf("hola");
+    }
+}

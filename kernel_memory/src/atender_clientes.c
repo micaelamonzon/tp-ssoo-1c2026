@@ -62,18 +62,22 @@ void* identificar_clientes(void *args){
 
             break;
         case CPU_HANDSHAKE:
+
             t_data_cpu* nueva_cpu = malloc(sizeof(t_data_cpu));
 
             leer_buffer(paquete->buffer, &(nueva_cpu->id), sizeof(uint32_t));
            
             nueva_cpu->socket = socket_cliente;
             
-            
+            log_info(logger, "Enviando Memory Sticks a CPU");
+
+            enviar_memory_sticks(socket_cliente);
+
             // Agrega data de CPU a la lista
             pthread_mutex_lock(&mutex_lista_cpus);
             list_add(lista_data_cpus, nueva_cpu);
             pthread_mutex_unlock(&mutex_lista_cpus);
-            
+
             pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
 
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);
@@ -153,4 +157,37 @@ void* atender_swap(void* arg){
 
         liberar_paquete(paquete);
     }    
+}
+
+void enviar_memory_sticks(int socket){
+
+    t_list_iterator* iterador = list_iterator_create(lista_data_memory_sticks);
+
+    while(list_iterator_has_next(iterador)){
+
+        pthread_mutex_lock(&mutex_lista_memory_sticks);
+        t_data_memory_stick* ms = list_iterator_next(iterador);
+
+        uint32_t tamanio_ip = strlen(ms->ip) + 1;
+        uint32_t tamanio_puerto = strlen(ms->puerto) + 1;
+                            // Tamaño + puerto + ip 
+        uint32_t buffer_size = sizeof(uint32_t) * 3 + tamanio_ip + tamanio_puerto;
+
+        t_paquete* envio_ms = crear_paquete(ENVIO_MEMORY_STICK);
+        envio_ms->buffer = crear_buffer(buffer_size);
+
+        anadir_a_buffer(envio_ms->buffer, &(ms->tamano), sizeof(uint32_t));
+        anadir_a_buffer(envio_ms->buffer, &tamanio_ip, sizeof(uint32_t));
+        anadir_a_buffer(envio_ms->buffer, ms->ip, tamanio_ip);
+        anadir_a_buffer(envio_ms->buffer, &tamanio_puerto, sizeof(uint32_t));
+        anadir_a_buffer(envio_ms->buffer, ms->puerto, tamanio_puerto);
+
+        enviar_paquete(envio_ms, socket);
+        liberar_paquete(envio_ms);
+
+        pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    }
+    list_iterator_destroy(iterador);
+
 }

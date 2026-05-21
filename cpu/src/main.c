@@ -1,5 +1,9 @@
 #include "main.h"
 
+t_log* logger;
+uint32_t id_cpu;
+
+
 int main(int argc, char* argv[]) {
     if (argc < 3) {
         switch (argc)
@@ -21,19 +25,17 @@ int main(int argc, char* argv[]) {
 
     // Conexion de CPU con Kernel Memory (servidor)
     conexion_kernel_memory();
+    
+    //Inicialización de Lista de Memory Sticks
+    lista_data_memory_sticks= list_create();
+    // Thread que se encarga de K.M
+    pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory, NULL);
+    
 
     // Conexion de CPU con Kernel Scheduler (servidor)
-    conexion_kernel_scheduler();
+    //conexion_kernel_scheduler();
 
-    // Conexion de CPU con Memory Stick (servidor)
-    int socket_memory_stick = crear_conexion(ip_memory_stick, puerto_memory_stick);
-    if (socket_memory_stick == -1) {
-        log_error(logger, "No se pudo conectar al Memory Stick");
-        exit(EXIT_FAILURE);
-    }
-    handshake(socket_memory_stick);
-
-    log_info(logger, "CPU conectada a Memory Stick");
+    pthread_join(hilo_kernel_memory,NULL);
 
 }
 void obtenerConfig(char* path) {
@@ -47,31 +49,3 @@ void obtenerConfig(char* path) {
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
 
-void conexion_kernel_scheduler() {
-    socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
-    if (socket_kernel_scheduler == -1) {
-        log_error(logger, "No se pudo conectar al Kernel Scheduler");
-        exit(EXIT_FAILURE);
-    }
-
-    handshake(socket_kernel_scheduler);
-    log_info(logger, "Conectado a Kernel Scheduler.");
-}
-void  conexion_kernel_memory(){
-    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
-    if (socket_kernel_memory == -1) {
-        log_error(logger, "No se pudo conectar al Kernel Memory");
-        exit(EXIT_FAILURE);
-    }
-
-    handshake(socket_kernel_memory);
-    log_info(logger, "Conectado a Kernel Memory.");
-}
-
-void handshake(int socket) {
-    t_paquete* paquete = crear_paquete(CPU_HANDSHAKE);
-    paquete->buffer = crear_buffer(sizeof(int32_t));
-    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
-    enviar_paquete(paquete, socket);
-    liberar_paquete(paquete);
-}

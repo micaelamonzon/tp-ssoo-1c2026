@@ -1,5 +1,6 @@
 #include "main.h"
 
+t_log* logger;
 // Kernel Memory es Servidor
 int main(int argc, char *argv[])
 {

@@ -7,6 +7,7 @@
 #include <commons/collections/list.h>
 #include <stdbool.h>
 #include "globales.h"
+#include <string.h>
 
 typedef struct{
     pthread_t hilo_cpu;
@@ -22,10 +23,16 @@ typedef struct {
     char* puerto;
 } t_data_memory_stick;
 
+typedef struct {
+    t_data_memory_stick* ms;
+    int socket_cpu;
+} t_aux_envio_ms;
+
 void* atender_cpu(void * arg);
 void* atender_memory_stick(void* arg);
 void* identificar_clientes(void*);
 void* atender_swap(void*);
 void* atender_scheduler(void*);
+void enviar_memory_sticks(int);
 
 #endif

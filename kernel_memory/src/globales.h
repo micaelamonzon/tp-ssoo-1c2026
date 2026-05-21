@@ -3,6 +3,8 @@
 
 #include <commons/collections/list.h>
 #include <pthread.h>
+//logger
+extern t_log* logger;
 
 //Mutex
 extern pthread_mutex_t mutex_lista_cpus;
