@@ -54,7 +54,7 @@ void* atender_kernel_memory(void* args){
             t_data_memory_stick* nuevo_ms = malloc(sizeof(t_data_memory_stick));
             
             leer_buffer(paquete->buffer, &(nuevo_ms->tamano), sizeof(uint32_t));
-            printf(paquete->buffer->stream);
+            
             //Leer IP
             uint32_t tamano_ip;
             leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
@@ -79,7 +79,7 @@ void* atender_kernel_memory(void* args){
             break;
         }
         default:
-        
+
             break;
         }
         liberar_paquete(paquete);
@@ -87,7 +87,5 @@ void* atender_kernel_memory(void* args){
 }
 //TODO
 void* atender_memory_stick(void* args){
-    while(1){
-        printf("hola");
-    }
+    printf("hola");
 }

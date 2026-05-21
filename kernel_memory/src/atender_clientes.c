@@ -162,7 +162,7 @@ void* atender_swap(void* arg){
 void enviar_memory_sticks(int socket){
 
     t_list_iterator* iterador = list_iterator_create(lista_data_memory_sticks);
-
+    
     while(list_iterator_has_next(iterador)){
 
         pthread_mutex_lock(&mutex_lista_memory_sticks);

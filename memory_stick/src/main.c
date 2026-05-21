@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     handshake_memory(socket_kernel_memory);
-    log_info(logger, "## Conectado a Kernel Memory");
+    log_info(logger, "Conectado a Kernel Memory");
 
     // Empiezo conexion entre CPU Y memory stick (servidor)
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
@@ -102,7 +102,7 @@ void atender_cpu(int socket_cpu) {
             case CPU_HANDSHAKE: {
                 uint32_t id_cpu;
                 leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
-                log_info(logger, "## CPU %d Conectada", id_cpu);
+                log_info(logger, "CPU %d Conectada", id_cpu);
                 break;
             }
             //TODO: leer y escritura
