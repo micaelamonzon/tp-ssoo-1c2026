@@ -31,7 +31,7 @@ bool hay_interrupcion(int socket_interrupt) {
     return false;
 }
  
-void ciclo_de_instruccion(int socket_kernel_dispatch, int socket_kernel_interrupt, int socket_kernel_memory, uint32_t pid) {
+void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory, uint32_t pid) {
     bool continuar_ejecutando = true;
     bool fue_interrupcion = false;
     t_instruccion ultima_op = INST_UNKNOWN;
@@ -72,7 +72,7 @@ void ciclo_de_instruccion(int socket_kernel_dispatch, int socket_kernel_interrup
             ultima_op = op_code;
             continuar_ejecutando = false;
         } 
-        else if (hay_interrupcion(socket_kernel_interrupt)) {
+        else if (hay_interrupcion(socket_kernel_scheduler)) {
             log_info(logger, "## Interrupción recibida");
             fue_interrupcion = true;
             ultima_op = op_code;
@@ -85,5 +85,5 @@ void ciclo_de_instruccion(int socket_kernel_dispatch, int socket_kernel_interrup
     }
 
     // Devolver contexto actualizado al Kernel Scheduler
-    contexto_enviar_desalojo(socket_kernel_dispatch, &contexto, fue_interrupcion, ultima_op);
+    contexto_enviar_desalojo(socket_kernel_scheduler, &contexto, fue_interrupcion, ultima_op);
 }

@@ -112,7 +112,7 @@ int main(int argc, char* argv[]) {
         uint32_t pid;
         leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
         liberar_paquete(paquete);
-        ciclo_de_instruccion(socket_kernel_scheduler, socket_kernel_scheduler, socket_kernel_memory, pid);
+        ciclo_de_instruccion(socket_kernel_scheduler, socket_kernel_memory, pid);
     }
 
     log_destroy(logger);

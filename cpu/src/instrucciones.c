@@ -81,7 +81,7 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         case INST_NOOP:
             //No hace nada, solo consume ciclo
             break;
-        //Instrucciones de memoria
+            //Instrucciones de memoria: CHECKPOINT 3
         case INST_MOV_IN:
         case INST_MOV_OUT:
         case INST_COPY_MEM:
