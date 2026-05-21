@@ -17,7 +17,7 @@ void* identificar_clientes(void *args){
         switch (paquete->codigo_operacion){
         case KERNEL_SCHEDULER_HANDSHAKE:
             socket_kernel_scheduler = socket_cliente;
-            log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
+            log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
 
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
 
