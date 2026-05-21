@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-
 #include <stdio.h>
 #include <errno.h>
 #include <commons/log.h>
@@ -13,17 +12,22 @@
 #include <netdb.h>
 #include <commons/config.h>
 
-
 typedef enum {
-    CPU_HANDSHAKE,
-    IO_HANDSHAKE,
-    MEMORY_STICK_HANDSHAKE,
-
+    OK,
+    ERROR
+} t_confirmacion;
+typedef enum {
     //Ciclo de instrucción
     SOLICITAR_CONTEXTO,
     FETCH_INSTRUCCION,
     ACTUALIZAR_CONTEXTO,
-
+    // HANDSHAKES
+    CPU_HANDSHAKE,
+    IO_HANDSHAKE,
+    MEMORY_STICK_HANDSHAKE,
+    SWAP_HANDSHAKE,
+    KERNEL_SCHEDULER_HANDSHAKE,
+    ENVIO_MEMORY_STICK,
     // syscalls
     SLEEP,
     STDIN,
