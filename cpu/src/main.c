@@ -21,7 +21,10 @@ int main(int argc, char* argv[]) {
     id_cpu = atoi(argv[2]);
     obtenerConfig(argv[1]);
 
-    logger = log_create("cpu.log", "CPU", true, log_level);
+    //Crea logger segun id
+    char log_name[64];
+    sprintf(log_name, "cpu_%d.log", id_cpu);
+    logger = log_create(log_name, "CPU", true, log_level);
 
     // Conexion de CPU con Kernel Memory (servidor)
     conexion_kernel_memory();
@@ -31,13 +34,36 @@ int main(int argc, char* argv[]) {
     // Thread que se encarga de K.M
     pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory, NULL);
     
-
     // Conexion de CPU con Kernel Scheduler (servidor)
-    //conexion_kernel_scheduler();
+    conexion_kernel_scheduler();
 
+  /*  //Espera un PID del Scheduler, ejecuta el ciclo de instruccion y devuelve el contexto al terminar (syscall o interrupcion)
+    while(1) {
+        t_paquete* paquete = recibir_paquete(socket_kernel_scheduler);
+        if(paquete == NULL) {
+            log_error(logger, "Conexión con Kernel Scheduler perdida. Cerrando CPU.");
+            break;
+        }
+        if(paquete->codigo_operacion != DESPACHAR_PROCESO) {
+            log_error(logger, "Código de operación inesperado: %d", paquete->codigo_operacion);
+            liberar_paquete(paquete);
+            continue;
+        }
+        uint32_t pid;
+        leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+        liberar_paquete(paquete);
+        ciclo_de_instruccion(socket_kernel_scheduler, socket_kernel_memory, pid);
+    }
+
+    log_destroy(logger);
+    config_destroy(config);
+    return EXIT_SUCCESS;
+}*/
+ 
     pthread_join(hilo_kernel_memory,NULL);
 
 }
+
 void obtenerConfig(char* path) {
     config = config_create(path);
     ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
@@ -48,3 +74,4 @@ void obtenerConfig(char* path) {
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
+

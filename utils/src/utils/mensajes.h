@@ -17,6 +17,11 @@ typedef enum {
     ERROR
 } t_confirmacion;
 typedef enum {
+    //Ciclo de instrucción
+    SOLICITAR_CONTEXTO,
+    FETCH_INSTRUCCION,
+    ACTUALIZAR_CONTEXTO,
+    // HANDSHAKES
     CPU_HANDSHAKE,
     IO_HANDSHAKE,
     MEMORY_STICK_HANDSHAKE,
@@ -34,6 +39,7 @@ typedef enum {
     MUTEX_UNLOCK,
     INIT_PROC,
     EXIT,
+    BSOD,
 
     PROCESO_DESALOJADO,
 
@@ -69,5 +75,6 @@ void liberar_paquete(t_paquete* paquete);
 int tamano_paquete(t_paquete* paquete);
 void enviar_paquete(t_paquete* paquete, int socket);
 t_paquete* recibir_paquete(int socket);
+char* extraer_buffer(t_buffer* buffer);
 
 #endif
