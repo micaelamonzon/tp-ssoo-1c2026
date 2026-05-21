@@ -1,7 +1,7 @@
 #include "ciclo.h"
 
 char* fetch(int socket_kernel_memory, uint32_t pid, uint32_t pc) {
-    log_info(logger, "## PID: %u - FETCH - Program Counter: %u", pid, pc);
+    log_info(logger, "PID: %u - FETCH - Program Counter: %u", pid, pc);
 
     //Se crea paquete para pedir instrucción al Kernel Memory
     t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
@@ -56,7 +56,7 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
         char** parametros = string_split(instruccion, " ");
         t_instruccion op_code = decode_op(parametros[0]);
  
-        log_info(logger, "## PID: %u - Ejecutando: %s - %s", contexto.pid, parametros[0], instruccion + strlen(parametros[0]));
+        log_info(logger, "PID: %u - Ejecutando: %s - %s", contexto.pid, parametros[0], instruccion + strlen(parametros[0]));
  
         //EXECUTE
         ejecutar_instruccion(op_code, parametros, &contexto);
@@ -71,12 +71,11 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
         if(es_syscall(op_code)) {
             log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
             parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
-            fue_interrupcion = false;
             ultima_op = op_code;
             continuar_ejecutando = false;
         } 
         else if(hay_interrupcion(socket_kernel_scheduler)) {
-            log_info(logger, "## Interrupción recibida");
+            log_info(logger, "Interrupción recibida");
             fue_interrupcion = true;
             ultima_op = op_code;
             continuar_ejecutando = false;

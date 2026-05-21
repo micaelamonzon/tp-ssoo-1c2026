@@ -93,11 +93,10 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         case INST_STDOUT:
         case INST_STDIN:
         case INST_INIT_PROC:
-        case INST_EXIT:
-            //Las maneja el ciclo de instrucción como desalojos/syscalls
+        case INST_EXIT: //Las maneja el ciclo de instrucción como desalojos/syscalls
             break;
         default:
-            log_error(logger, "## PID: %u - Instrucción desconocida: %s", contexto->pid, parametros[0]);
+            log_error(logger, "PID: %u - Instrucción desconocida: %s", contexto->pid, parametros[0]);
             break;
     }
 }

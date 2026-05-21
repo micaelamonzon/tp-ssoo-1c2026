@@ -24,15 +24,13 @@ t_contexto_cpu contexto_solicitar(int socket_kernel_memory, uint32_t pid) {
 
 void contexto_enviar_interrupcion(int socket_kernel_scheduler, t_contexto_cpu* contexto) {
     t_paquete* paquete = crear_paquete(PROCESO_DESALOJADO);
-
-    uint32_t tamano_buffer = sizeof(uint32_t) + sizeof(t_registros_cpu);
-    paquete->buffer = crear_buffer(tamano_buffer);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
     //Serializamos todo el contexto actual
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &(contexto->valores), sizeof(t_registros_cpu));
 
-    //Enviamos el contextp al Scheduler
+    //Enviamos el contexto al Scheduler
     enviar_paquete(paquete, socket_kernel_scheduler);
     liberar_paquete(paquete);
 }
@@ -40,7 +38,7 @@ void contexto_enviar_interrupcion(int socket_kernel_scheduler, t_contexto_cpu* c
 void contexto_enviar_syscall(int socket_kernel_scheduler, t_contexto_cpu* contexto, t_instruccion op_code, char** parametros) {
     t_paquete* paquete = crear_paquete(obtener_cop_syscall(op_code));
 
-    uint32_t tamano_total = sizeof(uint32_t); // Espacio para el PID
+    uint32_t tamano_total = sizeof(uint32_t); //Espacio para el PID
 
     switch(op_code) {
         case INST_SLEEP:
@@ -96,9 +94,9 @@ void contexto_enviar_syscall(int socket_kernel_scheduler, t_contexto_cpu* contex
 
 void contexto_actualizar_en_memoria(int socket_kernel_memory, t_contexto_cpu* contexto) {
     t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO); 
-    
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
-    anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
+
+    //anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &(contexto->valores), sizeof(t_registros_cpu));
     
     enviar_paquete(paquete, socket_kernel_memory);
