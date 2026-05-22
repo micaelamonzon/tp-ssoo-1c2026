@@ -10,15 +10,14 @@ void conexion_kernel_scheduler() {
     handshake(socket_kernel_scheduler);
     log_info(logger, "Conectado a Kernel Scheduler.");
 }
-void  conexion_kernel_memory(char* ip, char* puerto){
-    socket_kernel_memory = crear_conexion(ip, puerto);
+void conexion_kernel_memory() {
+    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if (socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
     }
-
     handshake(socket_kernel_memory);
-    log_info(logger, "Conectado a Kernel Memory.");
+    log_info(logger, "Conectado a Kernel Memory");
 }
 
 // Devuelve el socket 
@@ -30,6 +29,8 @@ int conexion_memory_stick(char* ip, char* puerto){
     }
     handshake(socket_memory_stick);
     log_info(logger, "Conectado a Memory Stick.");
+
+    return socket_memory_stick;
 }
 
 void handshake(int socket) {
@@ -67,6 +68,8 @@ void* atender_kernel_memory(void* args){
             nuevo_ms->puerto = malloc(tamano_puerto);
             leer_buffer(paquete->buffer,nuevo_ms->puerto, tamano_puerto);     
 
+            printf("%s , %s", nuevo_ms->ip, nuevo_ms->puerto);
+
             nuevo_ms->socket = conexion_memory_stick(nuevo_ms->ip, nuevo_ms->puerto);
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto,nuevo_ms->ip);
@@ -85,6 +88,33 @@ void* atender_kernel_memory(void* args){
         liberar_paquete(paquete);
     }
 }
+
+void* atender_kernel_scheduler(void* args){
+    while(1){
+        t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
+        if(paquete==NULL){
+   
+            log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
+            exit(EXIT_FAILURE);
+        }
+        
+        switch (paquete->codigo_operacion)
+        {
+        case DESPACHAR_PROCESO: {
+            uint32_t pid;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            liberar_paquete(paquete);
+            ciclo_de_instruccion(pid);
+        }
+        }
+        return EXIT_SUCCESS;
+            break;
+        default:
+            log_info(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
+            break;
+        }
+    }
+
 //TODO
 void* atender_memory_stick(void* args){
     printf("hola");

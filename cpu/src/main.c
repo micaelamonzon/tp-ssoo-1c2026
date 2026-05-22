@@ -36,32 +36,17 @@ int main(int argc, char* argv[]) {
     
     // Conexion de CPU con Kernel Scheduler (servidor)
     conexion_kernel_scheduler();
+    // Thread que se encarga de la K.S
+    pthread_create(&hilo_kernel_scheduler, NULL, atender_kernel_scheduler, NULL);
+   //Espera un PID del Scheduler, ejecuta el ciclo de instruccion y devuelve el contexto al terminar (syscall o interrupcion)
 
-  /*  //Espera un PID del Scheduler, ejecuta el ciclo de instruccion y devuelve el contexto al terminar (syscall o interrupcion)
-    while(1) {
-        t_paquete* paquete = recibir_paquete(socket_kernel_scheduler);
-        if(paquete == NULL) {
-            log_error(logger, "Conexión con Kernel Scheduler perdida. Cerrando CPU.");
-            break;
-        }
-        if(paquete->codigo_operacion != DESPACHAR_PROCESO) {
-            log_error(logger, "Código de operación inesperado: %d", paquete->codigo_operacion);
-            liberar_paquete(paquete);
-            continue;
-        }
-        uint32_t pid;
-        leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-        liberar_paquete(paquete);
-        ciclo_de_instruccion(socket_kernel_scheduler, socket_kernel_memory, pid);
-    }
-
-    log_destroy(logger);
-    config_destroy(config);
-    return EXIT_SUCCESS;
-}*/
  
     pthread_join(hilo_kernel_memory,NULL);
-
+    pthread_join(hilo_kernel_scheduler,NULL);
+    
+    //TODO LIMPIAR TODO CUANDO FINALIZA
+    log_destroy(logger);
+    config_destroy(config);
 }
 
 void obtenerConfig(char* path) {

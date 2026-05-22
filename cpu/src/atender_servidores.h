@@ -7,6 +7,7 @@
 #include <commons/collections/list.h>
 #include <stdio.h>
 #include "globals.h"
+#include "ciclo.h"
 
 
 typedef struct {
@@ -23,6 +24,7 @@ int conexion_memory_stick(char* ip, char* puerto);
 void handshake(int socket);
 void* atender_kernel_memory(void* args);
 void* atender_memory_stick(void* args);
+void* atender_kernel_scheduler(void* args);
 
 
 #endif

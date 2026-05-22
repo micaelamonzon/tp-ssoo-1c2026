@@ -1,6 +1,6 @@
 #include "ciclo.h"
 
-char* fetch(int socket_kernel_memory, uint32_t pid, uint32_t pc) {
+char* fetch(uint32_t pid, uint32_t pc) {
     log_info(logger, "PID: %u - FETCH - Program Counter: %u", pid, pc);
 
     //Se crea paquete para pedir instrucción al Kernel Memory
@@ -19,10 +19,10 @@ char* fetch(int socket_kernel_memory, uint32_t pid, uint32_t pc) {
     return instruccion_recibida;
 }
 
-bool hay_interrupcion(int socket_interrupt) {
+bool hay_interrupcion() {
     //Se chequea de forma no bloqueante si llegó una interrupción al socket
     uint8_t codigo;
-    int bytes_recibidos = recv(socket_interrupt, &codigo, sizeof(uint8_t), MSG_DONTWAIT);
+    int bytes_recibidos = recv(socket_kernel_scheduler &codigo, sizeof(uint8_t), MSG_DONTWAIT);
     
     if (bytes_recibidos > 0 && codigo == INTERRUMPIR_PROCESO) {
         return true;
@@ -31,13 +31,13 @@ bool hay_interrupcion(int socket_interrupt) {
     return false;
 }
  
-void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory, uint32_t pid) {
+void ciclo_de_instruccion(uint32_t pid) {
     bool continuar_ejecutando = true;
     bool fue_interrupcion = false;
     t_instruccion ultima_op = INST_UNKNOWN;
- 
+
     //Pedimos el contexto al Kernel Memory y lo inicializamos
-    t_contexto_cpu contexto = contexto_solicitar(socket_kernel_memory, pid);
+    t_contexto_cpu contexto = contexto_solicitar(pid);
     contexto.pid = pid;
     
     char** parametros_syscall = NULL; 
@@ -45,7 +45,7 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
     while(continuar_ejecutando) {
         //FETCH
         uint32_t pc_antes = registros_leer(contexto.registros, "PC");
-        char* instruccion = fetch(socket_kernel_memory, contexto.pid, pc_antes);
+        char* instruccion = fetch(contexto.pid, pc_antes);
 
         if(instruccion == NULL) {
             log_error(logger, "Error: instrucción nula.");
@@ -73,7 +73,7 @@ void ciclo_de_instruccion(int socket_kernel_scheduler, int socket_kernel_memory,
             parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
             ultima_op = op_code;
             continuar_ejecutando = false;
-        } 
+        }
         else if(hay_interrupcion(socket_kernel_scheduler)) {
             log_info(logger, "Interrupción recibida");
             fue_interrupcion = true;

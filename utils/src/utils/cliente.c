@@ -15,7 +15,8 @@ int crear_conexion(char *ip, char* puerto) {
                          		server_info->ai_protocol);
     
     if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen) == -1){
-        liberar_conexion(socket_cliente);
+        printf("Error en conexion: %s",strerror(errno));
+		liberar_conexion(socket_cliente);
         freeaddrinfo(server_info);
         return -1;
     }

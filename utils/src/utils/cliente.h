@@ -10,6 +10,7 @@
 #include <commons/config.h>
 #include <string.h>
 #include <unistd.h>
+#include <errno.h>
 
 
 int crear_conexion(char* ip, char* puerto);
