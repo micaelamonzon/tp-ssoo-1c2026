@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <utils/mensajes.h>
 #include "registros.h"
-#include "contexto.h"
+#include "manejar_contexto.h"
 #include <utils/contexto.h>
 
 extern t_log* logger;

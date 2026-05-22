@@ -1,4 +1,4 @@
-#include "contexto.h"
+#include "manejar_contexto.h"
 
 t_contexto_cpu contexto_solicitar(uint32_t pid) {
     t_contexto_cpu contexto;
@@ -29,7 +29,7 @@ void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
 
     //Serializamos todo el contexto actual
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-    aniadir_paquete_registros(paquete, &(contexto.valores));
+    aniadir_paquete_registros(paquete, &(contexto->valores));
 
     //Enviamos el contexto al Scheduler
     enviar_paquete(paquete, socket_kernel_scheduler);
@@ -94,12 +94,12 @@ void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, ch
     liberar_paquete(paquete);
 }
 
-void contexto_actualizar_en_memoria(int socket_kernel_memory, t_contexto_cpu* contexto) {
+void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {
     t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO); 
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
     //anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-    aniadir_paquete_registros(paquete, &(contexto.valores));
+    aniadir_paquete_registros(paquete, &(contexto->valores));
     
     enviar_paquete(paquete, socket_kernel_memory);
     liberar_paquete(paquete);

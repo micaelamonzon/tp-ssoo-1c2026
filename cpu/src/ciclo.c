@@ -22,7 +22,7 @@ char* fetch(uint32_t pid, uint32_t pc) {
 bool hay_interrupcion() {
     //Se chequea de forma no bloqueante si llegó una interrupción al socket
     uint8_t codigo;
-    int bytes_recibidos = recv(socket_kernel_scheduler &codigo, sizeof(uint8_t), MSG_DONTWAIT);
+    int bytes_recibidos = recv(socket_kernel_scheduler, &codigo, sizeof(uint8_t), MSG_DONTWAIT);
     
     if (bytes_recibidos > 0 && codigo == INTERRUMPIR_PROCESO) {
         return true;
@@ -87,12 +87,12 @@ void ciclo_de_instruccion(uint32_t pid) {
     }
 
     //Devolver contexto actualizado al Kernel Scheduler y al Kernel Memory
-    contexto_actualizar_en_memoria(socket_kernel_memory, &contexto);
+    contexto_actualizar_en_memoria(&contexto);
     if(fue_interrupcion) {
-        contexto_enviar_interrupcion(socket_kernel_scheduler, &contexto);
+        contexto_enviar_interrupcion(&contexto);
     } 
     else if(parametros_syscall != NULL) {
-        contexto_enviar_syscall(socket_kernel_scheduler, &contexto, ultima_op, parametros_syscall);
+        contexto_enviar_syscall(&contexto, ultima_op, parametros_syscall);
         string_array_destroy(parametros_syscall);
     }
 }

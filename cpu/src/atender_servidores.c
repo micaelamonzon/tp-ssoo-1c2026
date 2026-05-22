@@ -98,7 +98,7 @@ void* atender_kernel_scheduler(void* args){
             exit(EXIT_FAILURE);
         }
         
-        switch (paquete->codigo_operacion)
+        switch (paquete->codigo_operacion) {
         {
         case DESPACHAR_PROCESO: {
             uint32_t pid;
@@ -109,11 +109,12 @@ void* atender_kernel_scheduler(void* args){
         }
         return EXIT_SUCCESS;
             break;
-        default:
+        default: 
             log_info(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
             break;
         }
     }
+}
 
 //TODO
 void* atender_memory_stick(void* args){
