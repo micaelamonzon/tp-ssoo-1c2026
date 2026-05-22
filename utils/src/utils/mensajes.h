@@ -14,16 +14,6 @@
 #include <commons/config.h>
 
 typedef enum {
-    IO_HANDSHAKE,
-    MEMORY_STICK_HANDSHAKE,
-    
-    CPU_HANDSHAKE,
-    EXEC_PROCESS,
-    READ_MEM,
-    READ_MEM_OK,
-    WRITE_MEM,
-    WRITE_MEM_OK,
-    OUT_OF_MEMORY,
     OK,
     ERROR
 } t_confirmacion;
@@ -36,6 +26,9 @@ typedef enum {
     // HANDSHAKES
     SWAP_HANDSHAKE,
     KERNEL_SCHEDULER_HANDSHAKE,
+    IO_HANDSHAKE,
+    MEMORY_STICK_HANDSHAKE,
+    CPU_HANDSHAKE,
     //KernelMemory
     ENVIO_MEMORY_STICK,
     CREAR_PROCESO,
@@ -45,6 +38,12 @@ typedef enum {
     SUSP_PROCESO,
     DESUSP_PROCESO,
     FINALIZAR_PROCESO,
+    EXEC_PROCESS,
+    READ_MEM,
+    READ_MEM_OK,
+    WRITE_MEM,
+    WRITE_MEM_OK,
+    OUT_OF_MEMORY,
     // syscalls
     SLEEP,
     STDIN,
