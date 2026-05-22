@@ -25,7 +25,7 @@ void  conexion_kernel_memory(){
 int conexion_memory_stick(char* ip, char* puerto){
     int socket_memory_stick = crear_conexion(ip, puerto);
     if (socket_memory_stick == -1) {
-        log_error(logger, "No se pudo conectar al Memory Stick");
+        log_error(logger, "No se pudo conectar al Memory Stick. %s",strerror(errno));
         exit(EXIT_FAILURE);
     }
     handshake(socket_memory_stick);

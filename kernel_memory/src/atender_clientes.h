@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include "globales.h"
 #include <string.h>
+#include "proceso.h"
 
 typedef struct{
     pthread_t hilo_cpu;

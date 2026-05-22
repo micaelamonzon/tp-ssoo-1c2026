@@ -109,6 +109,33 @@ void* atender_cpu(void * arg){
         {
         case OK:
             break;
+
+        /* case SIG_INSTRUCCION: {
+            uint32_t pid;
+            uint32_t pc;
+            leer_buffer(paquete->buffer, &pid, sizeof(int32_t));
+            leer_buffer(paquete->buffer, &pc, sizeof(int32_t));
+
+            //TODO
+            t_proceso_kernel_memory* proceso= buscar_proceso(pid);
+            char* instruccion = string_new();
+            //TODO
+            buscar_sig_instruccion(proceso, pc, instruccion);
+
+            if (instruccion == NULL){
+                //si no quedan mas instrucciones se tendria que enviar algo al cpu
+                break;
+            }
+            t_paquete* paquete_aux = crear_paquete(FETCH_INSTRUCCION);
+            paquete_aux->buffer= crear_buffer(sizeof(char)*string_length(instruccion)+1);
+            aniadir_paquete_string(paquete_aux, instruccion);
+
+            enviar_paquete(paquete_aux, socket_cliente);
+
+            free(instruccion);
+            void liberar_paquete(t_paquete* paquete);
+            break;
+            } */
         default:
             break;
         }
@@ -141,6 +168,11 @@ void* atender_scheduler(void* arg){
         switch (paquete->codigo_operacion){
         case OK:
             break;
+        /*//NO esta terminado porque no vimos manejo de memoria
+        case CREAR_PROCESO: { 
+            t_proceso_kernel_memory* nuevo_proceso= crear_proceso(paquete);
+            agregar_proceso_lista(nuevo_proceso);
+        }*/
         default:
             break;
         }

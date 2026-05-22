@@ -3,7 +3,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-
 #include <utils/mensajes.h>
 #include <commons/string.h>
 #include <commons/log.h>

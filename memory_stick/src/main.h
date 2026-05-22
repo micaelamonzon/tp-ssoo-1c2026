@@ -4,9 +4,8 @@
 #include <utils/cliente.h>
 #include <utils/mensajes.h>
 #include <utils/contexto.h>
-#include <utils/registros.h>
-#include <utils/contexto.h>
 #include <stdlib.h>
+#include <pthread.h>
 
 t_config* config;
 t_log* logger;
@@ -16,7 +15,7 @@ char* puerto_kernel_memory;
 char* ip_memory_stick;
 char* puerto_memory_stick;
 
-int32_t tamano_memoria;
+int32_t tamanio_memoria;
 void* espacio_reservado;
 
 void handshake_memory(int);
