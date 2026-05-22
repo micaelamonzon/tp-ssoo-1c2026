@@ -5,6 +5,7 @@
 #include <string.h>
 #include <semaphore.h>
 #include <utils/cliente.h>
+#include <utils/contexto.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
 sem_t sem_procesos_en_new;
@@ -29,6 +30,11 @@ int socket_kernel_memory;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
+
+sem_t sem_procesos_en_new;
+sem_t sem_procesos_en_ready;
+
+ /*
 typedef enum{
     NEW,
     READY,
@@ -52,7 +58,7 @@ typedef struct{
     t_registros_cpu registros;
     char* path_instrucciones; 
     t_estado estado;
-}t_pcb;
+}t_pcb; */
 
 t_list* cola_new;
 t_list* cola_ready;
@@ -140,7 +146,6 @@ t_io* buscar_io_libre(t_tipo_io tipo);
 void* esperar_fin_io(void* arg);
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano);
 void* esperar_fin_io_stdin(void* arg);
-
 
 void handshake(int socket);
 #endif

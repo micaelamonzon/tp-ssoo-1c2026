@@ -25,8 +25,8 @@ int main(int argc, char* argv[]) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "## Conectado a Kernel Memory");
     handshake(socket_kernel_memory);
+
     // Para BSOD
     pthread_t h_kernel_memory; 
     pthread_create(&h_kernel_memory,NULL,escuchar_kernel_memory,NULL);
@@ -880,7 +880,7 @@ void* esperar_fin_io_stdin(void* arg) {
     return NULL;
 }
 
-// falta funcion para STOUDT no necesaria para el checkpoint 2
+// TODO: falta funcion para STOUDT no necesaria para el checkpoint 2
 
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
