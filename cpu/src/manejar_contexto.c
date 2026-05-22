@@ -39,30 +39,33 @@ void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
 void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, char** parametros) {
     t_paquete* paquete = crear_paquete(obtener_cop_syscall(op_code));
 
-    uint32_t tamano_total = sizeof(uint32_t); //Espacio para el PID
+    uint32_t tamano_total = sizeof(uint32_t) + calcular_tamano_instruccion(op_code, parametros);
 
-    //TODO: Calcular tamaño_instrucción
+    paquete->buffer = crear_buffer(tamano_total);
+    anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
+    serializar_instruccion(paquete, op_code, parametros);
+
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    liberar_paquete(paquete);
+}
+
+uint32_t calcular_tamano_instruccion(t_instruccion op_code, char** parametros) {
     switch(op_code) {
         case INST_SLEEP:
-            tamano_total += sizeof(uint32_t);
-            break;
+            return sizeof(uint32_t);
         case INST_STDIN:
         case INST_STDOUT:
-            tamano_total += sizeof(uint32_t) * 2;
-            break;
+            return sizeof(uint32_t) * 2;
         case INST_MUTEX_LOCK:
         case INST_MUTEX_UNLOCK:
         case INST_MUTEX_CREATE:
-            tamano_total += sizeof(uint32_t) + strlen(parametros[1]) + 1;
-            break;
+            return sizeof(uint32_t) + strlen(parametros[1]) + 1;
         default:
-            break;
+            return 0;
     }
+}
 
-    //Se crea buffer con el tamaño exacto
-    paquete->buffer = crear_buffer(tamano_total);
-    anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-
+void serializar_instruccion(t_paquete* paquete, t_instruccion op_code, char** parametros) {
     switch(op_code) {
         case INST_SLEEP: {
             uint32_t tiempo = (uint32_t)atoi(parametros[1]);
@@ -72,7 +75,7 @@ void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, ch
         case INST_STDIN:
         case INST_STDOUT: {
             uint32_t direccion = (uint32_t)atoi(parametros[1]);
-            uint32_t tamanio   = (uint32_t)atoi(parametros[2]);
+            uint32_t tamanio = (uint32_t)atoi(parametros[2]);
             anadir_a_buffer(paquete->buffer, &direccion, sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
             break;
@@ -89,9 +92,6 @@ void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, ch
         default:
             break;
     }
-
-    enviar_paquete(paquete, socket_kernel_scheduler);
-    liberar_paquete(paquete);
 }
 
 void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {

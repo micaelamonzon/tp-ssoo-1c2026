@@ -2,6 +2,7 @@
 #define MAIN_H
 
 #include <utils/cliente.h>
+#include <utils/server.h>
 #include <utils/mensajes.h>
 #include <utils/contexto.h>
 #include <stdlib.h>
