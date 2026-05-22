@@ -10,8 +10,8 @@ void conexion_kernel_scheduler() {
     handshake(socket_kernel_scheduler);
     log_info(logger, "Conectado a Kernel Scheduler.");
 }
-void  conexion_kernel_memory(){
-    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+void  conexion_kernel_memory(char* ip, char* puerto){
+    socket_kernel_memory = crear_conexion(ip, puerto);
     if (socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(EXIT_FAILURE);
