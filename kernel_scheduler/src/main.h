@@ -30,8 +30,35 @@ int socket_kernel_memory;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
+
 sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
+
+ /*
+typedef enum{
+    NEW,
+    READY,
+    EXEC, //RUNNING
+    BLOCK,
+    SUSP_READY,
+    SUSP_BLOCK,
+    EXIT_ESTADO
+} t_estado;
+
+typedef struct{
+    uint32_t PC;
+    uint8_t AX,BX,CX,DX;
+    uint32_t EAX,EBX,ECX,EDX,SI,DI;
+} t_registros_cpu;
+
+// PROCESO
+typedef struct{
+    uint32_t pid; // ID
+    uint32_t prioridad;
+    t_registros_cpu registros;
+    char* path_instrucciones; 
+    t_estado estado;
+}t_pcb; */
 
 t_list* cola_new;
 t_list* cola_ready;
@@ -120,4 +147,5 @@ void* esperar_fin_io(void* arg);
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano);
 void* esperar_fin_io_stdin(void* arg);
 
+void handshake(int socket);
 #endif

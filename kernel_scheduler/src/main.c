@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     handshake(socket_kernel_memory);
-    
+
     // Para BSOD
     pthread_t h_kernel_memory; 
     pthread_create(&h_kernel_memory,NULL,escuchar_kernel_memory,NULL);
