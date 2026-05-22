@@ -21,6 +21,7 @@ extern int socket_swap;
 extern t_list* lista_hilos_memory_sticks;
 extern t_list* lista_data_memory_sticks;
 extern t_list* lista_data_cpus;
+extern t_list *lista_procesos;
 
 extern pthread_t hilo_scheduler;
 extern pthread_t hilo_swap;

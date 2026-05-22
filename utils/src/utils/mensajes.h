@@ -16,7 +16,7 @@
 typedef enum {
     IO_HANDSHAKE,
     MEMORY_STICK_HANDSHAKE,
-    //kernel memory
+    
     CPU_HANDSHAKE,
     EXEC_PROCESS,
     READ_MEM,
@@ -29,30 +29,22 @@ typedef enum {
 } t_confirmacion;
 
 typedef enum {
-<<<<<<< HEAD
     //Ciclo de instrucción
     SOLICITAR_CONTEXTO,
     FETCH_INSTRUCCION,
     ACTUALIZAR_CONTEXTO,
     // HANDSHAKES
-    CPU_HANDSHAKE,
-    IO_HANDSHAKE,
-    MEMORY_STICK_HANDSHAKE,
     SWAP_HANDSHAKE,
     KERNEL_SCHEDULER_HANDSHAKE,
+    //KernelMemory
     ENVIO_MEMORY_STICK,
-=======
-    IO_HANDSHAKE,
-    MEMORY_STICK_HANDSHAKE,
-    //kernel memory
-    CPU_HANDSHAKE,
-    EXEC_PROCESS,
-    READ_MEM,
-    READ_MEM_OK,
-    WRITE_MEM,
-    WRITE_MEM_OK,
-    OUT_OF_MEMORY,
->>>>>>> b9e9042 (utils-contexto-kernelmemory-enviarinst)
+    CREAR_PROCESO,
+    SIG_INSTRUCCION,
+    CREAR_SEGMENTO,
+    ELIMINAR_SEGMENTO,
+    SUSP_PROCESO,
+    DESUSP_PROCESO,
+    FINALIZAR_PROCESO,
     // syscalls
     SLEEP,
     STDIN,
@@ -98,7 +90,7 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size);
 void aniadir_paquete_string(t_paquete*paquete, char* s);
 
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size);
-void leer_paquete_string(t_paquete*paquete, char* s);
+void leer_buffer_string(t_buffer *buffer, char *cadena);
 
 t_paquete* crear_paquete(t_codigo_operacion codigo);
 void liberar_paquete(t_paquete* paquete);

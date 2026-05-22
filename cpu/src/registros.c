@@ -7,17 +7,17 @@ static void crear_registro(t_registro* registro, const char* nombre, void* direc
 }
 
 void registros_inicializar(t_registro* registros, t_registros_cpu* cpu) {
-    crear_registro(&registros[0], "PC", &cpu->PC, sizeof(uint32_t));
-    crear_registro(&registros[1], "AX", &cpu->AX, sizeof(uint8_t));
-    crear_registro(&registros[2], "BX", &cpu->BX, sizeof(uint8_t));
-    crear_registro(&registros[3], "CX", &cpu->CX, sizeof(uint8_t));
-    crear_registro(&registros[4], "DX", &cpu->DX, sizeof(uint8_t));
-    crear_registro(&registros[5], "EAX", &cpu->EAX, sizeof(uint32_t));
-    crear_registro(&registros[6], "EBX", &cpu->EBX, sizeof(uint32_t));
-    crear_registro(&registros[7], "ECX", &cpu->ECX, sizeof(uint32_t));
-    crear_registro(&registros[8], "EDX", &cpu->EDX, sizeof(uint32_t));
-    crear_registro(&registros[9], "SI", &cpu->SI, sizeof(uint32_t));
-    crear_registro(&registros[10], "DI", &cpu->DI, sizeof(uint32_t));
+    crear_registro(&registros[0], "PC", &cpu->pc, sizeof(uint32_t));
+    crear_registro(&registros[1], "AX", &cpu->ax, sizeof(uint8_t));
+    crear_registro(&registros[2], "BX", &cpu->bx, sizeof(uint8_t));
+    crear_registro(&registros[3], "CX", &cpu->cx, sizeof(uint8_t));
+    crear_registro(&registros[4], "DX", &cpu->dx, sizeof(uint8_t));
+    crear_registro(&registros[5], "EAX", &cpu->eax, sizeof(uint32_t));
+    crear_registro(&registros[6], "EBX", &cpu->ebx, sizeof(uint32_t));
+    crear_registro(&registros[7], "ECX", &cpu->ecx, sizeof(uint32_t));
+    crear_registro(&registros[8], "EDX", &cpu->edx, sizeof(uint32_t));
+    crear_registro(&registros[9], "SI", &cpu->si, sizeof(uint32_t));
+    crear_registro(&registros[10], "DI", &cpu->di, sizeof(uint32_t));
 }
 
 t_registro* registros_buscar(t_registro* registros, const char* nombre) {

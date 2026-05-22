@@ -11,19 +11,6 @@
 #include <sys/types.h>
 #include <netdb.h>
 #include <commons/config.h>
-typedef enum t_instruccion t_instruccion;
-
-typedef struct {
-    uint32_t pid; 
-    t_registros_cpu valores;
-    t_registro registros[CANT_REGISTROS];
-    
-} t_contexto_cpu;
-
-t_contexto_cpu contexto_solicitar(int, uint32_t);
-void contexto_enviar_interrupcion(int, t_contexto_cpu*);
-void contexto_enviar_syscall(int, t_contexto_cpu*, t_instruccion, char**);
-void contexto_actualizar_en_memoria(int, t_contexto_cpu*);
 
 typedef enum{
     NEW,
@@ -36,10 +23,23 @@ typedef enum{
 } t_estado;
 
 typedef struct{
-    uint32_t pc;
-    uint8_t ax,bx,cx,dc;
+    uint32_t pc; //pointer en el archivo de instrucciones
+    uint8_t ax,bx,cx,dx;
     uint32_t eax,ebx,ecx,edx,si,di;
 } t_registros_cpu;
+
+typedef struct {
+    const char* nombre;
+    void* direccion;
+    size_t tamanio;
+} t_registro;
+
+typedef struct {
+    uint32_t pid;
+    char* path_instrucciones; 
+    t_registros_cpu valores;
+    //t_tabla_segmentos tabla_segmentos;
+}t_contexto_kernel_memory;
 
 // PROCESO
 typedef struct{
@@ -50,9 +50,6 @@ typedef struct{
     t_estado estado;
 }t_pcb;
 
-void leer_paquete_contexto(t_paquete *paquete, t_pcb *contexto);
-void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
-void crear_paquete_contexto(t_paquete *paquete, t_pcb *contexto);
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
-
+void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 #endif

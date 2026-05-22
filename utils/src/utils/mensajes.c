@@ -32,10 +32,6 @@ void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
-void leer_paquete_string(t_paquete*paquete, char* s){
-    leer_buffer(paquete->buffer, s, sizeof(char)*string_length(s)+1);
-};
-
 // Crea un paquete indicando su código de operación SIN crear el buffer
 t_paquete* crear_paquete(t_codigo_operacion codigo){
     t_paquete* paquete = malloc(sizeof(t_paquete));
