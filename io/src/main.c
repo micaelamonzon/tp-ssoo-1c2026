@@ -31,7 +31,9 @@ int main(int argc, char* argv[]) {
     
     obtenerConfig(argv[1]);
     
-    logger = log_create("io.log", "IO", true, log_level);
+    char nombre_log[32];
+    sprintf(nombre_log, "io_%s.log", argv[2]); // "io_SLEEP.log", "io_STDIN.log", etc.
+    logger = log_create(nombre_log, argv[2], true, log_level);
 
     // Conectarse al Scheduler y presentarse
     socket_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
@@ -150,16 +152,21 @@ void ejecutar_stdin(t_paquete* paquete) {
     leer_buffer(paquete->buffer, &pid,     sizeof(uint32_t));
     leer_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
 
-    // Log obligatorio
-    log_info(logger, "## PID: %d - Inicio de IO", pid);
+    log_info(logger, "## PID: %d - Inicio de IO", pid); // LOG OBLIGATORIO
     log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, tamanio);
 
     // Leemos del teclado
     char* entrada = malloc(tamanio + 1);
-    fgets(entrada, tamanio + 1, stdin);
-
-    // Si el usuario ingresó menos caracteres, completamos con '\0'
+    fgets(entrada, tamanio + 2, stdin); // +2 para el \n y el \0
     uint32_t leido = strlen(entrada);
+
+    // sacar el \n si está
+    if(leido > 0 && entrada[leido - 1] == '\n') {
+        entrada[leido - 1] = '\0';
+        leido--;
+    }
+
+    // completar con \0 si es más corto que lo pedido
     if(leido < tamanio) {
         memset(entrada + leido, '\0', tamanio - leido);
     }
