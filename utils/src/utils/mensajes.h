@@ -4,20 +4,46 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-
 #include <stdio.h>
 #include <errno.h>
 #include <commons/log.h>
+#include <commons/string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <netdb.h>
 #include <commons/config.h>
 
+typedef enum {
+    OK,
+    ERROR
+} t_confirmacion;
 
 typedef enum {
-    CPU_HANDSHAKE,
+    //Ciclo de instrucción
+    SOLICITAR_CONTEXTO,
+    FETCH_INSTRUCCION,
+    ACTUALIZAR_CONTEXTO,
+    // HANDSHAKES
+    SWAP_HANDSHAKE,
+    KERNEL_SCHEDULER_HANDSHAKE,
     IO_HANDSHAKE,
     MEMORY_STICK_HANDSHAKE,
+    CPU_HANDSHAKE,
+    //KernelMemory
+    ENVIO_MEMORY_STICK,
+    CREAR_PROCESO,
+    SIG_INSTRUCCION,
+    CREAR_SEGMENTO,
+    ELIMINAR_SEGMENTO,
+    SUSP_PROCESO,
+    DESUSP_PROCESO,
+    FINALIZAR_PROCESO,
+    EXEC_PROCESS,
+    READ_MEM,
+    READ_MEM_OK,
+    WRITE_MEM,
+    WRITE_MEM_OK,
+    OUT_OF_MEMORY,
     // syscalls
     SLEEP,
     STDIN,
@@ -29,6 +55,7 @@ typedef enum {
     MUTEX_UNLOCK,
     INIT_PROC,
     EXIT,
+    BSOD,
 
     PROCESO_DESALOJADO,
 
@@ -57,12 +84,18 @@ typedef struct {
 
 t_buffer *crear_buffer(uint32_t size);
 void destruir_buffer(t_buffer *buffer);
+
 void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size);
+void aniadir_paquete_string(t_paquete*paquete, char* s);
+
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size);
+void leer_buffer_string(t_buffer *buffer, char *cadena);
+
 t_paquete* crear_paquete(t_codigo_operacion codigo);
 void liberar_paquete(t_paquete* paquete);
 int tamano_paquete(t_paquete* paquete);
 void enviar_paquete(t_paquete* paquete, int socket);
 t_paquete* recibir_paquete(int socket);
+char* extraer_buffer(t_buffer* buffer);
 
 #endif
