@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     handshake(socket_kernel_memory);
-
+    
     // Para BSOD
     pthread_t h_kernel_memory; 
     pthread_create(&h_kernel_memory,NULL,escuchar_kernel_memory,NULL);
@@ -89,7 +89,7 @@ void* atender_conexion(void* arg) {
         case CPU_HANDSHAKE: {
             uint32_t id_cpu;
             leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
-            log_info(logger, "## CPU %d Conectada", id_cpu);
+            log_info(logger, " CPU %d Conectada", id_cpu);
             liberar_paquete(paquete);
             atender_cpu(socket_cliente, id_cpu);
             break;
@@ -97,7 +97,7 @@ void* atender_conexion(void* arg) {
         case IO_HANDSHAKE: {
             t_tipo_io tipo;
             leer_buffer(paquete->buffer, &tipo, sizeof(t_tipo_io));
-            log_info(logger, "## IO Conectada");
+            log_info(logger, " IO Conectada");
             liberar_paquete(paquete);
             atender_io(socket_cliente, tipo);
             break;
@@ -126,7 +126,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
     sem_post(&sem_cpus_libres); // avisás al corto plazo que hay CPU disponible
     
-    log_info(logger, "## CPU %d Conectada", id_cpu); // LOG OBLIGATORIO
+    log_info(logger, " CPU %d Conectada", id_cpu); // LOG OBLIGATORIO
 
     // loop esperando mensajes de esa CPU
     while (1) {
@@ -157,7 +157,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
                 // el proceso vuelve al FINAL de READY (comportamiento RR)
                 pcb->estado = READY;
-                log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb->pid);
+                log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
 
                 pthread_mutex_lock(&mutex_cola_ready);
                 list_add(cola_ready, pcb); // al final
@@ -176,7 +176,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
                 liberar_mutexes_de_proceso(pcb); 
 
-                log_info(logger, "## (%d) finalizó su ejecución con motivo de EXIT", pcb->pid);
+                log_info(logger, " (%d) finalizó su ejecución con motivo de EXIT", pcb->pid);
 
                 cpu->ocupado = false;
                 cpu->proceso_actual = NULL;
@@ -191,7 +191,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
                 leer_buffer(paquete->buffer, &tiempo, sizeof(uint32_t));
 
-                log_info(logger, "## (%d) - Solicitó syscall: SLEEP", pid); // LOG OBLIGATORIO
+                log_info(logger, " (%d) - Solicitó syscall: SLEEP", pid); // LOG OBLIGATORIO
 
                 t_pcb* pcb = cpu->proceso_actual;
                 gestionar_io_sleep(pcb, cpu, tiempo);
@@ -204,7 +204,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 leer_buffer(paquete->buffer, &direccion, sizeof(uint32_t));
                 leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
 
-                log_info(logger, "## (%d) - Solicitó syscall: STDIN", pid); // LOG OBLIGATORIO
+                log_info(logger, " (%d) - Solicitó syscall: STDIN", pid); // LOG OBLIGATORIO
 
                 t_pcb* pcb = cpu->proceso_actual;
                 gestionar_io_stdin(pcb, cpu, direccion, tamano);
@@ -222,7 +222,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 leer_buffer(paquete->buffer, nombre, largo_nombre);
                 t_pcb* pcb = cpu->proceso_actual;
 
-                log_info(logger,"## (%d) - Solicitó syscall: MUTEX_LOCK",pid); // LOG OBLIGATORIO
+                log_info(logger," (%d) - Solicitó syscall: MUTEX_LOCK",pid); // LOG OBLIGATORIO
 
                 ejecutar_mutex_lock(pcb, cpu, nombre);
                 free(nombre);
@@ -236,7 +236,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
             char* nombre = malloc(largo_nombre);
             leer_buffer(paquete->buffer, nombre, largo_nombre);
 
-            log_info(logger, "## (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
+            log_info(logger, " (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
 
             t_pcb* pcb = cpu->proceso_actual;
             ejecutar_mutex_unlock(pcb, nombre);
@@ -251,7 +251,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
             char* nombre = malloc(largo_nombre);
             leer_buffer(paquete->buffer, nombre, largo_nombre);
 
-            log_info(logger, "## (%d) - Solicitó syscall: MUTEX_CREATE", pid);
+            log_info(logger, " (%d) - Solicitó syscall: MUTEX_CREATE", pid);
 
             t_pcb* pcb = cpu->proceso_actual;
             ejecutar_mutex_create(pcb, nombre);
@@ -264,7 +264,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
             leer_buffer(paquete->buffer, &direccion, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
 
-            log_info(logger, "## (%d) - Solicitó syscall: STDOUT", pid);
+            log_info(logger, " (%d) - Solicitó syscall: STDOUT", pid);
 
             t_pcb* pcb = cpu->proceso_actual;
             gestionar_io_stdout(pcb, cpu, direccion, tamano);
@@ -288,7 +288,7 @@ void atender_io(int socket, t_tipo_io tipo) {
 
     char* nombre = (tipo == IO_SLEEP) ? "SLEEP" :
                    (tipo == IO_STDIN) ? "STDIN" : "STDOUT";
-    log_info(logger, "## IO tipo %s lista", nombre);
+    log_info(logger, " IO tipo %s lista", nombre);
 
     // completar para el checkpoint 3 
 }
@@ -332,7 +332,7 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid){
     // inicializo registros del cpu en 0
     memset(&(nuevo_pcb->registros),0,sizeof(t_registros_cpu));
 
-    log_info(logger,"##(%d) Se crea el proceso - Estado: NEW", nuevo_pcb->pid);
+    log_info(logger,"(%d) Se crea el proceso - Estado: NEW", nuevo_pcb->pid);
     return nuevo_pcb;
 
     // free(nuevo_pcb)
@@ -357,7 +357,7 @@ void* planificador_largo_plazo(void* arg){
         list_add(cola_ready,pcb_a_admitir);
         pthread_mutex_unlock(&mutex_cola_ready);
 
-        log_info(logger,"##(%d) Pasa del estado %s al estado READY",pcb_a_admitir->pid,estado_to_string(estado_anterior));
+        log_info(logger,"(%d) Pasa del estado %s al estado READY",pcb_a_admitir->pid,estado_to_string(estado_anterior));
 
         sem_post(&sem_procesos_en_ready); // SEM_POST aka signal
     }
@@ -374,7 +374,7 @@ void* planificador_corto_plazo(void* arg) {
         pcb->estado = EXEC; 
         cpu->ocupado = true; 
         cpu->proceso_actual = pcb; 
-        log_info(logger, "## (%d) Pasa del estado %s al estado EXEC", pcb->pid, estado_to_string(estado_anterior)); // LOG OBLIGATORIO 
+        log_info(logger, "(%d) Pasa del estado %s al estado EXEC", pcb->pid, estado_to_string(estado_anterior)); // LOG OBLIGATORIO 
         despachar_proceso(pcb, cpu); // Manda el proceso a la CPU 
         if (strcmp(algoritmo_planificacion, "RR") == 0) { // Si es RR, lanza el timer del quantum 
             lanzar_timer_quantum(pcb, cpu); 
@@ -456,7 +456,7 @@ void* timer_quantum(void* arg) {
     // Al despertar, verificamos si el proceso SIGUE en EXEC en esa CPU
     // puede que ya haya terminado o se haya bloqueado por IO antes de que expire el quantum
     if (cpu->proceso_actual == pcb && pcb->estado == EXEC) {
-        log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb->pid);
+        log_info(logger, "(%d) - Desalojado por fin de quantum", pcb->pid);
 
         // Mandamos interrupción a la CPU para que devuelva el proceso
         t_paquete* paquete = crear_paquete(INTERRUMPIR_PROCESO);
@@ -496,7 +496,7 @@ void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
         // Está libre: se lo damos
         mutex->ocupado = true;
         mutex->owner_pid = pcb->pid;
-        log_info(logger, "## (%d) Toma el Mutex %s", pcb->pid, nombre); // LOG OBLIGATORIO
+        log_info(logger, " (%d) Toma el Mutex %s", pcb->pid, nombre); // LOG OBLIGATORIO
 
         // El proceso puede seguir corriendo: le decimos a la CPU que continúe
         // (mandamos un OK o simplemente no bloqueamos a la CPU)
@@ -504,7 +504,7 @@ void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
 
     } else {
         // Está ocupado: bloqueamos el proceso
-        log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
+        log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
         pcb->estado = BLOCK;
 
         pthread_mutex_lock(&mutex_cola_block);
@@ -525,14 +525,14 @@ void ejecutar_mutex_unlock(t_pcb* pcb, char* nombre) {
     t_kernel_mutex* mutex = buscar_mutex(nombre);
     if (mutex == NULL) return;
 
-    log_info(logger, "## (%d) Libera el Mutex %s", pcb->pid, nombre); // LOG OBLIGATORIO
+    log_info(logger, " (%d) Libera el Mutex %s", pcb->pid, nombre); // LOG OBLIGATORIO
 
     if (!list_is_empty(mutex->cola_bloqueados)) {
         // Hay alguien esperando: le damos el mutex al primero
         t_pcb* proximo = list_remove(mutex->cola_bloqueados, 0);
         mutex->owner_pid = proximo->pid;
 
-        log_info(logger, "## (%d) Toma el Mutex %s", proximo->pid, nombre);
+        log_info(logger, "(%d) Toma el Mutex %s", proximo->pid, nombre);
 
         // Sacarlo de BLOCK y mandarlo a READY
         pthread_mutex_lock(&mutex_cola_block);
@@ -540,7 +540,7 @@ void ejecutar_mutex_unlock(t_pcb* pcb, char* nombre) {
         pthread_mutex_unlock(&mutex_cola_block);
 
         proximo->estado = READY;
-        log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", proximo->pid);
+        log_info(logger, "(%d) Pasa del estado BLOCK al estado READY", proximo->pid);
 
         pthread_mutex_lock(&mutex_cola_ready);
         list_add(cola_ready, proximo);
@@ -600,14 +600,14 @@ void liberar_mutexes_de_proceso(t_pcb* pcb) {
 
         if (mutex->ocupado && mutex->owner_pid == pcb->pid) {
 
-            log_info(logger, "## (%d) Libera el Mutex %s", pcb->pid, mutex->nombre);
+            log_info(logger, " (%d) Libera el Mutex %s", pcb->pid, mutex->nombre);
 
             // dar el mutex al siguiente en la cola si hay alguien esperando
             if (!list_is_empty(mutex->cola_bloqueados)) {
                 t_pcb* proximo = list_remove(mutex->cola_bloqueados, 0);
                 mutex->owner_pid = proximo->pid;
 
-                log_info(logger, "## (%d) Toma el Mutex %s", proximo->pid, mutex->nombre);
+                log_info(logger, " (%d) Toma el Mutex %s", proximo->pid, mutex->nombre);
 
                 // moverlo de BLOCK a READY
                 pthread_mutex_lock(&mutex_cola_block);
@@ -615,7 +615,7 @@ void liberar_mutexes_de_proceso(t_pcb* pcb) {
                 pthread_mutex_unlock(&mutex_cola_block);
 
                 proximo->estado = READY;
-                log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY",
+                log_info(logger, " (%d) Pasa del estado BLOCK al estado READY",
                          proximo->pid);
 
                 pthread_mutex_lock(&mutex_cola_ready);
@@ -670,7 +670,7 @@ void* escuchar_kernel_memory(void* arg) {
     return NULL;
 }
 void ejecutar_BSOD(){
-    log_error(logger,"## BSOD - Finalizando todos los procesos");
+    log_error(logger," BSOD - Finalizando todos los procesos");
     // finalizo todos los procesos en todas las colas
     finalizar_procesos();
 
@@ -678,13 +678,13 @@ void ejecutar_BSOD(){
     desconectar_cpus();
 
     //cerar programa
-    log_error(logger,"## Kernel Scheduler finalizado por BSOD");
+    log_error(logger," Kernel Scheduler finalizado por BSOD");
     exit(EXIT_FAILURE);
 }
 
 void finalizar_pcb(void* elemento) {
     t_pcb* pcb = (t_pcb*)elemento;  // ← acá convertís elemento a pcb
-    log_info(logger, "## (%d) finalizo su ejecucion por motivo de BSOD", pcb->pid);
+    log_info(logger, " (%d) finalizo su ejecucion por motivo de BSOD", pcb->pid);
     free(pcb->path_instrucciones);
     free(pcb);
 }
@@ -734,7 +734,7 @@ void desconectar_cpus(){
 // ------------------------------- GESTION IO (BLOCK) ----------------------------
 void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms) {
     pcb->estado = BLOCK;
-    log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
+    log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
@@ -795,7 +795,7 @@ void* esperar_fin_io(void* arg) {
     t_paquete* respuesta = recibir_paquete(io->socket);
     liberar_paquete(respuesta);
 
-    log_info(logger, "## (%d) finalizó IO y pasa a READY", pcb->pid); // LOG OBLIGATORIO
+    log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid); // LOG OBLIGATORIO
 
     // sacar de BLOCK y poner en READY
     pthread_mutex_lock(&mutex_cola_block);
@@ -803,7 +803,7 @@ void* esperar_fin_io(void* arg) {
     pthread_mutex_unlock(&mutex_cola_block);
 
     pcb->estado = READY;
-    log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb->pid);
+    log_info(logger, " (%d) Pasa del estado BLOCK al estado READY", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_ready);
     list_add(cola_ready, pcb);
@@ -818,7 +818,7 @@ void* esperar_fin_io(void* arg) {
 
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano) {
     pcb->estado = BLOCK;
-    log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
+    log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
@@ -861,14 +861,14 @@ void* esperar_fin_io_stdin(void* arg) {
     // acá vendría escribir en Kernel Memory — por ahora TODO para checkpoint 3
     liberar_paquete(respuesta);
 
-    log_info(logger, "## (%d) finalizó IO y pasa a READY", pcb->pid);
+    log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_block);
     list_remove_element(cola_block, pcb);
     pthread_mutex_unlock(&mutex_cola_block);
 
     pcb->estado = READY;
-    log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb->pid);
+    log_info(logger, " (%d) Pasa del estado BLOCK al estado READY", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_ready);
     list_add(cola_ready, pcb);
