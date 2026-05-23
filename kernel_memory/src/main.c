@@ -46,4 +46,6 @@ void obtenerConfig(char *path)
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
+    instrucciones_path = config_get_string_value(config, "INSTRUCCIONES_PATH");
+    max_longitud_instruccion= config_get_int_value(config, "MAX_LONGITUD_INSTRUCCION");
 }

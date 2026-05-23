@@ -110,20 +110,22 @@ void* atender_cpu(void * arg){
         case OK:
             break;
 
-        /* case SIG_INSTRUCCION: {
+        case SIG_INSTRUCCION: {
             uint32_t pid;
             uint32_t pc;
             leer_buffer(paquete->buffer, &pid, sizeof(int32_t));
             leer_buffer(paquete->buffer, &pc, sizeof(int32_t));
 
-            //TODO
             t_proceso_kernel_memory* proceso= buscar_proceso(pid);
             char* instruccion = string_new();
-            //TODO
-            buscar_sig_instruccion(proceso, pc, instruccion);
+            
+            char* path_instrucciones; //como obtengo de main la variable?
+            buscar_sig_instruccion(proceso, pc, instruccion, path_instrucciones, 30);
 
             if (instruccion == NULL){
                 //si no quedan mas instrucciones se tendria que enviar algo al cpu
+                free(instruccion);
+                free(path_instrucciones);
                 break;
             }
             t_paquete* paquete_aux = crear_paquete(FETCH_INSTRUCCION);
@@ -133,9 +135,10 @@ void* atender_cpu(void * arg){
             enviar_paquete(paquete_aux, socket_cliente);
 
             free(instruccion);
+            free(path_instrucciones);
             void liberar_paquete(t_paquete* paquete);
             break;
-            } */
+            }
         default:
             break;
         }
