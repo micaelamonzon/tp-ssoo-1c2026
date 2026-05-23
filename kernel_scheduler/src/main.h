@@ -8,6 +8,8 @@
 #include <utils/contexto.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
+#include <utils/contexto.h>
+
 sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
 pthread_mutex_t mutex_cola_block;
@@ -30,35 +32,6 @@ int socket_kernel_memory;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
-
-sem_t sem_procesos_en_new;
-sem_t sem_procesos_en_ready;
-
- /*
-typedef enum{
-    NEW,
-    READY,
-    EXEC, //RUNNING
-    BLOCK,
-    SUSP_READY,
-    SUSP_BLOCK,
-    EXIT_ESTADO
-} t_estado;
-
-typedef struct{
-    uint32_t PC;
-    uint8_t AX,BX,CX,DX;
-    uint32_t EAX,EBX,ECX,EDX,SI,DI;
-} t_registros_cpu;
-
-// PROCESO
-typedef struct{
-    uint32_t pid; // ID
-    uint32_t prioridad;
-    t_registros_cpu registros;
-    char* path_instrucciones; 
-    t_estado estado;
-}t_pcb; */
 
 t_list* cola_new;
 t_list* cola_ready;
@@ -111,6 +84,7 @@ pthread_mutex_t mutex_lista_mutex;
 void obtenerConfig(char*);
 void* atender_conexion(void* arg);
 void  atender_cpu(int socket, int32_t id_cpu);
+void destruir_cpu(t_cpu* cpu);
 void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
@@ -131,6 +105,8 @@ void ejecutar_BSOD();
 void finalizar_procesos();
 void finalizar_pcb(void*elemento);
 void desconectar_cpus();
+void destruir_pcb(void* elemento);
+void finalizar_pcb_bsod(void* elemento);
 
 // ---- MUTEX --------
 void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre);
