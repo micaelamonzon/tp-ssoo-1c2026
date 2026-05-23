@@ -126,7 +126,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
     sem_post(&sem_cpus_libres); // avisás al corto plazo que hay CPU disponible
     
-    log_info(logger, " CPU %d Conectada", id_cpu); // LOG OBLIGATORIO
+    //log_info(logger, " CPU %d Conectada", id_cpu); // LOG OBLIGATORIO
 
     // loop esperando mensajes de esa CPU
     while (1) {
@@ -134,6 +134,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
         if (paquete == NULL) {
             // la CPU se desconectó
             log_error(logger, "CPU %d desconectada", id_cpu);
+            destruir_cpu(cpu);
             break;
         }
         switch (paquete->codigo_operacion) {
@@ -182,7 +183,8 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 cpu->proceso_actual = NULL;
                 sem_post(&sem_cpus_libres);
 
-                list_add(cola_exit, pcb);
+                //list_add(cola_exit, pcb);
+                destruir_pcb(pcb);
                 break;
             }
             // ------------------ SYSCALLS ------------------
@@ -276,6 +278,13 @@ void atender_cpu(int socket, int32_t id_cpu) {
     }
 }
 
+void destruir_cpu(t_cpu* cpu) {
+    pthread_mutex_lock(&mutex_lista_cpus);
+    list_remove_element(lista_cpus, cpu);
+    pthread_mutex_unlock(&mutex_lista_cpus);
+    free(cpu);
+}
+
 void atender_io(int socket, t_tipo_io tipo) {
     t_io* io = malloc(sizeof(t_io));
     io->socket  = socket;
@@ -326,7 +335,7 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid){
     t_pcb* nuevo_pcb = malloc(sizeof(t_pcb));
     nuevo_pcb->pid = pid;
     nuevo_pcb->prioridad = prioridad;
-    nuevo_pcb->path_instrucciones = strdup(path);
+    nuevo_pcb->path_instrucciones = string_duplicate(path);
     nuevo_pcb->estado = NEW;
 
     // inicializo registros del cpu en 0
@@ -334,9 +343,6 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid){
 
     log_info(logger,"(%d) Se crea el proceso - Estado: NEW", nuevo_pcb->pid);
     return nuevo_pcb;
-
-    // free(nuevo_pcb)
-    // free(path)       FALTA LIBERARLOS?si
 }
 
 // PLANIFICADORES
@@ -415,18 +421,9 @@ void despachar_proceso(t_pcb* pcb, t_cpu* cpu) {
     t_paquete* paquete = crear_paquete(DESPACHAR_PROCESO);
 
     // Calculamos el tamaño: pid (4 bytes) + registros + path
-    uint32_t largo_path = strlen(pcb->path_instrucciones) + 1; // +1 por el '\0'
-    paquete->buffer = crear_buffer(
-        sizeof(uint32_t) +          // pid
-        sizeof(t_registros_cpu) +   // todos los registros
-        sizeof(uint32_t) +          // largo del path
-        largo_path                  
-    );
+    //uint32_t largo_path = strlen(pcb->path_instrucciones) + 1; // +1 por el '\0'
+    paquete->buffer = crear_buffer(sizeof(uint32_t)); //PID
     anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &pcb->registros, sizeof(t_registros_cpu));
-    anadir_a_buffer(paquete->buffer, &largo_path, sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, pcb->path_instrucciones, largo_path);
-    // Lo enviamos por el socket de esa CPU específica
     enviar_paquete(paquete, cpu->socket);
     liberar_paquete(paquete);
 }
@@ -564,7 +561,7 @@ void ejecutar_mutex_create(t_pcb* pcb, char* nombre) {
     }
 
     t_kernel_mutex* nuevo = malloc(sizeof(t_kernel_mutex)); // creo el mutex 
-    nuevo->nombre          = strdup(nombre);
+    nuevo->nombre          = string_duplicate(nombre);
     nuevo->ocupado         = false;
     nuevo->owner_pid       = -1;
     nuevo->cola_bloqueados = list_create();
@@ -682,11 +679,16 @@ void ejecutar_BSOD(){
     exit(EXIT_FAILURE);
 }
 
-void finalizar_pcb(void* elemento) {
+void destruir_pcb(void* elemento) {
     t_pcb* pcb = (t_pcb*)elemento;  // ← acá convertís elemento a pcb
-    log_info(logger, " (%d) finalizo su ejecucion por motivo de BSOD", pcb->pid);
     free(pcb->path_instrucciones);
     free(pcb);
+}
+
+void finalizar_pcb_bsod(void* elemento) {
+    t_pcb* pcb = (t_pcb*)elemento;  // ← acá convertís elemento a pcb
+    log_info(logger, "(%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
+    destruir_pcb(pcb);
 }
 
 void finalizar_procesos() {
@@ -694,9 +696,9 @@ void finalizar_procesos() {
     pthread_mutex_lock(&mutex_cola_ready);
     pthread_mutex_lock(&mutex_cola_block);
 
-    list_destroy_and_destroy_elements(cola_new,   finalizar_pcb);
-    list_destroy_and_destroy_elements(cola_ready, finalizar_pcb);
-    list_destroy_and_destroy_elements(cola_block, finalizar_pcb);
+    list_destroy_and_destroy_elements(cola_new,   finalizar_pcb_bsod);
+    list_destroy_and_destroy_elements(cola_ready, finalizar_pcb_bsod);
+    list_destroy_and_destroy_elements(cola_block, finalizar_pcb_bsod);
 
     pthread_mutex_unlock(&mutex_cola_new);
     pthread_mutex_unlock(&mutex_cola_ready);
