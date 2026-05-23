@@ -93,25 +93,21 @@ void* atender_kernel_scheduler(void* args){
     while(1){
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
         if(paquete==NULL){
-   
             log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
             exit(EXIT_FAILURE);
         }
-        
         switch (paquete->codigo_operacion) {
-        {
-        case DESPACHAR_PROCESO: {
-            uint32_t pid;
-            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-            liberar_paquete(paquete);
-            ciclo_de_instruccion(pid);
-        }
-        }
-        return EXIT_SUCCESS;
-            break;
-        default: 
-            log_info(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
-            break;
+            case DESPACHAR_PROCESO: {
+                uint32_t pid;
+                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+                liberar_paquete(paquete);
+                ciclo_de_instruccion(pid);
+                break;
+            }
+            default: 
+                log_info(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
+                liberar_paquete(paquete);
+                break;
         }
     }
 }

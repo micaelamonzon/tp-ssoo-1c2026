@@ -25,6 +25,8 @@ int main(int argc, char* argv[]) {
     memset(espacio_reservado, 0, tamanio_memoria);
     log_info(logger, "Memoria de %d bytes reservada", tamanio_memoria);
 
+    int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
+
     // Empiezo conexion entre Memory stick y KERNEL MEMORY (servidor)
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
@@ -36,7 +38,6 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Conectado a Kernel Memory");
 
     // Empiezo conexion entre CPU Y memory stick (servidor)
-    int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
     log_info(logger, "Memory Stick listo para recibir conexiones de CPU...");
 
     while(true) {
