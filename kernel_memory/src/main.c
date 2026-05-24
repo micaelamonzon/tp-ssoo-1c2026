@@ -25,6 +25,7 @@ int main(int argc, char *argv[])
 
     lista_data_memory_sticks = list_create();
     lista_data_cpus = list_create();
+    lista_procesos = list_create();
     total_memoria =0;
 
     // Thread que se encarga de las conexiones

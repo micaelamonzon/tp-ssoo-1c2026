@@ -32,6 +32,8 @@ typedef enum {
     //KernelMemory
     ENVIO_MEMORY_STICK,
     CREAR_PROCESO,
+    ENVIAR_CONTEXTO,
+    SIN_INSTRUCCION,
     SIG_INSTRUCCION,
     CREAR_SEGMENTO,
     ELIMINAR_SEGMENTO,
@@ -39,10 +41,10 @@ typedef enum {
     DESUSP_PROCESO,
     FINALIZAR_PROCESO,
     EXEC_PROCESS,
-    READ_MEM,
-    READ_MEM_OK,
-    WRITE_MEM,
-    WRITE_MEM_OK,
+    LEER_MEM,
+    LEER_MEM_OK,
+    ESCRIBIR_MEM,
+    ESCRIBIR_MEM_OK,
     OUT_OF_MEMORY,
     // syscalls
     SLEEP,

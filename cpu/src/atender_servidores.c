@@ -92,7 +92,7 @@ void* atender_kernel_memory(void* args){
 void* atender_kernel_scheduler(void* args){
     while(1){
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
-        if(paquete==NULL){
+        if(paquete == NULL){
             log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
             exit(EXIT_FAILURE);
         }
@@ -102,6 +102,16 @@ void* atender_kernel_scheduler(void* args){
                 leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
                 liberar_paquete(paquete);
                 ciclo_de_instruccion(pid);
+                break;
+            }
+            case INTERRUMPIR_PROCESO: {
+                uint32_t pid_interrumpido;
+                leer_buffer(paquete->buffer, &pid_interrumpido, sizeof(uint32_t));
+                log_info(logger, "Interrupción recibida");
+                pthread_mutex_lock(&mutex_interrupcion);
+                hay_interrupcion_pendiente = true;
+                pthread_mutex_unlock(&mutex_interrupcion);
+                liberar_paquete(paquete);
                 break;
             }
             default: 

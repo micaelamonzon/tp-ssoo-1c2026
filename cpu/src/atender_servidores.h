@@ -19,7 +19,7 @@ typedef struct {
 } t_data_memory_stick;
 
 void conexion_kernel_scheduler();
-void  conexion_kernel_memory();
+void conexion_kernel_memory();
 int conexion_memory_stick(char* ip, char* puerto);
 void handshake(int socket);
 void* atender_kernel_memory(void* args);
