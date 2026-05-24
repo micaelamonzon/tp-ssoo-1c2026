@@ -37,6 +37,7 @@ int main(int argc, char* argv[]) {
 
     inicializar_planificador();
     t_pcb* pcb_0 = crear_pcb(path_inicial,0,0);
+    enviar_init_proc_a_memory(pcb_0, path_inicial); // envio pid y path a memory
 
     pthread_mutex_lock(&mutex_cola_new);
     list_add(cola_new, pcb_0);
@@ -138,6 +139,33 @@ void atender_cpu(int socket, int32_t id_cpu) {
             break;
         }
         switch (paquete->codigo_operacion) {
+            /*case INIT_PROC: {
+            uint32_t pid;
+            uint32_t prioridad;
+            uint32_t largo_path;
+
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &prioridad, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &largo_path, sizeof(uint32_t));
+
+            char* path = malloc(largo_path);
+            leer_buffer(paquete->buffer, path, largo_path);
+
+            log_info(logger, " (%d) - Solicitó syscall: INIT_PROC", pid);
+
+            t_pcb* pcb = crear_pcb(path, prioridad, pid);
+
+            enviar_init_proc_a_memory(pcb, path);
+
+            pthread_mutex_lock(&mutex_cola_new);
+            list_add(cola_new, pcb);
+            pthread_mutex_unlock(&mutex_cola_new);
+
+            sem_post(&sem_procesos_en_new);
+
+            free(path);
+            break;
+        }*/
 
             case PROCESO_DESALOJADO: {
                 // la CPU devuelve el proceso (por quantum o interrupción)
@@ -276,6 +304,21 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
     liberar_paquete(paquete);
     }
+}
+
+void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
+    t_paquete* paquete = crear_paquete(INIT_PROC);
+
+    uint32_t pid = pcb->pid;
+    uint32_t largo = strlen(path) + 1;
+
+    anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &largo, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, path, largo);
+
+    enviar_paquete(paquete, socket_kernel_memory);
+
+    liberar_paquete(paquete);
 }
 
 void destruir_cpu(t_cpu* cpu) {
