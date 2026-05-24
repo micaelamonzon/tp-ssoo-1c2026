@@ -128,7 +128,7 @@ void* atender_cpu(void * arg){
         case ESCRIBIR_MEM: {
             t_mensaje_memoria mensaje_memoria;
             /* leer_buffer(paquete->buffer, &mensaje_memoria->pid, sizeof(uint32_t));
-            // leer_buffer(paquete->buffer, &mensaje_memoria->direccion_fisica, sizeof(t_direcc));t_direccion_logica direccion_logica;
+            // leer_buffer(paquete->buffer, &mensaje_memoria->direccion_fisica, sizeof(t_direcci));t_direccion_logica direccion_logica;
             t_paquete* paquete_aux = crear_paquete(SIN_INSTRUCCION);
             paquete_aux->buffer= crear_buffer(sizeof(uint32_t));
             anadir_a_buffer(paquete_aux, &pid, sizeof(uint32_t));
