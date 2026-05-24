@@ -37,7 +37,7 @@ int main(int argc, char* argv[]) {
 
     inicializar_planificador();
     t_pcb* pcb_0 = crear_pcb(path_inicial,0,0);
-    //enviar_init_proc_a_memory(pcb_0, path_inicial); // envio pid y path a memory VOY A CAMBIAR EL NOMBRE DE LA FUNCION DSPS
+    enviar_init_proc_a_memory(pcb_0, path_inicial); // envio pid y path a memory VOY A CAMBIAR EL NOMBRE DE LA FUNCION DSPS
 
     pthread_mutex_lock(&mutex_cola_new);
     list_add(cola_new, pcb_0);
@@ -284,6 +284,8 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
 
     uint32_t pid = pcb->pid;
     uint32_t largo = strlen(path) + 1;
+    
+    paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(uint32_t) + largo);
 
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &largo, sizeof(uint32_t));
