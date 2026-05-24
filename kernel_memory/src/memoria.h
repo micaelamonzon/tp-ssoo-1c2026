@@ -10,7 +10,7 @@
 typedef struct{
     uint32_t pid;
     //t_direccion_fisica direccion_fisica;
-    //uint32_t bytes_a_le;
+    //uint32_t bytes_a_l;
 } t_mensaje_memoria;
 
 #endif
