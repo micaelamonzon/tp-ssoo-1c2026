@@ -20,15 +20,11 @@ char* fetch(uint32_t pid, uint32_t pc) {
 }
 
 bool hay_interrupcion() {
-    //Se chequea de forma no bloqueante si llegó una interrupción al socket
-    uint8_t codigo;
-    int bytes_recibidos = recv(socket_kernel_scheduler, &codigo, sizeof(uint8_t), MSG_DONTWAIT);
-    
-    if (bytes_recibidos > 0 && codigo == INTERRUMPIR_PROCESO) {
-        return true;
-    }
-    
-    return false;
+    pthread_mutex_lock(&mutex_interrupcion);
+    bool resultado = hay_interrupcion_pendiente;
+    if (resultado) hay_interrupcion_pendiente = false;
+    pthread_mutex_unlock(&mutex_interrupcion);
+    return resultado;
 }
  
 void ciclo_de_instruccion(uint32_t pid) {
@@ -74,7 +70,7 @@ void ciclo_de_instruccion(uint32_t pid) {
             ultima_op = op_code;
             continuar_ejecutando = false;
         }
-        else if(hay_interrupcion(socket_kernel_scheduler)) {
+        else if(hay_interrupcion()) {
             log_info(logger, "Interrupción recibida");
             fue_interrupcion = true;
             ultima_op = op_code;

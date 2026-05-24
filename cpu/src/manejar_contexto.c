@@ -60,6 +60,8 @@ uint32_t calcular_tamano_instruccion(t_instruccion op_code, char** parametros) {
         case INST_MUTEX_UNLOCK:
         case INST_MUTEX_CREATE:
             return sizeof(uint32_t) + strlen(parametros[1]) + 1;
+        case INST_INIT_PROC:
+            return sizeof(uint32_t) + strlen(parametros[1]) + 1 + sizeof(uint32_t);
         default:
             return 0;
     }
@@ -89,6 +91,15 @@ void serializar_instruccion(t_paquete* paquete, t_instruccion op_code, char** pa
             anadir_a_buffer(paquete->buffer, nombre, largo);
             break;
         }
+        case INST_INIT_PROC: {
+            char* archivo = parametros[1];
+            uint32_t prioridad = (uint32_t)atoi(parametros[2]);
+            uint32_t largo = strlen(archivo) + 1;
+            anadir_a_buffer(paquete->buffer, &largo, sizeof(uint32_t));
+            anadir_a_buffer(paquete->buffer, archivo, largo);
+            anadir_a_buffer(paquete->buffer, &prioridad, sizeof(uint32_t));
+            break;
+        }
         default:
             break;
     }
@@ -98,7 +109,7 @@ void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {
     t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO); 
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
-    //anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
     aniadir_paquete_registros(paquete, &(contexto->valores));
     
     enviar_paquete(paquete, socket_kernel_memory);

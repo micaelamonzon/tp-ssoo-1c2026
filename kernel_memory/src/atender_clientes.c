@@ -107,35 +107,71 @@ void* atender_cpu(void * arg){
         
         switch (paquete->codigo_operacion)
         {
-        case OK:
-            break;
+        case SOLICITAR_CONTEXTO:
+            uint32_t pid;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            t_proceso_kernel_memory* proceso= buscar_proceso(pid);
+            t_paquete* paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
+            paquete_aux->buffer= crear_buffer(tamano_buffer_registros());
+            aniadir_paquete_registros(paquete_aux, proceso->registros);
+            enviar_paquete(paquete_aux, socket_cpu);
 
-        /* case SIG_INSTRUCCION: {
+            liberar_paquete(paquete_aux);
+
+            break;
+        case LEER_MEM: {
+            t_mensaje_memoria mensaje_memoria;
+            // leer_buffer(paquete->buffer, &mensaje_memoria, sizeof());
+            log_info(logger, "CPU solicito leer memoria.");
+            break;
+        }
+        case ESCRIBIR_MEM: {
+            t_mensaje_memoria mensaje_memoria;
+            /* leer_buffer(paquete->buffer, &mensaje_memoria->pid, sizeof(uint32_t));
+            // leer_buffer(paquete->buffer, &mensaje_memoria->direccion_fisica, sizeof(t_direccio));t_direccion_logica direccion_logica;
+            t_paquete* paquete_aux = crear_paquete(SIN_INSTRUCCION);
+            paquete_aux->buffer= crear_buffer(sizeof(uint32_t));
+            anadir_a_buffer(paquete_aux, &pid, sizeof(uint32_t));
+            enviar_paquete(paquete_aux, socket_cpu);
+            */
+            log_info(logger, "CPU solicito escribir memoria.");
+            
+            break;
+        }
+        case FETCH_INSTRUCCION: {
             uint32_t pid;
             uint32_t pc;
-            leer_buffer(paquete->buffer, &pid, sizeof(int32_t));
-            leer_buffer(paquete->buffer, &pc, sizeof(int32_t));
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &pc, sizeof(uint32_t));
 
-            //TODO
             t_proceso_kernel_memory* proceso= buscar_proceso(pid);
-            char* instruccion = string_new();
-            //TODO
-            buscar_sig_instruccion(proceso, pc, instruccion);
+            if (proceso != NULL){
+                char* instruccion = string_new();
+                buscar_sig_instruccion(proceso, pc, instruccion, 30);
 
-            if (instruccion == NULL){
-                //si no quedan mas instrucciones se tendria que enviar algo al cpu
-                break;
+                if (instruccion == NULL){
+                    
+                    t_paquete* paquete_aux = crear_paquete(SIN_INSTRUCCION);
+                    paquete_aux->buffer= crear_buffer(sizeof(uint32_t));
+                    
+                    anadir_a_buffer(paquete_aux, &pid, sizeof(uint32_t));
+                    
+                    enviar_paquete(paquete_aux, socket_cpu);
+                    
+                    free(instruccion);
+                    break;
+                }
+                t_paquete* paquete_aux = crear_paquete(SIG_INSTRUCCION);
+                paquete_aux->buffer= crear_buffer(sizeof(char)*string_length(instruccion)+1);
+                aniadir_paquete_string(paquete_aux, instruccion);
+
+                enviar_paquete(paquete_aux, socket_cpu);
+
+                free(instruccion);
+                void liberar_paquete(t_paquete* paquete);
             }
-            t_paquete* paquete_aux = crear_paquete(FETCH_INSTRUCCION);
-            paquete_aux->buffer= crear_buffer(sizeof(char)*string_length(instruccion)+1);
-            aniadir_paquete_string(paquete_aux, instruccion);
-
-            enviar_paquete(paquete_aux, socket_cliente);
-
-            free(instruccion);
-            void liberar_paquete(t_paquete* paquete);
             break;
-            } */
+            }
         default:
             break;
         }
@@ -168,11 +204,17 @@ void* atender_scheduler(void* arg){
         switch (paquete->codigo_operacion){
         case OK:
             break;
-        /*//NO esta terminado porque no vimos manejo de memoria
+        
         case CREAR_PROCESO: { 
             t_proceso_kernel_memory* nuevo_proceso= crear_proceso(paquete);
-            agregar_proceso_lista(nuevo_proceso);
-        }*/
+            uint32_t pid;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));            
+
+            pthread_mutex_lock(&mutex_lista_procesos);
+            list_add_in_index(lista_procesos, pid, nuevo_proceso);
+            pthread_mutex_unlock(&mutex_lista_procesos);
+
+        }
         default:
             break;
         }

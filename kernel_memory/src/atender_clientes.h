@@ -9,6 +9,8 @@
 #include "globales.h"
 #include <string.h>
 #include "proceso.h"
+#include "memoria.h"
+#include <utils/contexto.h>
 
 typedef struct{
     pthread_t hilo_cpu;

@@ -23,7 +23,9 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
 };
 
 void aniadir_paquete_string(t_paquete *paquete, char *s){
-    anadir_a_buffer(paquete->buffer, s, sizeof(char)*string_length(s)+1);
+    uint32_t longitud = string_length(s) + 1;
+    anadir_a_buffer(paquete->buffer, &longitud , sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, s, longitud);
 };
 
 // Guarda size bytes del principio del buffer en la dirección data y avanza el offset
@@ -32,11 +34,16 @@ void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
+void leer_buffer_string(t_buffer *buffer, char *cadena){
+    uint32_t longitud;
+    leer_buffer(buffer, &longitud, sizeof(uint32_t));
+    leer_buffer(buffer, cadena, longitud);
+};
+
 // Crea un paquete indicando su código de operación SIN crear el buffer
 t_paquete* crear_paquete(t_codigo_operacion codigo){
     t_paquete* paquete = malloc(sizeof(t_paquete));
     paquete->codigo_operacion = codigo;
-
     return paquete;
 };
 

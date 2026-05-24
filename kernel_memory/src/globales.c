@@ -5,6 +5,7 @@
 //Mutex
 pthread_mutex_t mutex_lista_cpus;
 pthread_mutex_t mutex_lista_memory_sticks;
+pthread_mutex_t mutex_lista_procesos;
 
 //Memoria
 int total_memoria;
@@ -21,3 +22,6 @@ t_list* lista_data_cpus;
 pthread_t hilo_scheduler;
 pthread_t hilo_swap;
 pthread_t hilo_clientes;
+
+// Listas
+t_list* lista_procesos;

@@ -25,6 +25,7 @@ int main(int argc, char *argv[])
 
     lista_data_memory_sticks = list_create();
     lista_data_cpus = list_create();
+    lista_procesos = list_create();
     total_memoria =0;
 
     // Thread que se encarga de las conexiones
@@ -46,4 +47,6 @@ void obtenerConfig(char *path)
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
+    instrucciones_path = config_get_string_value(config, "INSTRUCCIONES_PATH");
+    max_longitud_instruccion= config_get_int_value(config, "MAX_LONGITUD_INSTRUCCION");
 }

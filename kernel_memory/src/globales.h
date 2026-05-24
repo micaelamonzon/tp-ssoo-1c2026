@@ -8,6 +8,7 @@
 //Mutex
 extern pthread_mutex_t mutex_lista_cpus;
 extern pthread_mutex_t mutex_lista_memory_sticks;
+extern pthread_mutex_t mutex_lista_procesos;
 
 //Memoria Total
 extern int total_memoria;
@@ -21,10 +22,12 @@ extern int socket_swap;
 extern t_list* lista_hilos_memory_sticks;
 extern t_list* lista_data_memory_sticks;
 extern t_list* lista_data_cpus;
-extern t_list *lista_procesos;
+extern t_list* lista_procesos;
 
 extern pthread_t hilo_scheduler;
 extern pthread_t hilo_swap;
 extern pthread_t hilo_clientes;
 
+// Lista de Procesos
+extern t_list *lista_procesos;
 #endif

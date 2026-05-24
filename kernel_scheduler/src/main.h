@@ -84,6 +84,7 @@ pthread_mutex_t mutex_lista_mutex;
 void obtenerConfig(char*);
 void* atender_conexion(void* arg);
 void  atender_cpu(int socket, int32_t id_cpu);
+void enviar_init_proc_a_memory(t_pcb* pcb, char* path);
 void destruir_cpu(t_cpu* cpu);
 void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();

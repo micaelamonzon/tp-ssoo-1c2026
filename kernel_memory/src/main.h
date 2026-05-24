@@ -12,6 +12,8 @@ t_log_level log_level;
 char* puerto_kernel_memory;
 char* ip_kernel_memory;
 int cliente;
+char* instrucciones_path;
+int max_longitud_instruccion;
 
 void obtenerConfig();
 void identificar_cliente(int);

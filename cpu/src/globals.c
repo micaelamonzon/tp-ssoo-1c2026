@@ -1,5 +1,8 @@
 #include "globals.h"
 
+// Otros
+bool hay_interrupcion_pendiente = false; 
+
 // ips y puertos
 char* ip_kernel_memory;
 char* puerto_kernel_memory;
@@ -21,3 +24,4 @@ t_list* lista_data_memory_sticks;
 
 //Mutex
 pthread_mutex_t mutex_lista_memory_sticks;
+pthread_mutex_t mutex_interrupcion;
