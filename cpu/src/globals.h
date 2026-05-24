@@ -5,11 +5,13 @@
 #include <commons/collections/list.h>
 #include <commons/log.h>
 #include <stdint.h>
+#include <semaphore.h> 
+#include <stdbool.h>
 
 //Otros
 extern t_log* logger;
 extern uint32_t id_cpu;
-extern bool hay_interrupcion_pendiente; 
+extern uint32_t pid_interrumpido; 
 
 // ips y puertos
 extern char* ip_kernel_memory;
@@ -32,5 +34,8 @@ extern t_list* lista_data_memory_sticks;
 //Mutex
 extern pthread_mutex_t mutex_lista_memory_sticks;
 extern pthread_mutex_t mutex_interrupcion;
+
+//Semaforo
+extern sem_t sem_cpu_libre;
 
 #endif

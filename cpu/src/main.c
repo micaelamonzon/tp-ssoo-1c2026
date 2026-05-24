@@ -31,6 +31,11 @@ int main(int argc, char* argv[]) {
     
     //Inicialización de Lista de Memory Sticks
     lista_data_memory_sticks= list_create();
+
+    //Inialización de semaforo e mutex
+    sem_init(&sem_cpu_libre, 0, 1);
+    pthread_mutex_init(&mutex_interrupcion, NULL);
+
     // Thread que se encarga de K.M
     pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory, NULL);
     
@@ -45,6 +50,8 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_kernel_scheduler,NULL);
     
     //TODO LIMPIAR TODO CUANDO FINALIZA
+    sem_destroy(&sem_cpu_libre);
+    pthread_mutex_destroy(&mutex_interrupcion);
     log_destroy(logger);
     config_destroy(config);
 }
@@ -59,4 +66,3 @@ void obtenerConfig(char* path) {
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
 }
-

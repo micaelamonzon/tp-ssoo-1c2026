@@ -98,24 +98,27 @@ void* atender_kernel_scheduler(void* args){
         }
         switch (paquete->codigo_operacion) {
             case DESPACHAR_PROCESO: {
-                uint32_t pid;
-                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+                uint32_t* pid = malloc(sizeof(uint32_t));
+                leer_buffer(paquete->buffer, pid, sizeof(uint32_t));
                 liberar_paquete(paquete);
-                ciclo_de_instruccion(pid);
+                
+                pthread_t hilo_ciclo;
+                pthread_create(&hilo_ciclo, NULL, ciclo_de_instruccion, pid);
+                pthread_detach(hilo_ciclo);
                 break;
             }
             case INTERRUMPIR_PROCESO: {
-                uint32_t pid_interrumpido;
-                leer_buffer(paquete->buffer, &pid_interrumpido, sizeof(uint32_t));
-                log_info(logger, "Interrupción recibida");
-                pthread_mutex_lock(&mutex_interrupcion);
-                hay_interrupcion_pendiente = true;
-                pthread_mutex_unlock(&mutex_interrupcion);
+                uint32_t pid;
+                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
                 liberar_paquete(paquete);
+
+                pthread_mutex_lock(&mutex_interrupcion);
+                pid_interrumpido = pid;
+                pthread_mutex_unlock(&mutex_interrupcion);
                 break;
             }
-            default: 
-                log_info(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
+            default:
+                log_error(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
                 liberar_paquete(paquete);
                 break;
         }
