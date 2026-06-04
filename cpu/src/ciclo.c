@@ -21,9 +21,9 @@ char* fetch(uint32_t pid, uint32_t pc) {
 
 bool hay_interrupcion(uint32_t pid_actual) {
     pthread_mutex_lock(&mutex_interrupcion);
-    bool resultado = (pid_interrumpido == pid_actual);
+    bool resultado = interrupcion_pendiente && (pid_interrumpido == pid_actual);
     if(resultado) {
-        pid_interrumpido = -1;  //Limpia
+        interrupcion_pendiente = false;
     }
     pthread_mutex_unlock(&mutex_interrupcion);
     return resultado;
@@ -35,7 +35,6 @@ void* ciclo_de_instruccion(void* args) {
     free(args);
 
     bool continuar_ejecutando = true;
-    bool fue_interrupcion = false;
     t_instruccion ultima_op = INST_UNKNOWN;
     char** parametros_syscall = NULL;
     char** parametros = NULL;
@@ -49,7 +48,9 @@ void* ciclo_de_instruccion(void* args) {
         char* instruccion = fetch(contexto.pid, pc_antes);
         if(instruccion == NULL) {
             log_error(logger, "Error: instrucción nula.");
-            break;
+            contexto_actualizar_en_memoria(&contexto);
+            sem_post(&sem_cpu_libre);
+            return NULL;
         }
 
         //DECODE
@@ -76,7 +77,7 @@ void* ciclo_de_instruccion(void* args) {
             continuar_ejecutando = false;
         } 
         else if(hay_interrupcion(contexto.pid)) {
-            fue_interrupcion = true;
+            log_info(logger, "Interrupción recibida");
             ultima_op = op_code;
             continuar_ejecutando = false;
             string_array_destroy(parametros);
@@ -91,12 +92,13 @@ void* ciclo_de_instruccion(void* args) {
     //Devolver contexto actualizado al Kernel Memory
     contexto_actualizar_en_memoria(&contexto);
 
-    if(fue_interrupcion) {
-        contexto_enviar_interrupcion(&contexto);
-    } 
-    else if(parametros_syscall != NULL) {
+    if(parametros_syscall != NULL) {
         contexto_enviar_syscall(&contexto, ultima_op, parametros_syscall);
         string_array_destroy(parametros_syscall);
+    } 
+    else {
+        contexto_enviar_interrupcion(&contexto);
     }
     sem_post(&sem_cpu_libre);
+    return NULL;
 }

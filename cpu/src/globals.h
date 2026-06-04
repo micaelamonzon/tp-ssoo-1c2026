@@ -11,7 +11,8 @@
 //Otros
 extern t_log* logger;
 extern uint32_t id_cpu;
-extern uint32_t pid_interrumpido; 
+extern uint32_t pid_interrumpido;
+extern bool interrupcion_pendiente;
 
 // ips y puertos
 extern char* ip_kernel_memory;

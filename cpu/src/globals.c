@@ -1,7 +1,8 @@
 #include "globals.h"
 
 //Otros
-uint32_t pid_interrumpido = -1;
+uint32_t pid_interrumpido = 0; //Se puede iniciar en cualquier valor porque el boolean lo protege
+bool interrupcion_pendiente = false;
 
 // ips y puertos
 char* ip_kernel_memory;
