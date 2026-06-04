@@ -14,7 +14,7 @@ extern t_log* logger;
 
 char* fetch(uint32_t, uint32_t);
 void* ciclo_de_instruccion(void*);
-bool hay_interrupcion();
+bool hay_interrupcion(uint32_t);
 void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*); 
 
 #endif
