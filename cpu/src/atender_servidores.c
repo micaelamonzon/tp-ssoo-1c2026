@@ -120,7 +120,7 @@ void* atender_kernel_scheduler(void* args){
 
                 pthread_mutex_lock(&mutex_interrupcion);
                 pid_interrumpido = pid;
-                interrupcion_pendiente = false;
+                interrupcion_pendiente = true;
                 pthread_mutex_unlock(&mutex_interrupcion);
                 break;
             }

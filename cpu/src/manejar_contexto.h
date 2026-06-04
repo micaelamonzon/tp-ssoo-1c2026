@@ -20,6 +20,6 @@ void contexto_enviar_interrupcion(t_contexto_cpu*);
 void contexto_enviar_syscall(t_contexto_cpu*, t_instruccion, char**);
 void contexto_actualizar_en_memoria(t_contexto_cpu*);
 uint32_t calcular_tamano_instruccion(t_instruccion, char**);
-void serializar_instruccion(t_paquete*, t_instruccion, char**);
+void serializar_instruccion(t_paquete*, t_instruccion, char**, t_contexto_cpu*);
 
 #endif
