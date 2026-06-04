@@ -30,7 +30,7 @@ bool hay_interrupcion(uint32_t pid_actual) {
 }
  
 void* ciclo_de_instruccion(void* args) {
-    sem_wait(&sem_cpu_libre);  //Bloquea si ya hay un proceso ejecutando, lo que garantiza que se ejecute un proceso a la vez
+    sem_wait(&sem_cpu_libre);  //Asegura que la CPU ejecute un proceso a la vez
     uint32_t pid = *((uint32_t*)args);
     free(args);
 

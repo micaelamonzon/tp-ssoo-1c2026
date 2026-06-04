@@ -102,12 +102,11 @@ void* atender_kernel_scheduler(void* args){
                 leer_buffer(paquete->buffer, pid, sizeof(uint32_t));
                 liberar_paquete(paquete);
                 
-                /*Creamos un hilo independiente para el ciclo de instrucción, 
-                lo que nos permite atender las interrupciones del Kernel Scheduler 
-                de forma asíncrona. Antes, si el proceso era muy largo (tenía muchas instrucciones), 
-                el hilo de atención del Scheduler se bloqueaba y no permitía recibir 
-                interrupciones hasta finalizar el proceso, lo que provocaba que la interrupción se 
-                recibiera tarde.*/
+                /*Creamos un hilo independiente para el ciclo de instrucción para poder
+                atender interrupciones del Kernel Scheduler de forma asíncrona.
+                Si llamáramos ciclo_de_instruccion() directamente, este hilo quedaría
+                bloqueado y no podría recibir INTERRUMPIR_PROCESO hasta que el proceso
+                termine, rompiendo el desalojo por quantum y por cola más prioritaria.*/
 
                 pthread_t hilo_ciclo;
                 pthread_create(&hilo_ciclo, NULL, ciclo_de_instruccion, pid);
