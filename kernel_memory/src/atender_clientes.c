@@ -1,4 +1,5 @@
 #include "atender_clientes.h"
+#include "segmento.h"
 
 void* identificar_clientes(void *args){
     while(1)
@@ -49,7 +50,7 @@ void* identificar_clientes(void *args){
 
             //Socket  
             nuevo_m_s->socket = socket_cliente;
-            total_memoria +=nuevo_m_s->tamano;
+            //total_memoria +=nuevo_m_s->tamano;
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto,nuevo_m_s->ip);
 
@@ -110,7 +111,7 @@ void* atender_cpu(void * arg){
         case SOLICITAR_CONTEXTO:
             uint32_t pid;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-            t_proceso_kernel_memory* proceso= buscar_proceso(pid);
+            t_proceso_memoria* proceso= buscar_proceso(pid);
             t_paquete* paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             paquete_aux->buffer= crear_buffer(tamano_buffer_registros());
             aniadir_paquete_registros(paquete_aux, proceso->registros);
@@ -144,7 +145,7 @@ void* atender_cpu(void * arg){
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &pc, sizeof(uint32_t));
 
-            t_proceso_kernel_memory* proceso= buscar_proceso(pid);
+            t_proceso_memoria* proceso= buscar_proceso(pid);
             if (proceso != NULL){
                 char* instruccion = string_new();
                 buscar_sig_instruccion(proceso, pc, instruccion, 30);
@@ -154,7 +155,7 @@ void* atender_cpu(void * arg){
                     t_paquete* paquete_aux = crear_paquete(SIN_INSTRUCCION);
                     paquete_aux->buffer= crear_buffer(sizeof(uint32_t));
                     
-                    anadir_a_buffer(paquete_aux, &pid, sizeof(uint32_t));
+                    anadir_a_buffer(paquete_aux->buffer, &pid, sizeof(uint32_t));
                     
                     enviar_paquete(paquete_aux, socket_cpu);
                     
@@ -204,23 +205,21 @@ void* atender_scheduler(void* arg){
         switch (paquete->codigo_operacion){
         case OK:
             break;
-        
-        case CREAR_PROCESO: { 
-            t_proceso_kernel_memory* nuevo_proceso= crear_proceso(paquete);
-            uint32_t pid;
-            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));            
+            /*
+            t_proceso_memoria* nuevo_proceso= crear_proceso(paquete);
+            t_segmento espacio_necesario = saber_memoria_necesaria(nuevo_proceso); // retorna la suma de la cant de bytes necesaria para sus segmentos 
+            
+            switch()
+            if (!hay_memoria_para(nuevo_proceso)){
 
-            pthread_mutex_lock(&mutex_lista_procesos);
-            list_add_in_index(lista_procesos, pid, nuevo_proceso);
-            pthread_mutex_unlock(&mutex_lista_procesos);
-
-        }
+            }
+            agregar_proceso_lista(nuevo_proceso);
+        */
         default:
             break;
         }
-
         liberar_paquete(paquete);
-    }    
+    } 
 }
 
 void* atender_swap(void* arg){
@@ -300,7 +299,7 @@ void enviar_nuevo_memory_stick(t_data_memory_stick* ms){
         liberar_paquete(envio_ms);
 
         pthread_mutex_unlock(&mutex_lista_cpus);
-
     }
     list_iterator_destroy(iterador);
+    return;
 }
