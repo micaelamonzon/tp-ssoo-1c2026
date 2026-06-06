@@ -35,6 +35,7 @@ int main(int argc, char* argv[]) {
     //Inialización de semaforo e mutex
     sem_init(&sem_cpu_libre, 0, 1);
     pthread_mutex_init(&mutex_interrupcion, NULL);
+    pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
 
     // Thread que se encarga de K.M
     pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory, NULL);
@@ -52,6 +53,7 @@ int main(int argc, char* argv[]) {
     //TODO LIMPIAR TODO CUANDO FINALIZA
     sem_destroy(&sem_cpu_libre);
     pthread_mutex_destroy(&mutex_interrupcion);
+    pthread_mutex_destroy(&mutex_lista_memory_sticks);
     log_destroy(logger);
     config_destroy(config);
 }
