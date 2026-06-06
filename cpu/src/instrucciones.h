@@ -8,7 +8,8 @@
 #include <utils/contexto.h>
 
 extern t_log* logger;
-typedef struct t_contexto_cpu t_contexto_cpu;
+
+typedef struct t_contexto_cpu t_contexto_cpu; //Esto se debe a dependencia circular
 
 typedef enum t_instruccion {
     INST_SET,

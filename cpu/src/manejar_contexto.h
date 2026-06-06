@@ -8,7 +8,7 @@
 #include "instrucciones.h"
 #include "globals.h"
 
-typedef enum t_instruccion t_instruccion;
+typedef enum t_instruccion t_instruccion; //Esto se debe a dependencia circular
 typedef struct t_contexto_cpu {
     uint32_t pid;
     t_registros_cpu valores;

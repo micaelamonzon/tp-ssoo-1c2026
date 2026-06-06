@@ -45,7 +45,7 @@ void* atender_kernel_memory(void* args){
     while(1){
         t_paquete *paquete = recibir_paquete(socket_kernel_memory);
         if(paquete==NULL){
-            printf("ERROR");
+            log_error(logger, "Se desconectó inesperadamente el Kernel Memory.");
             exit(EXIT_FAILURE);
         }
 
@@ -83,7 +83,6 @@ void* atender_kernel_memory(void* args){
         }
         default:
             log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
-            liberar_paquete(paquete);
             break;
         }
         liberar_paquete(paquete);
