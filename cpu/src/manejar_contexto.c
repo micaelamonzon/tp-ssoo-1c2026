@@ -17,9 +17,6 @@ t_contexto_cpu contexto_solicitar(uint32_t pid) {
 
     liberar_paquete(paquete_recibido);
 
-    //Inicializamos los registros
-    registros_inicializar(contexto.registros, &(contexto.valores));
-
     return contexto;
 }
 

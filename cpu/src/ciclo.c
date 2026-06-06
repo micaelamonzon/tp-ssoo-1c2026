@@ -40,6 +40,8 @@ void* ciclo_de_instruccion(void* args) {
     char** parametros = NULL;
 
     t_contexto_cpu contexto = contexto_solicitar(pid);
+    //Inicializamos los registros
+    registros_inicializar(contexto.registros, &(contexto.valores));
     contexto.pid = pid;
 
     while(continuar_ejecutando) {

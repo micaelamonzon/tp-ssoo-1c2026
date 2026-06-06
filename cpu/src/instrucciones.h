@@ -8,6 +8,7 @@
 #include <utils/contexto.h>
 
 extern t_log* logger;
+typedef struct t_contexto_cpu t_contexto_cpu;
 
 typedef enum t_instruccion {
     INST_SET,
@@ -34,6 +35,6 @@ typedef enum t_instruccion {
 t_instruccion decode_op(char*);
 bool es_syscall(t_instruccion);
 t_codigo_operacion obtener_cop_syscall(t_instruccion);
-//void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*); <-- declarada en ciclo.h sino rompe
+void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*); 
 
 #endif

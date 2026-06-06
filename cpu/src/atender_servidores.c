@@ -82,7 +82,8 @@ void* atender_kernel_memory(void* args){
             break;
         }
         default:
-
+            log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
+            liberar_paquete(paquete);
             break;
         }
         liberar_paquete(paquete);
