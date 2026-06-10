@@ -1,15 +1,6 @@
 #include "main.h"
 // Servidor y cliente
 
-void* atender_cpu_hilo(void* arg) {
-    int socket_cpu = *(int*)arg;
-    free(arg);
-    atender_cpu(socket_cpu);
-    close(socket_cpu);
-    log_info(logger, "Finalizada conexión con una CPU");
-    return NULL;
-}
-
 int main(int argc, char* argv[]) {
     if(argc < 3) {
         fprintf(stderr, "Uso: %s [Config] [Tamaño]\n", argv[0]);
@@ -27,17 +18,20 @@ int main(int argc, char* argv[]) {
 
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
 
-    // Empiezo conexion entre Memory stick y KERNEL MEMORY (servidor)
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
-        log_error(logger, "No se pudo conectar al Kernel Memory"); // Si el KM no esta activo entonces el programa deja de ejecutar
+        log_error(logger, "No se pudo conectar al Kernel Memory");
         free(espacio_reservado);
         exit(EXIT_FAILURE);
     }
     handshake_memory(socket_kernel_memory);
     log_info(logger, "Conectado a Kernel Memory");
 
-    // Empiezo conexion entre CPU Y memory stick (servidor)
+    // Hilo dedicado para atender al KM
+    pthread_t hilo_km;
+    pthread_create(&hilo_km, NULL, atender_kernel_memory, &socket_kernel_memory);
+    pthread_detach(hilo_km);
+
     log_info(logger, "Memory Stick listo para recibir conexiones de CPU...");
 
     while(true) {
@@ -47,10 +41,9 @@ int main(int argc, char* argv[]) {
             *socket_para_hilo = socket_cpu;
             pthread_t hilo_cpu;
 
-            if(pthread_create(&hilo_cpu, NULL, atender_cpu_hilo, socket_para_hilo) == 0) {
+            if(pthread_create(&hilo_cpu, NULL, atender_cpu, socket_para_hilo) == 0) {
                 pthread_detach(hilo_cpu);
-            } 
-            else {
+            } else {
                 log_error(logger, "No se pudo crear el hilo para la CPU");
                 free(socket_para_hilo);
                 close(socket_cpu);
@@ -59,7 +52,6 @@ int main(int argc, char* argv[]) {
     }
 
     free(espacio_reservado);
-
     return 0;
 }
 
@@ -89,30 +81,4 @@ void handshake_memory(int socket_kernel_memory) {
 
     enviar_paquete(paquete, socket_kernel_memory);
     liberar_paquete(paquete);
-}
-
-void atender_cpu(int socket_cpu) {
-    while(true) {
-        t_paquete* paquete = recibir_paquete(socket_cpu);
-        if(paquete == NULL) {
-            log_error(logger, "CPU desconectada");
-            break;
-        }
-        
-        switch(paquete->codigo_operacion) {
-            case CPU_HANDSHAKE: {
-                uint32_t id_cpu;
-                leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
-                log_info(logger, "CPU %d Conectada", id_cpu);
-                break;
-            }
-            //TODO: leer y escritura
-
-            default:
-                log_error(logger, "Operación desconocida de CPU");
-                break;
-        }
-    
-        liberar_paquete(paquete);
-    }
 }

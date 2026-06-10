@@ -1,6 +1,8 @@
 #ifndef MAIN_H
 #define MAIN_H
 
+#include "atender.h"
+#include "globals.h"
 #include <utils/cliente.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
@@ -17,10 +19,8 @@ char* ip_memory_stick;
 char* puerto_memory_stick;
 
 int32_t tamanio_memoria;
-void* espacio_reservado;
 
 void handshake_memory(int);
-void atender_cpu(int);
 void obtenerConfig(char*);
 
 #endif
