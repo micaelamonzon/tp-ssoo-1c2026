@@ -20,6 +20,7 @@ void* atender_kernel_memory(void* args) {
 }
 
 void* atender_cpu(void* args) {
+    int socket_cpu = *(int*)args; //Porque recibe diferentes cpus
     while(true) {
         t_paquete* paquete = recibir_paquete(socket_cpu);
         if(paquete == NULL) {

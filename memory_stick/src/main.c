@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
 
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
 
-    int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         free(espacio_reservado);
@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Memory Stick listo para recibir conexiones de CPU...");
 
     while(true) {
-        int socket_cpu = esperar_cliente(socket_servidor);
+        int socket_cpu = esperar_cliente(socket_servidor); //No es global porque en realidad son dif cpus
         if(socket_cpu != -1) {
             int* socket_para_hilo = malloc(sizeof(int));
             *socket_para_hilo = socket_cpu;
@@ -62,6 +62,7 @@ void obtenerConfig(char* path) {
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
     ip_memory_stick = config_get_string_value(config,"IP_MEMORY_STICK");
     puerto_memory_stick = config_get_string_value(config,"PUERTO_MEMORY_STICK");
+    memory_delay = config_get_int_value(config, "MEMORY_DELAY");
 }
 
 void handshake_memory(int socket_kernel_memory) {
