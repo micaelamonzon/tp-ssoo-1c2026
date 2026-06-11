@@ -3,6 +3,7 @@
  
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <commons/collections/list.h>
 
 typedef struct {
@@ -13,7 +14,7 @@ typedef struct {
 
 typedef struct {
     uint32_t dir_fisica;
-    bool     seg_fault;
+    bool seg_fault;
 } t_resultado_traduccion;
 
 t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso, uint32_t tam_max_segmento, t_list*  tabla_segmentos);

@@ -10,6 +10,7 @@
 #include <sys/types.h>
 #include <netdb.h>
 #include <commons/config.h>
+#include <commons/collections/list.h>
 
 typedef enum{
     NEW,
@@ -49,8 +50,17 @@ typedef struct{
     t_estado estado;
 }t_pcb;
 
+typedef struct {
+    uint32_t id;
+    uint32_t base;
+    uint32_t limite;
+} t_segmento;
+
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 int tamano_buffer_registros();
+
+t_list* leer_paquete_tabla_segmentos(t_paquete *paquete);
+void anadir_paquete_tabla_segmentos(t_paquete *paquete, t_list *tabla_segmentos);
 
 #endif
