@@ -51,6 +51,7 @@ void* ciclo_de_instruccion(void* args) {
         if(instruccion == NULL) {
             log_error(logger, "Error: instrucción nula.");
             contexto_actualizar_en_memoria(&contexto);
+            liberar_tabla_segmentos(&contexto);
             sem_post(&sem_cpu_libre);
             return NULL;
         }
@@ -101,6 +102,7 @@ void* ciclo_de_instruccion(void* args) {
     else {
         contexto_enviar_interrupcion(&contexto);
     }
+    liberar_tabla_segmentos(&contexto);
     sem_post(&sem_cpu_libre);
     return NULL;
 }

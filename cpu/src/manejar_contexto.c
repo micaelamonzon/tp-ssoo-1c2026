@@ -3,6 +3,7 @@
 t_contexto_cpu contexto_solicitar(uint32_t pid) {
     t_contexto_cpu contexto;
     contexto.pid = pid;
+    contexto.tabla_segmentos = NULL;
 
     //Pedimos el contexto a Kernel Memory
     t_paquete* paquete = crear_paquete(SOLICITAR_CONTEXTO);
@@ -11,13 +12,22 @@ t_contexto_cpu contexto_solicitar(uint32_t pid) {
     enviar_paquete(paquete, socket_kernel_memory);
     liberar_paquete(paquete);
 
-    //Se reciben los registros actualizados
+    //Se reciben los registros y la tabla de segmentos
     t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);
     leer_paquete_registros(paquete_recibido, &(contexto.valores));
+    contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete_recibido);
 
     liberar_paquete(paquete_recibido);
 
     return contexto;
+}
+
+//Se libera tabla de segmentos sino en cada ciclo de instrucción acumula un leak en el heap
+void liberar_tabla_segmentos(t_contexto_cpu* contexto) {
+    if(contexto->tabla_segmentos != NULL) {
+        list_destroy_and_destroy_elements(contexto->tabla_segmentos, free);
+        contexto->tabla_segmentos = NULL;
+    }
 }
 
 void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
