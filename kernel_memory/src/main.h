@@ -12,9 +12,12 @@ t_config* config;
 t_log_level log_level;
 char* puerto_kernel_memory;
 char* ip_kernel_memory;
-int cliente;
-char* instrucciones_path;
-int max_longitud_instruccion;
+uint segment_max_size;
+char* allocation_strategy;
+uint instruction_delay;
+uint compaction_delay;
+char* script_basepath;
+
 
 void obtenerConfig();
 void identificar_cliente(int);
