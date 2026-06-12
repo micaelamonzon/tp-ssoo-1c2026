@@ -43,10 +43,11 @@ int main(int argc, char *argv[])
 
 void obtenerConfig(char *path)
 {
-    config = config_create(path);
-    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
-    ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-    instrucciones_path = config_get_string_value(config, "INSTRUCCIONES_PATH");
-    max_longitud_instruccion= config_get_int_value(config, "MAX_LONGITUD_INSTRUCCION");
+    segment_max_sizew = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    allocation_Strategy = config_get_string_value(config, "ALLOCATION_STRATEGY");
+    instruction_delay= config_get_int_value(config, "INSTRUCTION_DELAY");
+    compaction_delay= config_get_int_value(config, "COMPACTION_DELAY");
+    script_basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");
+    
 }

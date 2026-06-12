@@ -312,3 +312,12 @@ void enviar_nuevo_memory_stick(t_data_memory_stick* ms){
     list_iterator_destroy(iterador);
     return;
 }
+
+enviar_tamano_max_segmento(socket){
+    t_paquete* envio_ms = crear_paquete(ENVIO_TAM_MAX);
+
+    uint32_t buffer_size = sizeof();
+
+    envio_ms->buffer = crear_buffer(buffer_size);
+
+}
