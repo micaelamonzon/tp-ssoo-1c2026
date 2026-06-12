@@ -75,7 +75,9 @@ void* atender_kernel_memory(void* args){
 
             nuevo_ms->socket = conexion_memory_stick(nuevo_ms->ip, nuevo_ms->puerto);
 
+            pthread_mutex_lock(&mutex_lista_memory_sticks);
             agregar_memory_stick(nuevo_ms);
+            pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto, nuevo_ms->ip);
 
@@ -89,18 +91,6 @@ void* atender_kernel_memory(void* args){
         }
         liberar_paquete(paquete);
     }
-}
-
-void agregar_memory_stick(t_data_memory_stick* nuevo_ms) {
-    pthread_mutex_lock(&mutex_lista_memory_sticks);
-    uint32_t dir_inicio = 0;
-    for(int i = 0; i < list_size(lista_data_memory_sticks); i++) {
-        t_data_memory_stick* ms = list_get(lista_data_memory_sticks, i);
-        dir_inicio += ms->tamano;
-    }
-    nuevo_ms->dir_inicio = dir_inicio;
-    list_add(lista_data_memory_sticks, nuevo_ms);
-    pthread_mutex_unlock(&mutex_lista_memory_sticks);
 }
 
 void* atender_kernel_scheduler(void* args){
