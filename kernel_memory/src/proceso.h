@@ -18,6 +18,8 @@ typedef struct{
 void inicializar_lista_proceso();
 t_proceso_memoria* crear_proceso(t_paquete *paquete);
 
+void inicializar_registros(*t_proceso_memoria proceso);
+
 void agregar_proceso_lista(t_proceso_memoria* proceso);
 
 t_proceso_memoria* buscar_proceso(int pid);

@@ -73,9 +73,11 @@ void* identificar_clientes(void *args){
             leer_buffer(paquete->buffer, &(nueva_cpu->id), sizeof(uint32_t));
            
             nueva_cpu->socket = socket_cliente;
-            
-            log_info(logger, "Enviando Memory Sticks a CPU");
 
+            log_info(logger, "Enviando tamaño máximo a la CPU");
+            enviar_tamano_max_segmento(socket_cliente);
+
+            log_info(logger, "Enviando Memory Sticks a CPU");
             enviar_memory_sticks_iniciales(socket_cliente);
 
             // Agrega data de CPU a la lista
@@ -97,6 +99,8 @@ void* identificar_clientes(void *args){
         liberar_paquete(paquete);
     }
 }
+
+
 
 void* atender_cpu(void * arg){
     t_data_cpu* cpu = (t_data_cpu*)arg;
@@ -203,10 +207,15 @@ void* atender_scheduler(void* arg){
     while(1){
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
         switch (paquete->codigo_operacion){
+        case INIT_PROC:
+            t_proceso_memoria* nuevo_proceso= crear_proceso(paquete);
+            break;
+
+        
         case OK:
             break;
             /*
-            t_proceso_memoria* nuevo_proceso= crear_proceso(paquete);
+            
             t_segmento espacio_necesario = saber_memoria_necesaria(nuevo_proceso); // retorna la suma de la cant de bytes necesaria para sus segmentos 
             
             switch()

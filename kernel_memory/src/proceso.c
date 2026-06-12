@@ -11,10 +11,35 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     t_proceso_memoria *nuevo_proceso= malloc(sizeof(t_proceso_memoria));
 
     leer_buffer(paquete->buffer, &nuevo_proceso->pid, sizeof(uint32_t));
-    leer_buffer_string(paquete->buffer, nuevo_proceso->path_instrucciones);
+
+    //Lee el tamaño del path para después hacer el malloc
+    uint32_t largo_path; 
+    leer_buffer(paquete->buffer, &largo_path, sizeof(uint32_t));
+    nuevo_proceso->path_instrucciones = malloc(largo_path);
+    leer_buffer_string(paquete->buffer, nuevo_proceso->path_instrucciones, largo_path);
+
+    // Ahora inicializamos los registros en 0
+    inicializar_registros(nuevo_proceso);
+
+    // Ahora crea la tabla de segmentos
     nuevo_proceso->tabla_de_segmentos = list_create();
 
     return nuevo_proceso;
+}
+
+void inicializar_registros(*t_proceso_memoria proceso){
+    proceso->registros = malloc(sizeof(t_registros_cpu));
+    proceso->registros->pc = 0;
+    proceso->registros->ax = 0;
+    proceso->registros->bx = 0;
+    proceso->registros->cx = 0;
+    proceso->registros->dx = 0;
+    proceso->registros->eax = 0;
+    proceso->registros->ebx = 0;
+    proceso->registros->ecx = 0;
+    proceso->registros->edx = 0;
+    proceso->registros->si = 0;
+    proceso->registros->di = 0;
 }
 
 void agregar_proceso_lista(t_proceso_memoria* proceso){
