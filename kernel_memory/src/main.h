@@ -12,7 +12,6 @@ t_config* config;
 t_log_level log_level;
 char* puerto_kernel_memory;
 char* ip_kernel_memory;
-uint segment_max_size;
 char* allocation_strategy;
 uint instruction_delay;
 uint compaction_delay;

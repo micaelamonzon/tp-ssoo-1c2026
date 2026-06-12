@@ -47,8 +47,8 @@ void obtenerConfig(char *path){
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory =config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-    segment_max_sizew = config_get_int_value(config, "SEGMENT_MAX_SIZE");
-    allocation_Strategy = config_get_string_value(config, "ALLOCATION_STRATEGY");
+    segment_max_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    allocation_strategy = config_get_string_value(config, "ALLOCATION_STRATEGY");
     instruction_delay= config_get_int_value(config, "INSTRUCTION_DELAY");
     compaction_delay= config_get_int_value(config, "COMPACTION_DELAY");
     script_basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");

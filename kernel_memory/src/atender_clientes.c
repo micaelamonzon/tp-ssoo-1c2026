@@ -316,8 +316,10 @@ void enviar_nuevo_memory_stick(t_data_memory_stick* ms){
 enviar_tamano_max_segmento(socket){
     t_paquete* envio_ms = crear_paquete(ENVIO_TAM_MAX);
 
-    uint32_t buffer_size = sizeof();
-
+    uint32_t buffer_size = sizeof(uint);
     envio_ms->buffer = crear_buffer(buffer_size);
+    anadir_a_buffer(envio_ms->buffer, &segment_max_size, buffer_size);
+    enviar_paquete(envio_ms, cpu->socket);
+    liberar_paquete(envio_ms);
 
 }
