@@ -41,13 +41,13 @@ typedef struct {
 }t_contexto_kernel_memory;
 
 // PROCESO
-typedef struct{
+/*typedef struct{
     uint32_t pid; // ID
     uint32_t prioridad;
     t_registros_cpu registros;
     char* path_instrucciones; 
     t_estado estado;
-}t_pcb;
+}t_pcb;*/
 
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
