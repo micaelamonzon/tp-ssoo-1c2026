@@ -19,6 +19,7 @@ char* script_basepath;
 
 
 void obtenerConfig();
+void finalizar_programa();
 void identificar_cliente(int);
 
 #endif

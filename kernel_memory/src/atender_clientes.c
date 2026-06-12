@@ -189,17 +189,29 @@ void* atender_cpu(void * arg){
 void* atender_memory_stick(void* arg){
     
     t_data_memory_stick* data = (t_data_memory_stick*)arg;
-
     while(1){
         t_paquete *paquete = recibir_paquete(data->socket);
-        switch (paquete->codigo_operacion){
-        case OK:
-            break;
-        default:
-            break;
+        if(paquete == NULL){
+            //Corrupción de Memoria
+            t_paquete* autodestruccion = crear_paquete(MEM_CORRUPT);
+            uint8_t error = ERROR;
+            anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
+
+            enviar_paquete(autodestruccion, socket_kernel_scheduler);
+
+            finalizar_programa();
+
+        } else {
+            switch (paquete->codigo_operacion){
+            case OK:
+                break;
+            default:
+                break;
+            }
+
+            liberar_paquete(paquete);            
         }
 
-        liberar_paquete(paquete);
     }
 }
 
