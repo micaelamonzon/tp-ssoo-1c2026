@@ -64,25 +64,22 @@ void* atender_kernel_memory(void* args){
             //Leer IP
             uint32_t tamano_ip;
             leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
-            nuevo_ms->ip=malloc(tamano_ip);
-            leer_buffer(paquete->buffer,nuevo_ms->ip, tamano_ip);
+            nuevo_ms->ip = malloc(tamano_ip);
+            leer_buffer(paquete->buffer, nuevo_ms->ip, tamano_ip);
 
             //Leer Puerto
             uint32_t tamano_puerto;
             leer_buffer(paquete->buffer, &tamano_puerto, sizeof(uint32_t));
             nuevo_ms->puerto = malloc(tamano_puerto);
-            leer_buffer(paquete->buffer,nuevo_ms->puerto, tamano_puerto);     
-
-            printf("%s , %s", nuevo_ms->ip, nuevo_ms->puerto);
+            leer_buffer(paquete->buffer, nuevo_ms->puerto, tamano_puerto);     
 
             nuevo_ms->socket = conexion_memory_stick(nuevo_ms->ip, nuevo_ms->puerto);
 
-            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto,nuevo_ms->ip);
-            pthread_mutex_lock(&mutex_lista_memory_sticks);
-            list_add(lista_data_memory_sticks,nuevo_ms);
-            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+            agregar_memory_stick(nuevo_ms);
 
-            pthread_create(&(nuevo_ms->hilo_memory_stick),NULL, atender_memory_stick, nuevo_ms);
+            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto, nuevo_ms->ip);
+
+            pthread_create(&(nuevo_ms->hilo_memory_stick), NULL, atender_memory_stick, nuevo_ms);
             pthread_detach(nuevo_ms->hilo_memory_stick);
             break;
         }
@@ -92,6 +89,18 @@ void* atender_kernel_memory(void* args){
         }
         liberar_paquete(paquete);
     }
+}
+
+void agregar_memory_stick(t_data_memory_stick* nuevo_ms) {
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    uint32_t dir_inicio = 0;
+    for(int i = 0; i < list_size(lista_data_memory_sticks); i++) {
+        t_data_memory_stick* ms = list_get(lista_data_memory_sticks, i);
+        dir_inicio += ms->tamano;
+    }
+    nuevo_ms->dir_inicio = dir_inicio;
+    list_add(lista_data_memory_sticks, nuevo_ms);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
 }
 
 void* atender_kernel_scheduler(void* args){
