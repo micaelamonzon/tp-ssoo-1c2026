@@ -3,6 +3,7 @@
 //Otros
 uint32_t pid_interrumpido = 0; //Se puede iniciar en cualquier valor porque el boolean lo protege
 bool interrupcion_pendiente = false;
+uint32_t segment_max_size = 0;
 
 // ips y puertos
 char* ip_kernel_memory;

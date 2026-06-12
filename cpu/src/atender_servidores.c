@@ -51,6 +51,11 @@ void* atender_kernel_memory(void* args){
 
         switch (paquete->codigo_operacion)
         {
+        case ENVIO_TAM_MAX: {
+            leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint32_t));
+            log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
+            break;
+        }
         case ENVIO_MEMORY_STICK:{
             t_data_memory_stick* nuevo_ms = malloc(sizeof(t_data_memory_stick));
             
