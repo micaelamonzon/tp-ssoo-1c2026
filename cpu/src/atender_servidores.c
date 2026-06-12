@@ -76,7 +76,7 @@ void* atender_kernel_memory(void* args){
             nuevo_ms->socket = conexion_memory_stick(nuevo_ms->ip, nuevo_ms->puerto);
 
             pthread_mutex_lock(&mutex_lista_memory_sticks);
-            agregar_memory_stick(nuevo_ms);
+            agregar_memory_stick(nuevo_ms, lista_data_memory_sticks);
             pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto, nuevo_ms->ip);

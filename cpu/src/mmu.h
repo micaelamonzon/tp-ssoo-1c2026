@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <commons/collections/list.h>
+#include "globals.h"
 
 typedef struct {
     uint32_t id;
@@ -17,6 +18,6 @@ typedef struct {
     bool seg_fault;
 } t_resultado_traduccion;
 
-t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso, uint32_t tam_max_segmento, t_list*  tabla_segmentos);
+t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso, t_list*  tabla_segmentos);
 
 #endif

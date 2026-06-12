@@ -1,6 +1,6 @@
 #include "mmu.h"
  
-t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso, uint32_t tam_max_segmento, t_list*  tabla_segmentos) {
+t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso, t_list*  tabla_segmentos) {
     t_resultado_traduccion resultado;
  
     /*num_segmento = floor(dir_logica / tam_max_segmento) 
