@@ -30,6 +30,8 @@ int total_memoria(t_list* lista_memoria);
 void inicializar_memoria();
 
 int total_memoria_disponible();
+void ocupar_hueco(t_hueco*,uint32_t);
+t_hueco* seleccionar_hueco(uint32_t tamano);
 //void asignar_memoria(t_proceso_memoria* proceso);
 
 #endif

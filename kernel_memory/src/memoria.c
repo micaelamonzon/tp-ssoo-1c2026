@@ -35,3 +35,35 @@ int total_memoria(t_list* lista_memoria){
 int total_memoria_disponible(){
     return total_memoria_disponible(lista_memory_sticks) - total_memoria(lista_huecos);
 }
+
+void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano){
+    if(hueco->tamanio = seg_tamano){
+        //Borrar entrada de la lista con ese hueco
+        list_remove_element(lista_huecos, hueco);
+        free(hueco);
+
+    }else {
+        hueco->tamanio -= seg_tamano;
+        hueco->base += seg_tamano;
+    }
+}
+
+t_hueco* seleccionar_hueco(uint32_t tamano){
+    t_hueco* hueco_seleccionado = NULL ;
+    if(!(strcmp(allocation_strategy, "BEST"))){
+        // TODO Algoritmo Best Fit
+        return hueco_seleccionado;
+
+    } else if(!(strcmp(allocation_strategy, "WORST"))) {
+        // TODO Algoritmo Worst Fit
+        return hueco_seleccionado;
+
+    }
+
+    //TODO : borrar esto kj. Me arrepenti
+    /* else {
+        return hueco_seleccionado;
+        log_error(logger, "El algoritmo [%s] no se pudo reconocer")
+    }   */
+
+}

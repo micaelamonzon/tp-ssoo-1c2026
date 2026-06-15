@@ -1,8 +1,9 @@
 #include "atender_clientes.h"
 #include "segmento.h"
 
-void* identificar_clientes(void *args){
-    while(1)
+void *identificar_clientes(void *args)
+{
+    while (1)
     {
         int socket_cliente = esperar_cliente(socket_kernel_memory);
         if (socket_cliente == -1)
@@ -12,10 +13,12 @@ void* identificar_clientes(void *args){
         }
 
         t_paquete *paquete = recibir_paquete(socket_cliente);
-        
-        if(!paquete) continue;
 
-        switch (paquete->codigo_operacion){
+        if (!paquete)
+            continue;
+
+        switch (paquete->codigo_operacion)
+        {
         case KERNEL_SCHEDULER_HANDSHAKE:
             socket_kernel_scheduler = socket_cliente;
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
@@ -26,33 +29,33 @@ void* identificar_clientes(void *args){
 
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
-            log_info(logger, "SWAP Conectado - FD del socket: %d",socket_swap);
+            log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
 
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             break;
-            
+
         case MEMORY_STICK_HANDSHAKE:
-            t_data_memory_stick* nuevo_m_s = malloc(sizeof(t_data_memory_stick));
-          
+            t_data_memory_stick *nuevo_m_s = malloc(sizeof(t_data_memory_stick));
+
             leer_buffer(paquete->buffer, &(nuevo_m_s->tamano), sizeof(uint32_t));
-            
-            //Leer IP
+
+            // Leer IP
             uint32_t tamano_ip;
             leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
-            nuevo_m_s->ip=malloc(tamano_ip);
-            leer_buffer(paquete->buffer,nuevo_m_s->ip, tamano_ip);
+            nuevo_m_s->ip = malloc(tamano_ip);
+            leer_buffer(paquete->buffer, nuevo_m_s->ip, tamano_ip);
 
-            //Leer Puerto
+            // Leer Puerto
             uint32_t tamano_puerto;
             leer_buffer(paquete->buffer, &tamano_puerto, sizeof(uint32_t));
             nuevo_m_s->puerto = malloc(tamano_puerto);
-            leer_buffer(paquete->buffer,nuevo_m_s->puerto, tamano_puerto);         
+            leer_buffer(paquete->buffer, nuevo_m_s->puerto, tamano_puerto);
 
-            //Socket  
+            // Socket
             nuevo_m_s->socket = socket_cliente;
-            //total_memoria +=nuevo_m_s->tamano;
+            // total_memoria +=nuevo_m_s->tamano;
 
-            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto,nuevo_m_s->ip);
+            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
 
             // Agrega data de memory stick a la lista global
             pthread_mutex_lock(&mutex_lista_memory_sticks);
@@ -60,18 +63,18 @@ void* identificar_clientes(void *args){
             pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
             log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
-            
+
             enviar_nuevo_memory_stick(nuevo_m_s);
 
-            pthread_create(&(nuevo_m_s->hilo_memory_stick),NULL, atender_memory_stick, nuevo_m_s);
+            pthread_create(&(nuevo_m_s->hilo_memory_stick), NULL, atender_memory_stick, nuevo_m_s);
 
             break;
         case CPU_HANDSHAKE:
 
-            t_data_cpu* nueva_cpu = malloc(sizeof(t_data_cpu));
+            t_data_cpu *nueva_cpu = malloc(sizeof(t_data_cpu));
 
             leer_buffer(paquete->buffer, &(nueva_cpu->id), sizeof(uint32_t));
-           
+
             nueva_cpu->socket = socket_cliente;
 
             log_info(logger, "Enviando tamaño máximo a la CPU");
@@ -100,37 +103,39 @@ void* identificar_clientes(void *args){
     }
 }
 
-
-
-void* atender_cpu(void * arg){
-    t_data_cpu* cpu = (t_data_cpu*)arg;
+void *atender_cpu(void *arg)
+{
+    t_data_cpu *cpu = (t_data_cpu *)arg;
     int socket_cpu = cpu->socket;
     int id_cpu = cpu->id;
 
-    while(1){
+    while (1)
+    {
         t_paquete *paquete = recibir_paquete(socket_cpu);
-        
+
         switch (paquete->codigo_operacion)
         {
         case SOLICITAR_CONTEXTO:
             uint32_t pid;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-            t_proceso_memoria* proceso= buscar_proceso(pid);
-            t_paquete* paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
-            paquete_aux->buffer= crear_buffer(tamano_buffer_registros());
+            t_proceso_memoria *proceso = buscar_proceso(pid);
+            t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
+            paquete_aux->buffer = crear_buffer(tamano_buffer_registros());
             aniadir_paquete_registros(paquete_aux, proceso->registros);
             enviar_paquete(paquete_aux, socket_cpu);
 
             liberar_paquete(paquete_aux);
 
             break;
-        case LEER_MEM: {
+        case LEER_MEM:
+        {
             t_mensaje_memoria mensaje_memoria;
             // leer_buffer(paquete->buffer, &mensaje_memoria, sizeof());
             log_info(logger, "CPU solicito leer memoria.");
             break;
         }
-        case ESCRIBIR_MEM: {
+        case ESCRIBIR_MEM:
+        {
             t_mensaje_memoria mensaje_memoria;
             /* leer_buffer(paquete->buffer, &mensaje_memoria->pid, sizeof(uint32_t));
             // leer_buffer(paquete->buffer, &mensaje_memoria->direccion_fisica, sizeof(t_direccio));t_direccion_logica direccion_logica;
@@ -140,96 +145,131 @@ void* atender_cpu(void * arg){
             enviar_paquete(paquete_aux, socket_cpu);
             */
             log_info(logger, "CPU solicito escribir memoria.");
-            
+
             break;
         }
-        case FETCH_INSTRUCCION: {
+        case FETCH_INSTRUCCION:
+        {
             uint32_t pid;
             uint32_t pc;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &pc, sizeof(uint32_t));
 
-            t_proceso_memoria* proceso= buscar_proceso(pid);
-            if (proceso != NULL){
-                char* instruccion = string_new();
+            t_proceso_memoria *proceso = buscar_proceso(pid);
+            if (proceso != NULL)
+            {
+                char *instruccion = string_new();
                 buscar_sig_instruccion(proceso, pc, instruccion, 30);
 
-                if (instruccion == NULL){
-                    
-                    t_paquete* paquete_aux = crear_paquete(SIN_INSTRUCCION);
-                    paquete_aux->buffer= crear_buffer(sizeof(uint32_t));
-                    
+                if (instruccion == NULL)
+                {
+
+                    t_paquete *paquete_aux = crear_paquete(SIN_INSTRUCCION);
+                    paquete_aux->buffer = crear_buffer(sizeof(uint32_t));
+
                     anadir_a_buffer(paquete_aux->buffer, &pid, sizeof(uint32_t));
-                    
+
                     enviar_paquete(paquete_aux, socket_cpu);
-                    
+
                     free(instruccion);
                     break;
                 }
-                t_paquete* paquete_aux = crear_paquete(SIG_INSTRUCCION);
-                paquete_aux->buffer= crear_buffer(sizeof(char)*string_length(instruccion)+1);
+                t_paquete *paquete_aux = crear_paquete(SIG_INSTRUCCION);
+                paquete_aux->buffer = crear_buffer(sizeof(char) * string_length(instruccion) + 1);
                 aniadir_paquete_string(paquete_aux, instruccion);
 
                 enviar_paquete(paquete_aux, socket_cpu);
 
                 free(instruccion);
-                void liberar_paquete(t_paquete* paquete);
+                void liberar_paquete(t_paquete * paquete);
             }
             break;
-            }
+        }
         default:
             break;
         }
 
         liberar_paquete(paquete);
     }
-}   
+}
 
+void *atender_memory_stick(void *arg)
+{
 
-void* atender_memory_stick(void* arg){
-    
-    t_data_memory_stick* data = (t_data_memory_stick*)arg;
-    while(1){
+    t_data_memory_stick *data = (t_data_memory_stick *)arg;
+    while (1)
+    {
         t_paquete *paquete = recibir_paquete(data->socket);
-        if(paquete == NULL){
-            //Corrupción de Memoria
-            t_paquete* autodestruccion = crear_paquete(MEM_CORRUPT);
+        if (paquete == NULL)
+        {
+            // Corrupción de Memoria
+            t_paquete *autodestruccion = crear_paquete(MEM_CORRUPT);
             uint8_t error = ERROR;
             anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
 
             enviar_paquete(autodestruccion, socket_kernel_scheduler);
 
             finalizar_programa();
-
-        } else {
-            switch (paquete->codigo_operacion){
+        }
+        else
+        {
+            switch (paquete->codigo_operacion)
+            {
             case OK:
                 break;
             default:
                 break;
             }
 
-            liberar_paquete(paquete);            
+            liberar_paquete(paquete);
         }
-
     }
 }
 
-void* atender_scheduler(void* arg){
-    while(1){
+void *atender_scheduler(void *arg)
+{
+    while (1)
+    {
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
-        switch (paquete->codigo_operacion){
+        switch (paquete->codigo_operacion)
+        {
         case INIT_PROC:
-            t_proceso_memoria* nuevo_proceso= crear_proceso(paquete);
+            t_proceso_memoria *nuevo_proceso = crear_proceso(paquete);
+            agregar_proceso_lista(nuevo_proceso);
+            log_info(logger, "PID: %u - Proceso Creado", nuevo_proceso->pid);
             break;
 
+        case CREAR_SEGMENTO:
+            // Paquete con: PID, ID segmento y tamaño
+            uint32_t pid;
+            uint32_t id;
+            uint32_t tamano;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
+
+            if(tamano < total_memoria_disponible()){
+                //TODO Mensaje a KS - NO HAY MEMORIA
+                break;
+            }
+
+            t_hueco* hueco_disponible = seleccionar_hueco(tamano);
+            if(!hueco_disponible){
+                //TODO Mensaje a KS - COMPACTACION
+                // Acá debería quedar esperando a que KS desaloje todo
+                break;
+            }
+
+            crear_segmento(pid, id, tamano, hueco_disponible);
+
+            break;
         
         case OK:
             break;
             /*
-            
-            t_segmento espacio_necesario = saber_memoria_necesaria(nuevo_proceso); // retorna la suma de la cant de bytes necesaria para sus segmentos 
-            
+
+            t_segmento espacio_necesario = saber_memoria_necesaria(nuevo_proceso); // retorna la suma de la cant de bytes necesaria para sus segmentos
+
             switch()
             if (!hay_memoria_para(nuevo_proceso)){
 
@@ -240,13 +280,16 @@ void* atender_scheduler(void* arg){
             break;
         }
         liberar_paquete(paquete);
-    } 
+    }
 }
 
-void* atender_swap(void* arg){
-    while(1){
+void *atender_swap(void *arg)
+{
+    while (1)
+    {
         t_paquete *paquete = recibir_paquete(socket_swap);
-        switch (paquete->codigo_operacion){
+        switch (paquete->codigo_operacion)
+        {
         case OK:
             break;
         default:
@@ -254,24 +297,26 @@ void* atender_swap(void* arg){
         }
 
         liberar_paquete(paquete);
-    }    
+    }
 }
 
-void enviar_memory_sticks_iniciales(int socket){
+void enviar_memory_sticks_iniciales(int socket)
+{
 
-    t_list_iterator* iterador = list_iterator_create(lista_data_memory_sticks);
-    
-    while(list_iterator_has_next(iterador)){
+    t_list_iterator *iterador = list_iterator_create(lista_data_memory_sticks);
+
+    while (list_iterator_has_next(iterador))
+    {
 
         pthread_mutex_lock(&mutex_lista_memory_sticks);
-        t_data_memory_stick* ms = list_iterator_next(iterador);
+        t_data_memory_stick *ms = list_iterator_next(iterador);
 
         uint32_t tamanio_ip = strlen(ms->ip) + 1;
         uint32_t tamanio_puerto = strlen(ms->puerto) + 1;
-                            // Tamaño + puerto + ip 
+        // Tamaño + puerto + ip
         uint32_t buffer_size = sizeof(uint32_t) * 3 + tamanio_ip + tamanio_puerto;
 
-        t_paquete* envio_ms = crear_paquete(ENVIO_MEMORY_STICK);
+        t_paquete *envio_ms = crear_paquete(ENVIO_MEMORY_STICK);
         envio_ms->buffer = crear_buffer(buffer_size);
 
         anadir_a_buffer(envio_ms->buffer, &(ms->tamano), sizeof(uint32_t));
@@ -284,30 +329,33 @@ void enviar_memory_sticks_iniciales(int socket){
         liberar_paquete(envio_ms);
 
         pthread_mutex_unlock(&mutex_lista_memory_sticks);
-
     }
     list_iterator_destroy(iterador);
-
 }
 
-void enviar_nuevo_memory_stick(t_data_memory_stick* ms){
-    t_list_iterator* iterador = list_iterator_create(lista_data_cpus);
-    if(list_iterator_has_next(iterador)){
+void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
+{
+    t_list_iterator *iterador = list_iterator_create(lista_data_cpus);
+    if (list_iterator_has_next(iterador))
+    {
         printf("Hay alguna cpu");
-    } else {
+    }
+    else
+    {
         printf("No hay ninguna cpu");
     }
-    while(list_iterator_has_next(iterador)){
+    while (list_iterator_has_next(iterador))
+    {
 
         pthread_mutex_lock(&mutex_lista_cpus);
-        t_data_cpu* cpu = list_iterator_next(iterador);
+        t_data_cpu *cpu = list_iterator_next(iterador);
 
         uint32_t tamanio_ip = strlen(ms->ip) + 1;
         uint32_t tamanio_puerto = strlen(ms->puerto) + 1;
-                            // Tamaño + puerto + ip 
+        // Tamaño + puerto + ip
         uint32_t buffer_size = sizeof(uint32_t) * 3 + tamanio_ip + tamanio_puerto;
 
-        t_paquete* envio_ms = crear_paquete(ENVIO_MEMORY_STICK);
+        t_paquete *envio_ms = crear_paquete(ENVIO_MEMORY_STICK);
         envio_ms->buffer = crear_buffer(buffer_size);
 
         anadir_a_buffer(envio_ms->buffer, &(ms->tamano), sizeof(uint32_t));
@@ -325,13 +373,13 @@ void enviar_nuevo_memory_stick(t_data_memory_stick* ms){
     return;
 }
 
-enviar_tamano_max_segmento(socket){
-    t_paquete* envio_ms = crear_paquete(ENVIO_TAM_MAX);
+enviar_tamano_max_segmento(socket)
+{
+    t_paquete *envio_ms = crear_paquete(ENVIO_TAM_MAX);
 
     uint32_t buffer_size = sizeof(uint);
     envio_ms->buffer = crear_buffer(buffer_size);
     anadir_a_buffer(envio_ms->buffer, &segment_max_size, buffer_size);
     enviar_paquete(envio_ms, cpu->socket);
     liberar_paquete(envio_ms);
-
 }

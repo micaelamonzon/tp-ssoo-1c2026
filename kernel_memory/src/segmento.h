@@ -15,9 +15,11 @@ typedef enum {
 } tipo_segmento;
 
 typedef struct {
-    uint8_t id;           // 0 codigo (lectura), 1 datos (lectura y escritura) y 2 pila (lectura y escritura)
+    uint8_t id;          
     uint32_t base;         // direccion fisica donde empieza
     uint32_t limite;       // tamaño maximo en bytes
-} segmento;
+} t_segmento;
+
+void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, t_hueco* hueco);
 
 #endif
