@@ -257,6 +257,8 @@ void *atender_scheduler(void *arg)
             if(!hueco_disponible){
                 //TODO Mensaje a KS - COMPACTACION
                 // Acá debería quedar esperando a que KS desaloje todo
+                // compactar();
+                // Mensaje a KS - Termine compactacion
                 break;
             }
 
