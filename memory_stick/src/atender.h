@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include <string.h>
 #include "globals.h"
+#include "memoria.h"
 
 void* atender_kernel_memory(void* args);
 void* atender_cpu(void* args);

@@ -12,8 +12,8 @@ int main(int argc, char* argv[]) {
 
     logger = log_create("memorystick.log", "MEMORY_STICK", true, log_level);
 
-    espacio_reservado = malloc(tamanio_memoria);
-    memset(espacio_reservado, 0, tamanio_memoria);
+    inicializar_memoria();
+
     log_info(logger, "Memoria de %d bytes reservada", tamanio_memoria);
 
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
