@@ -256,12 +256,13 @@ void *atender_scheduler(void *arg)
             t_hueco* hueco_disponible = seleccionar_hueco(tamano);
             if(!hueco_disponible){
                 //TODO Mensaje a KS - COMPACTACION
-                // Acá debería quedar esperando a que KS desaloje todo
+                // Acá debería quedar esperando a que KS desaloje todo (deberia liberar el paquete en algun lado)
                 // compactar();
                 // Mensaje a KS - Termine compactacion
                 break;
             }
 
+            // No llega acá si hubo algun problema de por medio
             crear_segmento(pid, id, tamano, hueco_disponible);
 
             break;
