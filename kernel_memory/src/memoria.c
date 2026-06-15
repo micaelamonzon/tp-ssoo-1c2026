@@ -46,6 +46,8 @@ void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano){
         hueco->tamanio -= seg_tamano;
         hueco->base += seg_tamano;
     }
+
+    // TODO buscar hueco más grande para ponerlo como variable global
 }
 
 t_hueco* seleccionar_hueco(uint32_t tamano){

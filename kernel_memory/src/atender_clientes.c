@@ -267,6 +267,17 @@ void *atender_scheduler(void *arg)
 
             break;
         
+        case ELIMINAR_SEGMENTO:
+            // Paquete con: PID, ID segmento
+            uint32_t pid;
+            uint32_t id;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
+            
+            eliminar_segmento(pid, id);
+            break;
+
+        
         case OK:
             break;
             /*

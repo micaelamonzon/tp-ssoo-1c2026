@@ -15,3 +15,8 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, t_hueco* hueco){
 
     log_info(logger, "PID: %u - Segmento Creado &u - Tamaño: &u", pid, id, tamano);
 }
+
+void eliminar_segmento(uint32_t pid, uint32_t id){
+    t_proceso proceso = buscar_proceso(pid);
+
+}
