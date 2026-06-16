@@ -90,3 +90,4 @@ char* leer_instruccion(FILE* codigo, int max_longitud_instruccion){
     buffer[i] = '\0';
     return buffer;
 }
+
