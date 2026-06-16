@@ -30,17 +30,23 @@ void liberar_tabla_segmentos(t_contexto_cpu* contexto) {
     }
 }
 
-void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
-    t_paquete* paquete = crear_paquete(PROCESO_DESALOJADO);
+void contexto_enviar(t_contexto_cpu* contexto, t_codigo_operacion motivo) {
+    t_paquete* paquete = crear_paquete(motivo);
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
-    //Serializamos todo el contexto actual
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
     aniadir_paquete_registros(paquete, &(contexto->valores));
 
-    //Enviamos el contexto al Scheduler
     enviar_paquete(paquete, socket_kernel_scheduler);
     liberar_paquete(paquete);
+}
+
+void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
+    contexto_enviar_basico(contexto, PROCESO_DESALOJADO);
+}
+
+void contexto_enviar_seg_fault(t_contexto_cpu* contexto) {
+    contexto_enviar_basico(contexto, SEG_FAULT);
 }
 
 void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, char** parametros) {

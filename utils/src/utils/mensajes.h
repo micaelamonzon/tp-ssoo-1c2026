@@ -61,6 +61,7 @@ typedef enum {
     BSOD,
 
     PROCESO_DESALOJADO,
+    SEG_FAULT,
 
     DESPACHAR_PROCESO,
     INTERRUMPIR_PROCESO,

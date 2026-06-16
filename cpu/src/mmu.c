@@ -20,19 +20,19 @@ t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso,
  
     //Si el segmento no existe
     if(entrada == NULL) {
-        resultado.seg_fault  = true;
+        resultado.seg_fault = true;
         resultado.dir_fisica = 0;
         return resultado;
     }
  
     //Verificar que el acceso no se pase del límite del segmento
     if(desplazamiento + tamano_acceso > entrada->limite) {
-        resultado.seg_fault  = true;
+        resultado.seg_fault = true;
         resultado.dir_fisica = 0;
         return resultado;
     }
- 
-    resultado.seg_fault  = false;
+    
+    resultado.seg_fault = false;
     resultado.dir_fisica = entrada->base + desplazamiento;
     
     return resultado;

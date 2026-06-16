@@ -64,6 +64,11 @@ void* ciclo_de_instruccion(void* args) {
         //EXECUTE
         ejecutar_instruccion(op_code, parametros, &contexto);
 
+        //Al ser excepción no suma 1 al PC
+        if(contexto.seg_fault) {
+            continuar_ejecutando = false;
+        }
+
         //Se actualiza el PC sumándole 1 si no fue modificado por la instrucción
         uint32_t pc_despues = registros_leer(contexto.registros, "PC");
         if (pc_antes == pc_despues) {
@@ -95,7 +100,10 @@ void* ciclo_de_instruccion(void* args) {
     //Devolver contexto actualizado al Kernel Memory
     contexto_actualizar_en_memoria(&contexto);
 
-    if(parametros_syscall != NULL) {
+    if(contexto.seg_fault) {
+        contexto_enviar_seg_fault(&contexto);
+    }
+    else if(parametros_syscall != NULL) {
         contexto_enviar_syscall(&contexto, ultima_op, parametros_syscall);
         string_array_destroy(parametros_syscall);
     } 

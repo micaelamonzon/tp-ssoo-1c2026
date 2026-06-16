@@ -15,11 +15,14 @@ typedef struct t_contexto_cpu {
     t_registros_cpu valores;
     t_registro registros[CANT_REGISTROS];
     t_list* tabla_segmentos; //Necesaria para que la MMU traduzca direcciones lógicas
+    bool seg_fault; //TODO: Chequear
 } t_contexto_cpu;
 
 t_contexto_cpu contexto_solicitar(uint32_t);
 void liberar_tabla_segmentos(t_contexto_cpu*);
+void contexto_enviar(t_contexto_cpu*, t_codigo_operacion);
 void contexto_enviar_interrupcion(t_contexto_cpu*);
+void contexto_enviar_seg_fault(t_contexto_cpu*);
 void contexto_enviar_syscall(t_contexto_cpu*, t_instruccion, char**);
 void contexto_actualizar_en_memoria(t_contexto_cpu*);
 uint32_t calcular_tamano_instruccion(t_instruccion, char**);
