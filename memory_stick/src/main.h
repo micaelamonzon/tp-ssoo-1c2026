@@ -3,6 +3,7 @@
 
 #include "atender.h"
 #include "globals.h"
+#include "memoria.h"
 #include <utils/cliente.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
@@ -17,8 +18,6 @@ char* ip_kernel_memory;
 char* puerto_kernel_memory;
 char* ip_memory_stick;
 char* puerto_memory_stick;
-
-int32_t tamanio_memoria;
 
 void handshake_memory(int);
 void obtenerConfig(char*);

@@ -19,6 +19,8 @@ typedef enum {
 } t_confirmacion;
 
 typedef enum {
+    // MEMORY STICKS
+    RECIBIR_MEM,
     //Ciclo de instrucción
     SOLICITAR_CONTEXTO,
     FETCH_INSTRUCCION,

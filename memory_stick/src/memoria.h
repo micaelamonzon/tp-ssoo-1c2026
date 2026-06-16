@@ -1,0 +1,16 @@
+#ifndef MEMORIA_H
+#define MEMORIA_H
+
+#include <utils/mensajes.h>
+#include <utils/cliente.h>
+#include <commons/log.h>
+#include <commons/string.h>
+#include <pthread.h>
+#include <string.h>
+#include "globals.h"
+
+void inicializar_memoria();
+bool tamanio_valido(uint32_t direccion_fisica, size_t tamanio);
+t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, size_t tamanio);
+t_paquete* escribir_memoria(int socket, uint32_t direccion_fisica, char *datos);
+#endif

@@ -35,7 +35,46 @@ void* atender_cpu(void* args) {
                 log_info(logger, "## CPU %d Conectada", id_cpu);
                 break;
             }
+            case LEER_MEM: {
+                uint32_t direccion_fisica;
+                size_t tamanio;
+                leer_buffer(paquete->buffer, &direccion_fisica, sizeof(uint32_t));
+                leer_buffer(paquete->buffer, &tamanio, sizeof(size_t));
 
+                if(!tamanio_valido(direccion_fisica, tamanio))
+                {
+                    log_error(logger, "Error: [Memory Stick] lectura supera rango de memoria \n");
+                    break;
+                }
+                
+                t_paquete* paquete_lectura = leer_memoria(socket_cpu, direccion_fisica, tamanio);
+                
+                log_info(logger, "Lectura de %zu bytes", tamanio);
+                enviar_paquete(paquete_lectura, socket_cpu);
+
+                free(paquete_lectura);
+                break;
+            }
+            case ESCRIBIR_MEM: {
+                uint32_t direccion_fisica;
+                char *datos= string_new();
+                leer_buffer(paquete->buffer, &direccion_fisica, sizeof(uint32_t));
+                leer_buffer_string(paquete->buffer, datos);
+
+                if(!tamanio_valido(direccion_fisica, string_length(datos)))
+                {
+                    log_error(logger, "Error: [Memory Stick] escritura supera rango de memoria \n");
+                    break;
+                }
+                
+                t_paquete* paquete_escritura = escribir_memoria(socket_cpu, direccion_fisica, datos);
+                
+                log_info(logger, "Escritura de %d bytes", string_length(datos));
+                enviar_paquete(paquete_escritura, socket_cpu);
+                free(datos);
+                free(paquete_escritura);
+                break;
+            }
             default:
                 log_error(logger, "Operación desconocida de CPU");
                 break;
