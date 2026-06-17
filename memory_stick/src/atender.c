@@ -66,6 +66,7 @@ void* atender_cpu(void* args) {
                 if(!tamanio_valido(direccion_fisica, string_length(datos)))
                 {
                     log_error(logger, "Error: [Memory Stick] escritura supera rango de memoria \n");
+                    free(datos);
                     break;
                 }
                 

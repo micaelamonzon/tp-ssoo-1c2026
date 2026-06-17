@@ -7,10 +7,16 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    tamanio_memoria = atoi(argv[2]);
     obtenerConfig(argv[1]);
 
     logger = log_create("memorystick.log", "MEMORY_STICK", true, log_level);
+
+    //Me fijo por las dudas que no sea negativo o cero la memoria que se me ingreso por argumento
+    tamanio_memoria = atoi(argv[2]);
+    if(tamanio_memoria <= 0) {
+        log_error(logger, "El tamaño de memoria debe ser un entero positivo");
+        return EXIT_FAILURE;
+    }
 
     inicializar_memoria();
 

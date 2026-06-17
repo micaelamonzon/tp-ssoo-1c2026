@@ -20,7 +20,7 @@ t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, size_t tamanio){
     usleep(memory_delay * 1000);
 
     pthread_mutex_lock(&mutex_memory_stick);
-    memcpy(datos, espacio_reservado, tamanio);
+    memcpy(datos, espacio_reservado + direccion_fisica, tamanio);
     pthread_mutex_unlock(&mutex_memory_stick);
     
     aniadir_paquete_string(nuevo_paquete, datos);
@@ -35,10 +35,10 @@ t_paquete* escribir_memoria(int socket, uint32_t direccion_fisica, char* datos){
     usleep(memory_delay * 1000);
 
     pthread_mutex_lock(&mutex_memory_stick);
-    memcpy(espacio_reservado, datos, string_length(datos));
+    memcpy(espacio_reservado + direccion_fisica, datos, string_length(datos));
     pthread_mutex_unlock(&mutex_memory_stick);
 
     aniadir_paquete_string(nuevo_paquete, datos);
-    free(datos);
+
     return nuevo_paquete;
 }
