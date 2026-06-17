@@ -7,10 +7,12 @@
 #include <commons/string.h>
 #include <pthread.h>
 #include <string.h>
+#include <unistd.h>   //Para el usleep
 #include "globals.h"
 
 void inicializar_memoria();
 bool tamanio_valido(uint32_t direccion_fisica, size_t tamanio);
 t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, size_t tamanio);
 t_paquete* escribir_memoria(int socket, uint32_t direccion_fisica, char *datos);
+
 #endif

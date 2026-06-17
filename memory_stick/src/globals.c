@@ -1,7 +1,7 @@
 #include "globals.h"
 
-extern t_log* logger;
-extern void* espacio_reservado;
-extern int memory_delay;
+t_log* logger;
+void* espacio_reservado;
+int memory_delay;
 int32_t tamanio_memoria;
-extern int socket_kernel_memory;
+int socket_kernel_memory;

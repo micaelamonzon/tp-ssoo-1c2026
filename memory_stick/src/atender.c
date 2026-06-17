@@ -9,7 +9,7 @@ void* atender_kernel_memory(void* args) {
         }
 
         switch(paquete->codigo_operacion) {
-            default:/*
+            default:/*TODO: Comentado porque sino entra en bucle
                 log_error(logger, "Operación desconocida del Kernel Memory");
                 break;*/
         }
@@ -21,6 +21,8 @@ void* atender_kernel_memory(void* args) {
 
 void* atender_cpu(void* args) {
     int socket_cpu = *(int*)args; //Porque recibe diferentes cpus
+    free(args);
+
     while(true) {
         t_paquete* paquete = recibir_paquete(socket_cpu);
         if(paquete == NULL) {
@@ -32,7 +34,7 @@ void* atender_cpu(void* args) {
             case CPU_HANDSHAKE: {
                 uint32_t id_cpu;
                 leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
-                log_info(logger, "## CPU %d Conectada", id_cpu);
+                log_info(logger, "CPU %d Conectada", id_cpu);
                 break;
             }
             case LEER_MEM: {
@@ -52,7 +54,7 @@ void* atender_cpu(void* args) {
                 log_info(logger, "Lectura de %zu bytes", tamanio);
                 enviar_paquete(paquete_lectura, socket_cpu);
 
-                free(paquete_lectura);
+                liberar_paquete(paquete_lectura);
                 break;
             }
             case ESCRIBIR_MEM: {
@@ -69,10 +71,10 @@ void* atender_cpu(void* args) {
                 
                 t_paquete* paquete_escritura = escribir_memoria(socket_cpu, direccion_fisica, datos);
                 
-                log_info(logger, "Escritura de %d bytes", string_length(datos));
+                log_info(logger, "Escritura de %zu bytes", string_length(datos)); //El %zu porque es un t_size debido al sizeof
                 enviar_paquete(paquete_escritura, socket_cpu);
+                liberar_paquete(paquete_escritura);
                 free(datos);
-                free(paquete_escritura);
                 break;
             }
             default:
