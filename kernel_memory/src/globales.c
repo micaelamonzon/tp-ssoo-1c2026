@@ -9,7 +9,7 @@ pthread_mutex_t mutex_lista_procesos;
 
 //Memoria
 int total_memoria;
-uint segment_max_size;
+uint16_t segment_max_size;
 
 //Sockets
 int socket_kernel_memory;

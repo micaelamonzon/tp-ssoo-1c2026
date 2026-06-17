@@ -4,9 +4,13 @@
 #include <utils/server.h> 
 #include <utils/contexto.h>
 #include <utils/mensajes.h>
-#include "atender_clientes.h"
-#include "globales.h"
+#include <pthread.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
+#include <commons/string.h>
 #include <commons/collections/list.h>
+#include "globales.h"
 
 typedef struct{
     uint32_t pid;
@@ -18,7 +22,7 @@ typedef struct{
 void inicializar_lista_proceso();
 t_proceso_memoria* crear_proceso(t_paquete *paquete);
 
-void inicializar_registros(*t_proceso_memoria proceso);
+void inicializar_registros(t_proceso_memoria* proceso);
 
 void agregar_proceso_lista(t_proceso_memoria* proceso);
 

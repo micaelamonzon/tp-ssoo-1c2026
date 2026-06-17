@@ -1,13 +1,7 @@
 #ifndef MEMORY_H_
 #define MEMORY_H_
 
-#include <utils/server.h> 
-#include <utils/contexto.h>
-#include <utils/mensajes.h>
-#include <commons/collections/list.h>
-#include "atender_clientes.h"
-#include "globales.h"
-#include "proceso.h"
+#include "segmento.h"
 
 typedef struct{
     uint32_t pid;
@@ -25,15 +19,16 @@ typedef struct {
     int tamanio;   // tamaño en bytes
 } t_memory_stick;
 
+typedef bool (*f_comparador)(t_hueco*, t_hueco*);
 
 int total_memoria(t_list* lista_memoria);
+int total_memoria_disponible();
 void inicializar_memoria();
 
-int total_memoria_disponible();
-void ocupar_hueco(t_hueco*,uint32_t);
-t_hueco* seleccionar_hueco(uint32_t tamano);
-void liberar_segmento_memoria(uint32_t base, uint32_t limite);
-void evaluar_hueco_mas_grande();
-//void asignar_memoria(t_proceso_memoria* proceso);
+void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano);
+t_hueco* seleccionar_hueco(char* allocation_strategy, uint32_t tamano);
+t_hueco* buscar_hueco(t_list* lista_huecos, uint32_t tamano, f_comparador es_mejor);
+
+void crear_hueco(uint32_t base, uint32_t limite);
 
 #endif

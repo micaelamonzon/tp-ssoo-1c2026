@@ -31,6 +31,7 @@ typedef enum {
     CPU_HANDSHAKE,
     //KernelMemory
     ENVIO_MEMORY_STICK,
+    ENVIO_TAM_MAX,
     CREAR_PROCESO,
     ENVIAR_CONTEXTO,
     SIN_INSTRUCCION,
@@ -45,7 +46,8 @@ typedef enum {
     LEER_MEM_OK,
     ESCRIBIR_MEM,
     ESCRIBIR_MEM_OK,
-    OUT_OF_MEMORY,
+    MEMORIA_INSUFICIENTE,
+    DESALOJAR_PROCESOS,
     MEM_CORRUPT,
     // syscalls
     SLEEP,

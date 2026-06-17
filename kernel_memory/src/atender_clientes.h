@@ -1,16 +1,7 @@
 #ifndef ATENDER_CLIENTES_H
 #define ATENDER_CLIENTES_H
 
-#include <utils/server.h> 
-#include <utils/mensajes.h>
-#include <pthread.h>
-#include <commons/collections/list.h>
-#include <stdbool.h>
-#include "globales.h"
-#include <string.h>
-#include "proceso.h"
 #include "memoria.h"
-#include <utils/contexto.h>
 
 typedef struct{
     pthread_t hilo_cpu;
@@ -38,5 +29,6 @@ void* atender_swap(void*);
 void* atender_scheduler(void*);
 void enviar_memory_sticks_iniciales(int);
 void enviar_nuevo_memory_stick(t_data_memory_stick* ms);
+void enviar_tamano_max_segmento(int socket_cliente);
 
 #endif

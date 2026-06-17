@@ -1,5 +1,4 @@
 #include "atender_clientes.h"
-#include "segmento.h"
 
 void *identificar_clientes(void *args)
 {
@@ -233,13 +232,13 @@ void *atender_scheduler(void *arg)
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
         switch (paquete->codigo_operacion)
         {
-        case INIT_PROC:
+        case INIT_PROC: {
             t_proceso_memoria *nuevo_proceso = crear_proceso(paquete);
             agregar_proceso_lista(nuevo_proceso);
             log_info(logger, "PID: %u - Proceso Creado", nuevo_proceso->pid);
             break;
-
-        case CREAR_SEGMENTO:
+        }
+        case CREAR_SEGMENTO: {
             // Paquete con: PID, ID segmento y tamaño
             uint32_t pid;
             uint32_t id;
@@ -249,53 +248,50 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
 
             if(tamano < total_memoria_disponible()){
-                //TODO Mensaje a KS - NO HAY MEMORIA
+                t_paquete* nuevo_paquete = crear_paquete(MEMORIA_INSUFICIENTE);
+                enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+                log_error(logger, "[KERNEL MEMORY] No hay memoria suficiente para crear segmento %u  del proceso %u", id, pid);
+                free(nuevo_paquete);
                 break;
             }
-
-            t_hueco* hueco_disponible = seleccionar_hueco(tamano);
-            if(!hueco_disponible){
-                //TODO Mensaje a KS - COMPACTACION
-                // Acá debería quedar esperando a que KS desaloje todo (deberia liberar el paquete en algun lado)
-                // compactar();
-                // Mensaje a KS - Termine compactacion
+            //seleciona hueco
+            t_hueco* hueco_disponible = seleccionar_hueco("BEST", tamano);
+            if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
+                t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
+                enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+                log_info(logger, "[KERNEL MEMORY] Es necesario compactar, se envia pedido de desalojo de los procesos");
+                free(nuevo_paquete);
                 break;
             }
-
-            // No llega acá si hubo algun problema de por medio
-            crear_segmento(pid, id, tamano, hueco_disponible);
-
+            //lo ocupa si hay
+            ocupar_hueco(hueco_disponible, tamano);
+            crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
+            log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
             break;
-        
-        case ELIMINAR_SEGMENTO:
+        }
+        case ELIMINAR_SEGMENTO: {
             // Paquete con: PID, ID segmento
             uint32_t pid;
             uint32_t id;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             
-            eliminar_segmento(pid, id);
+            t_proceso_memoria* proc_aux= buscar_proceso(pid);
+            t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, id);
+            crear_hueco(seg_aux->base,seg_aux->limite);
+            eliminar_segmento(proc_aux, seg_aux);
             break;
-
         
         case OK:
             break;
-            /*
-
-            t_segmento espacio_necesario = saber_memoria_necesaria(nuevo_proceso); // retorna la suma de la cant de bytes necesaria para sus segmentos
-
-            switch()
-            if (!hay_memoria_para(nuevo_proceso)){
-
-            }
-            agregar_proceso_lista(nuevo_proceso);
-        */
         default:
             break;
         }
         liberar_paquete(paquete);
+        }
     }
 }
+
 
 void *atender_swap(void *arg)
 {
@@ -387,13 +383,15 @@ void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
     return;
 }
 
-enviar_tamano_max_segmento(socket)
-{
-    t_paquete *envio_ms = crear_paquete(ENVIO_TAM_MAX);
 
-    uint32_t buffer_size = sizeof(uint);
-    envio_ms->buffer = crear_buffer(buffer_size);
-    anadir_a_buffer(envio_ms->buffer, &segment_max_size, buffer_size);
-    enviar_paquete(envio_ms, cpu->socket);
-    liberar_paquete(envio_ms);
-}
+
+//enviar_tamano_max_segmento(int socket_cliente)
+//{
+//    t_paquete *envio_ms = crear_paquete(ENVIO_TAM_MAX);
+//
+//    uint32_t buffer_size = sizeof(uint);
+//    envio_ms->buffer = crear_buffer(buffer_size);
+//    anadir_a_buffer(envio_ms->buffer, &segment_max_size, buffer_size);
+//    //enviar_paquete(envio_ms, cpu->socket);
+//    liberar_paquete(envio_ms);
+//}
