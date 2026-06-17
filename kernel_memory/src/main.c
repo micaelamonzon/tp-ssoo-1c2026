@@ -32,8 +32,8 @@ int main(int argc, char *argv[])
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
     pthread_join(hilo_clientes,NULL);
 
-    if(cliente != 1) {
-        int cod_op = recibir_operacion(cliente);
+    if(/*cliente != */1) {
+        int cod_op = recibir_operacion(1/*cliente*/);
         log_info(logger, "Operacion recibida: %d", cod_op);
     }
     log_destroy(logger);
@@ -56,5 +56,5 @@ void obtenerConfig(char *path){
 
 //TODO
 void finalizar_programa(){
-    return 0;
+    return;
 }

@@ -12,11 +12,9 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
 
     leer_buffer(paquete->buffer, &nuevo_proceso->pid, sizeof(uint32_t));
 
-    //Lee el tamaño del path para después hacer el malloc
-    uint32_t largo_path; 
-    leer_buffer(paquete->buffer, &largo_path, sizeof(uint32_t));
-    nuevo_proceso->path_instrucciones = malloc(largo_path);
-    leer_buffer_string(paquete->buffer, nuevo_proceso->path_instrucciones, largo_path);
+    //Lee el tamaño del path y lo guardo en la estructura del nuevo proceso
+    nuevo_proceso->path_instrucciones = string_new();
+    leer_buffer_string(paquete->buffer, nuevo_proceso->path_instrucciones);
 
     // Ahora inicializamos los registros en 0
     inicializar_registros(nuevo_proceso);
@@ -27,7 +25,7 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     return nuevo_proceso;
 }
 
-void inicializar_registros(*t_proceso_memoria proceso){
+void inicializar_registros(t_proceso_memoria* proceso){
     proceso->registros = malloc(sizeof(t_registros_cpu));
     proceso->registros->pc = 0;
     proceso->registros->ax = 0;

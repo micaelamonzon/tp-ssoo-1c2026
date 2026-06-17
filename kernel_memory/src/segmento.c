@@ -1,33 +1,25 @@
 #include "segmento.h"
 
-void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, t_hueco* hueco){
-    
-    t_proceso proceso = buscar_proceso(pid);
+void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
     t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
-
     nuevo_segmento->id = id;
-    nuevo_segmento->base = hueco->base;
     nuevo_segmento->limite = tamano; 
-    proceso->tabla_de_segmentos = list_add(nuevo_segmento);
+    t_proceso_memoria* proceso= buscar_proceso(pid);
+    list_add(proceso->tabla_de_segmentos,nuevo_segmento);
 
-    // Función que acomoda todo
-    ocupar_hueco(hueco);
-
-    log_info(logger, "PID: %u - Segmento Creado &u - Tamaño: &u", pid, id, tamano);
+    log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
+    return;
 }
 
-void eliminar_segmento(uint32_t pid, uint32_t id){
-    t_proceso* proceso = buscar_proceso(pid);
-    t_segmento* segmento = buscar_segmento(proceso->tabla_de_segmentos, id);
+void eliminar_segmento(t_proceso_memoria* proceso, t_segmento* segmento){
     if(segmento == NULL){
-        log_error(logger, "No existe un segmento de ID %u para el proceso %u", id, pid);
+        log_error(logger, "No existe un segmento de ID %u para el proceso %u", segmento->id, proceso->pid);
     } else {
 
         list_remove_element(proceso->tabla_de_segmentos, segmento);
-        liberar_memoria(segmento->base, segmento->limite);
         free(segmento);
 
-        log_info(logger, "PID: %u- Segmento Eliminado %u ", pid, id);
+        log_info(logger, "PID: %u- Segmento Eliminado %u ", proceso->pid, segmento->id);
     }
 }
 
@@ -50,14 +42,12 @@ void finalizar_proceso(uint32_t pid){
 
     // Libero Tabla de Segmentos
     t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
-    while(list_iterator_has_next(iterator)) {
-        t_segmento* segmento= list_iterator_next(iterator);
-    
-        liberar_segmento_memoria(segmento->base, segmento->base + segmento->tamanio);
+    while(list_iterator_has_next(iterador)) {
+        t_segmento* segmento= list_iterator_next(iterador);
+        eliminar_segmento(proceso, segmento);
     }
 
     list_iterator_destroy(iterador);
-
     list_destroy_and_destroy_elements(proceso->tabla_de_segmentos, free);
 
     //Libero path 

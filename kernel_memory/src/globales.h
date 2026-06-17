@@ -3,7 +3,7 @@
 
 #include <commons/collections/list.h>
 #include <pthread.h>
-
+#include <stdint.h>
 
 //Mutex
 extern pthread_mutex_t mutex_lista_cpus;
@@ -14,8 +14,8 @@ extern pthread_mutex_t mutex_lista_procesos;
 extern t_list* lista_huecos;
 extern t_list* lista_memory_sticks;
 extern t_list* lista_procesos;
-extern int total_memoria;
-extern uint segment_max_size;
+//extern int total_memoria;
+extern uint16_t segment_max_size;
 
 //Sockets
 extern int socket_kernel_memory;
