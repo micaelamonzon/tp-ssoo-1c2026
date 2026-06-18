@@ -25,6 +25,10 @@ char* ip_kernel_scheduler;
 char* puerto_kernel_scheduler;
 char* algoritmo_planificacion;
 int rr_quantum;
+char* preemption_str;
+bool queue_preemption;
+char** algoritmos_por_cola;
+int cantidad_colas;
 
 int socket_servidor_ks;
 int socket_kernel_memory;
@@ -35,7 +39,9 @@ pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
 
 t_list* cola_new;
-t_list* cola_ready;
+t_list* cola_ready; 
+// colas multinivel:
+t_list** colas_ready_multinivel;
 t_list* cola_exec;
 t_list* cola_block;
 t_list* cola_susp_ready;
@@ -110,6 +116,11 @@ t_cpu* obtener_cpu_libre();
 void despachar_proceso(t_pcb* pcb, t_cpu* cpu);
 void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu);
 void* timer_quantum(void* arg);
+
+void agregar_a_ready(t_pcb* pcb);
+void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo);
+t_pcb* seleccionar_proceso_cmn();
+
 
 //------- BSOD --------
 void* escuchar_kernel_memory(void* arg);
