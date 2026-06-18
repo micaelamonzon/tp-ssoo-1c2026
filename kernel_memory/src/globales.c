@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include "globales.h"
 
+//Config
+uint16_t segment_max_size;
+char* allocation_strategy;
 
 //Mutex
 pthread_mutex_t mutex_lista_cpus;
@@ -26,3 +29,4 @@ pthread_t hilo_clientes;
 
 // Listas
 t_list* lista_procesos;
+t_list* lista_huecos;

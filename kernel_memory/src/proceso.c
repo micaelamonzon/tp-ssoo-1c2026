@@ -1,7 +1,5 @@
 #include "proceso.h"
 
-pthread_mutex_t mutex_lista_procesos;
-
 void inicializar_lista_proceso(){
     lista_procesos = list_create();
     pthread_mutex_init(&mutex_lista_procesos, NULL);

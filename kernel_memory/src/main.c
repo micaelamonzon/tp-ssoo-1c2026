@@ -53,8 +53,3 @@ void obtenerConfig(char *path){
     compaction_delay= config_get_int_value(config, "COMPACTION_DELAY");
     script_basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");
 }
-
-//TODO
-void finalizar_programa(){
-    return;
-}
