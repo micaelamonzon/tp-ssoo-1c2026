@@ -2,10 +2,13 @@
 #define INSTRUCCIONES_H
 
 #include <stdbool.h>
+#include <string.h>
 #include <utils/mensajes.h>
 #include "registros.h"
 #include "manejar_contexto.h"
 #include <utils/contexto.h>
+#include "mmu.h"
+#include "acceso_memoria.h"
 
 extern t_log* logger;
 

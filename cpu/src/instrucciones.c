@@ -80,10 +80,35 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             }
             break;
         }
-        /*Instrucciones de memoria: CHECKPOINT 3
-        case INST_MOV_IN:
-        case INST_MOV_OUT:
-        case INST_COPY_MEM:*/
+        case INST_MOV_IN: {
+            //MOV_IN (Registro Datos): Lee de la dir lógica en SI y guarda en el registro
+            char* reg_destino = parametros[1];
+            uint32_t dir_logica = registros_leer(contexto->registros, "SI");
+            uint32_t tamano_acceso = registros_obtener_tamano(contexto->registros, reg_destino);
+
+            t_resultado_traduccion traduccion = mmu_traducir(dir_logica, tamano_acceso, contexto->tabla_segmentos);
+            if(traduccion.seg_fault) {
+                log_error(logger, "PID: %u - Segmentation Fault en MOV_IN - Dir Lógica: %u", contexto->pid, dir_logica);
+                contexto->seg_fault = true;
+                break;
+            }
+
+            void* valor_leido = leer_de_memoria(traduccion.dir_fisica, tamano_acceso);
+            if(valor_leido == NULL) {
+                log_error(logger, "PID: %u - Error al leer memoria física: %u", contexto->pid, traduccion.dir_fisica);
+                break;
+            }
+
+            uint32_t valor_final = 0;
+            memcpy(&valor_final, valor_leido, tamano_acceso);
+            free(valor_leido);
+
+            registros_escribir(contexto->registros, reg_destino, valor_final);
+            log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u", contexto->pid, traduccion.dir_fisica, valor_final);
+            break;
+        }
+        case INST_MOV_OUT: //TODO
+        case INST_COPY_MEM: //TODO
         case INST_MUTEX_CREATE:
         case INST_MUTEX_LOCK:
         case INST_MUTEX_UNLOCK:

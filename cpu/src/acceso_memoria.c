@@ -46,9 +46,6 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
         pthread_mutex_unlock(&mutex_acceso_memory_sticks);
         
         liberar_paquete(paquete);
-
-        //Recepción y validación de la respuesta
-        t_paquete* respuesta = recibir_paquete(memory_stick->socket);
         
         uint32_t cod_esperado = (op == MEM_LEER) ? LEER_MEM_OK : ESCRIBIR_MEM_OK;
         if(respuesta == NULL || respuesta->codigo_operacion != cod_esperado) {
