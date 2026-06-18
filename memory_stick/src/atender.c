@@ -39,19 +39,19 @@ void* atender_cpu(void* args) {
             }
             case LEER_MEM: {
                 uint32_t direccion_fisica;
-                size_t tamanio;
+                uint32_t tamanio;
                 leer_buffer(paquete->buffer, &direccion_fisica, sizeof(uint32_t));
-                leer_buffer(paquete->buffer, &tamanio, sizeof(size_t));
+                leer_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
 
                 if(!tamanio_valido(direccion_fisica, tamanio))
                 {
-                    log_error(logger, "Error: [Memory Stick] lectura supera rango de memoria \n");
+                    log_error(logger, "Error: [Memory Stick] lectura supera rango de memoria");
                     break;
                 }
                 
                 t_paquete* paquete_lectura = leer_memoria(socket_cpu, direccion_fisica, tamanio);
                 
-                log_info(logger, "Lectura de %zu bytes", tamanio);
+                log_info(logger, "Lectura de %u bytes", tamanio);
                 enviar_paquete(paquete_lectura, socket_cpu);
 
                 liberar_paquete(paquete_lectura);
@@ -59,20 +59,22 @@ void* atender_cpu(void* args) {
             }
             case ESCRIBIR_MEM: {
                 uint32_t direccion_fisica;
-                char *datos= string_new();
+                uint32_t tamanio; //Porque size_t depende de la arquitectura
                 leer_buffer(paquete->buffer, &direccion_fisica, sizeof(uint32_t));
-                leer_buffer_string(paquete->buffer, datos);
+                leer_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
+                void* datos = malloc(tamanio);
+                leer_buffer(paquete->buffer, datos, tamanio);
 
-                if(!tamanio_valido(direccion_fisica, string_length(datos)))
+                if(!tamanio_valido(direccion_fisica, tamanio))
                 {
-                    log_error(logger, "Error: [Memory Stick] escritura supera rango de memoria \n");
+                    log_error(logger, "Error: [Memory Stick] escritura supera rango de memoria");
                     free(datos);
                     break;
                 }
                 
-                t_paquete* paquete_escritura = escribir_memoria(socket_cpu, direccion_fisica, datos);
+                t_paquete* paquete_escritura = escribir_memoria(socket_cpu, direccion_fisica, datos, tamanio);
                 
-                log_info(logger, "Escritura de %zu bytes", string_length(datos)); //El %zu porque es un t_size debido al sizeof
+                log_info(logger, "Escritura de %u bytes", tamanio);
                 enviar_paquete(paquete_escritura, socket_cpu);
                 liberar_paquete(paquete_escritura);
                 free(datos);

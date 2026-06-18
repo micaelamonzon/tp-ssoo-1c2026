@@ -11,8 +11,8 @@
 #include "globals.h"
 
 void inicializar_memoria();
-bool tamanio_valido(uint32_t direccion_fisica, size_t tamanio);
-t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, size_t tamanio);
-t_paquete* escribir_memoria(int socket, uint32_t direccion_fisica, char *datos);
+bool tamanio_valido(uint32_t direccion_fisica, uint32_t tamanio);
+t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, uint32_t tamanio);
+t_paquete* escribir_memoria(int socket, uint32_t direccion_fisica, void* datos, uint32_t tamanio);
 
 #endif
