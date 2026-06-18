@@ -14,6 +14,11 @@ extern t_log* logger;
 
 typedef struct t_contexto_cpu t_contexto_cpu; //Esto se debe a dependencia circular
 
+typedef struct t_params_io {
+    uint32_t dir_fisica;
+    uint32_t tamanio;
+} t_params_io;
+
 typedef enum t_instruccion {
     INST_SET,
     INST_SUM,
@@ -39,6 +44,6 @@ typedef enum t_instruccion {
 t_instruccion decode_op(char*);
 bool es_syscall(t_instruccion);
 t_codigo_operacion obtener_cop_syscall(t_instruccion);
-void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*); 
+void ejecutar_instruccion(t_instruccion, char**, t_contexto_cpu*, t_params_io*);
 
 #endif

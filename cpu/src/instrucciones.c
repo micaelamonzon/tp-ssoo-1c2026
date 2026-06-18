@@ -51,7 +51,7 @@ t_codigo_operacion obtener_cop_syscall(t_instruccion op) {
     }
 }
 
-void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto) {
+void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto, t_params_io* params_io) {
     switch(op_code) {
         case INST_NOOP: //No hace nada, solo consume ciclo
             break;
@@ -132,7 +132,7 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             uint32_t dir_origen  = registros_leer(contexto->registros, "SI");
             uint32_t dir_destino = registros_leer(contexto->registros, "DI");
 
-            t_resultado_traduccion trad_origen = mmu_traducir(dir_origen,  tamano, contexto->tabla_segmentos);
+            t_resultado_traduccion trad_origen = mmu_traducir(dir_origen, tamano, contexto->tabla_segmentos);
             t_resultado_traduccion trad_destino = mmu_traducir(dir_destino, tamano, contexto->tabla_segmentos);
 
             if(trad_origen.seg_fault || trad_destino.seg_fault) {
@@ -149,7 +149,8 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             escribir_en_memoria(trad_destino.dir_fisica, buffer, tamano);
             free(buffer);
 
-            log_info(logger, "PID: %u - Acción: COPY_MEM - Dir Física Origen: %u - Dir Física Destino: %u - Tamaño: %u", contexto->pid, trad_origen.dir_fisica, trad_destino.dir_fisica, tamano);
+            log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u bytes", contexto->pid, trad_origen.dir_fisica, tamano);
+            log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u bytes", contexto->pid, trad_destino.dir_fisica, tamano);
             break;
         }
         case INST_MUTEX_CREATE:
@@ -159,7 +160,22 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         case INST_MEM_FREE:
         case INST_SLEEP:
         case INST_STDOUT:
-        case INST_STDIN:
+        case INST_STDIN: {
+            //No las ejectuta simplemente pasa la dirección lógica a física
+            uint32_t dir_logica = registros_leer(contexto->registros, parametros[1]);
+            uint32_t tamanio = registros_leer(contexto->registros, parametros[2]);
+
+            t_resultado_traduccion traduccion = mmu_traducir(dir_logica, tamanio, contexto->tabla_segmentos);
+            if(traduccion.seg_fault) {
+                log_error(logger, "PID: %u - Segmentation Fault en %s - Dir Lógica: %u", contexto->pid, parametros[0], dir_logica);
+                contexto->seg_fault = true;
+                break;
+            }
+            
+            params_io->dir_fisica = traduccion.dir_fisica;
+            params_io->tamanio = tamanio;
+            break;
+        }
         case INST_INIT_PROC:
         case INST_EXIT: //Las maneja el ciclo de instrucción como desalojos/syscalls
             break;
