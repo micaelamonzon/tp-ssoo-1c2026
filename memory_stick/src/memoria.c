@@ -12,6 +12,7 @@ bool tamanio_valido(uint32_t direccion_fisica, uint32_t tamanio){
     return (direccion_fisica + tamanio) <= (uint32_t)tamanio_memoria;
 }
 
+//Esto es por si el protocolo se maneja a través de bytes...
 t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, uint32_t tamanio){
     t_paquete* nuevo_paquete = crear_paquete(LEER_MEM_OK);
     nuevo_paquete->buffer = crear_buffer(tamanio);
@@ -41,6 +42,7 @@ t_paquete* escribir_memoria(int socket, uint32_t direccion_fisica, void* datos, 
     return nuevo_paquete;
 }
 
+//Esto es por si el protocolo se maneja a través de strings...
 t_paquete* leer_memoria_string(int socket, uint32_t direccion_fisica, uint32_t tamanio){
     t_paquete* nuevo_paquete = crear_paquete(LEER_MEM_OK);
     uint32_t buffer_size = sizeof(uint32_t) + tamanio;

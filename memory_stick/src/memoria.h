@@ -13,7 +13,7 @@
 void inicializar_memoria();
 bool tamanio_valido(uint32_t direccion_fisica, uint32_t tamanio);
 
-//TODO chequear que protocolo se utiliza 
+//TODO: chequear que protocolo se utiliza o cuando
 
 //Por bytes
 t_paquete* leer_memoria(int socket, uint32_t direccion_fisica, uint32_t tamanio);

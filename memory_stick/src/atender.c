@@ -1,5 +1,6 @@
 #include "atender.h"
 
+//TODO: esta copy pasteado, habría que fijarse si se necesita cambiar algo, sino se puede abstraer en otra función
 void* atender_kernel_memory(void* args) {
     while(true) {
         t_paquete* paquete = recibir_paquete(socket_kernel_memory);
