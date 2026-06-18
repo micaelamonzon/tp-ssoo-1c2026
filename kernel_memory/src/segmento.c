@@ -12,15 +12,11 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
 }
 
 void eliminar_segmento(t_proceso_memoria* proceso, t_segmento* segmento){
-    if(segmento == NULL){
-        log_error(logger, "No existe un segmento de ID %u para el proceso %u", segmento->id, proceso->pid);
-    } else {
+    list_remove_element(proceso->tabla_de_segmentos, segmento);
+    free(segmento);
 
-        list_remove_element(proceso->tabla_de_segmentos, segmento);
-        free(segmento);
+    log_info(logger, "PID: %u- Segmento Eliminado %u ", proceso->pid, segmento->id);
 
-        log_info(logger, "PID: %u- Segmento Eliminado %u ", proceso->pid, segmento->id);
-    }
 }
 
 // Busca un segmento en una tabla dada según su id

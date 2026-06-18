@@ -250,23 +250,27 @@ void *atender_scheduler(void *arg)
             if(tamano < total_memoria_disponible()){
                 t_paquete* nuevo_paquete = crear_paquete(MEMORIA_INSUFICIENTE);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
-                log_error(logger, "[KERNEL MEMORY] No hay memoria suficiente para crear segmento %u  del proceso %u", id, pid);
+                log_error(logger, "No hay memoria suficiente para crear segmento %u  del proceso %u", id, pid);
                 free(nuevo_paquete);
                 break;
             }
-            //seleciona hueco
+            
+            // Selecionar hueco
             t_hueco* hueco_disponible = seleccionar_hueco("BEST", tamano);
             if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
                 t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
-                log_info(logger, "[KERNEL MEMORY] Es necesario compactar, se envia pedido de desalojo de los procesos");
+                log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
                 free(nuevo_paquete);
                 break;
             }
-            //lo ocupa si hay
+
+            //Lo ocupa si hay
             ocupar_hueco(hueco_disponible, tamano);
             crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
-            log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
+
+            log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
+
             break;
         }
         case ELIMINAR_SEGMENTO: {
@@ -278,6 +282,10 @@ void *atender_scheduler(void *arg)
             
             t_proceso_memoria* proc_aux= buscar_proceso(pid);
             t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, id);
+            if(seg_aux == NULL){
+                log_error(logger, "No existe un segmento de ID %u para el proceso %u", segmento->id, proceso->pid);
+                break;
+            }
             crear_hueco(seg_aux->base,seg_aux->limite);
             eliminar_segmento(proc_aux, seg_aux);
             break;
