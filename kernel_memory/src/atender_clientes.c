@@ -283,7 +283,7 @@ void *atender_scheduler(void *arg)
             t_proceso_memoria* proc_aux= buscar_proceso(pid);
             t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, id);
             if(seg_aux == NULL){
-                log_error(logger, "No existe un segmento de ID %u para el proceso %u", segmento->id, proceso->pid);
+                log_error(logger, "No existe un segmento de ID %u para el proceso %u", id, pid);
                 break;
             }
             crear_hueco(seg_aux->base,seg_aux->limite);
