@@ -153,12 +153,6 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u bytes", contexto->pid, trad_destino.dir_fisica, tamano);
             break;
         }
-        case INST_MUTEX_CREATE:
-        case INST_MUTEX_LOCK:
-        case INST_MUTEX_UNLOCK:
-        case INST_MEM_ALLOC:
-        case INST_MEM_FREE:
-        case INST_SLEEP:
         case INST_STDOUT:
         case INST_STDIN: {
             //No las ejectuta simplemente pasa la dirección lógica a física
@@ -176,6 +170,12 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             params_io->tamanio = tamanio;
             break;
         }
+        case INST_MUTEX_CREATE:
+        case INST_MUTEX_LOCK:
+        case INST_MUTEX_UNLOCK:
+        case INST_MEM_ALLOC:
+        case INST_MEM_FREE:
+        case INST_SLEEP:
         case INST_INIT_PROC:
         case INST_EXIT: //Las maneja el ciclo de instrucción como desalojos/syscalls
             break;
