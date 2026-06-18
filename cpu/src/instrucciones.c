@@ -107,8 +107,51 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u", contexto->pid, traduccion.dir_fisica, valor_final);
             break;
         }
-        case INST_MOV_OUT: //TODO
-        case INST_COPY_MEM: //TODO
+        case INST_MOV_OUT: {
+            //MOV_OUT (Registro Datos): Escribe el valor del registro en la dir lógica en DI
+            char* reg_origen = parametros[1];
+            uint32_t dir_logica = registros_leer(contexto->registros, "DI");
+            uint32_t tamano_acceso = registros_obtener_tamano(contexto->registros, reg_origen);
+
+            t_resultado_traduccion traduccion = mmu_traducir(dir_logica, tamano_acceso, contexto->tabla_segmentos);
+            if(traduccion.seg_fault) {
+                log_error(logger, "PID: %u - Segmentation Fault en MOV_OUT - Dir Lógica: %u", contexto->pid, dir_logica);
+                contexto->seg_fault = true;
+                break;
+            }
+
+            uint32_t valor = registros_leer(contexto->registros, reg_origen);
+            escribir_en_memoria(traduccion.dir_fisica, &valor, tamano_acceso);
+            log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u", contexto->pid, traduccion.dir_fisica, valor);
+            break;
+        }
+        case INST_COPY_MEM: {
+            //COPY_MEM (Registro Tamaño): Copia N bytes desde SI hacia DI
+            char* reg_tamano = parametros[1];
+            uint32_t tamano = registros_leer(contexto->registros, reg_tamano);
+            uint32_t dir_origen  = registros_leer(contexto->registros, "SI");
+            uint32_t dir_destino = registros_leer(contexto->registros, "DI");
+
+            t_resultado_traduccion trad_origen = mmu_traducir(dir_origen,  tamano, contexto->tabla_segmentos);
+            t_resultado_traduccion trad_destino = mmu_traducir(dir_destino, tamano, contexto->tabla_segmentos);
+
+            if(trad_origen.seg_fault || trad_destino.seg_fault) {
+                log_error(logger, "PID: %u - Segmentation Fault en COPY_MEM", contexto->pid);
+                contexto->seg_fault = true;
+                break;
+            }
+
+            void* buffer = leer_de_memoria(trad_origen.dir_fisica, tamano);
+            if(buffer == NULL) {
+                log_error(logger, "PID: %u - Error al leer en COPY_MEM", contexto->pid);
+                break;
+            }
+            escribir_en_memoria(trad_destino.dir_fisica, buffer, tamano);
+            free(buffer);
+
+            log_info(logger, "PID: %u - Acción: COPY_MEM - Dir Física Origen: %u - Dir Física Destino: %u - Tamaño: %u", contexto->pid, trad_origen.dir_fisica, trad_destino.dir_fisica, tamano);
+            break;
+        }
         case INST_MUTEX_CREATE:
         case INST_MUTEX_LOCK:
         case INST_MUTEX_UNLOCK:

@@ -52,7 +52,7 @@ void* atender_kernel_memory(void* args){
         switch (paquete->codigo_operacion)
         {
         case ENVIO_TAM_MAX: {
-            leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
             break;
         }
@@ -136,7 +136,18 @@ void* atender_kernel_scheduler(void* args){
     }
 }
 
-//TODO
+//TODO no sé si falta algo más aca
 void* atender_memory_stick(void* args){
-    printf("hola");
+    t_data_memory_stick* memory_stick = (t_data_memory_stick*)args;
+    
+    //Solo para detectar desconexión del stick
+    t_paquete* paquete = recibir_paquete(memory_stick->socket);
+    if(paquete == NULL) {
+        log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
+    } 
+    else {
+        liberar_paquete(paquete);
+    }
+    
+    return NULL;
 }
