@@ -42,11 +42,11 @@ void contexto_enviar(t_contexto_cpu* contexto, t_codigo_operacion motivo) {
 }
 
 void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
-    contexto_enviar_basico(contexto, PROCESO_DESALOJADO);
+    contexto_enviar(contexto, PROCESO_DESALOJADO);
 }
 
 void contexto_enviar_seg_fault(t_contexto_cpu* contexto) {
-    contexto_enviar_basico(contexto, SEG_FAULT);
+    contexto_enviar(contexto, SEG_FAULT);
 }
 
 void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, char** parametros) {

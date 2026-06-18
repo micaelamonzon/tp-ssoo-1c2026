@@ -48,3 +48,9 @@ void registros_escribir(t_registro* registros, const char* nombre, uint32_t valo
         *(uint32_t*) registro->direccion = valor;
     }
 }
+
+size_t registros_obtener_tamano(t_registro* registros, const char* nombre) {
+    t_registro* registro = registros_buscar(registros, nombre);
+    if(registro == NULL) return sizeof(uint32_t);
+    return registro->tamanio;
+}
