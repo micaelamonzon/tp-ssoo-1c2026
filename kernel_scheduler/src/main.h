@@ -107,6 +107,10 @@ void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
 void* planificador_largo_plazo(void* arg);
+void gestionar_compactacion();
+void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano);
+void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento);
+
 
 void* planificador_corto_plazo(void* arg);
 t_pcb* seleccionar_proceso();

@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
     
     // Para BSOD
     pthread_t h_kernel_memory; 
-    pthread_create(&h_kernel_memory,NULL,escuchar_kernel_memory,NULL);
+    pthread_create(&h_kernel_memory,NULL,escuchar_kernel_memory,NULL); // chequear hilo (?)
     pthread_detach(h_kernel_memory);
 
 //-------------- SERVIDOR -----------------------
@@ -307,6 +307,29 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 free(nombre);
                 break;
         }
+        case MEM_ALLOC: {
+                uint32_t pid, id_segmento, tamano;
+                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+                leer_buffer(paquete->buffer, &id_segmento, sizeof(uint32_t));
+                leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
+
+                log_info(logger, "(%d) - Solicitó syscall: MEM_ALLOC", pid);
+
+                t_pcb* pcb = cpu->proceso_actual;
+                gestionar_mem_alloc(pcb, cpu, id_segmento, tamano);
+                break;
+            }
+        case MEM_FREE: {
+                uint32_t pid, id_segmento;
+                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+                leer_buffer(paquete->buffer, &id_segmento, sizeof(uint32_t));
+
+                log_info(logger, "(%d) - Solicitó syscall: MEM_FREE", pid);
+
+                t_pcb* pcb = cpu->proceso_actual;
+                gestionar_mem_free(pcb, cpu, id_segmento);
+                break;
+        }
     }
 
     liberar_paquete(paquete);
@@ -349,6 +372,55 @@ void atender_io(int socket, t_tipo_io tipo) {
     log_info(logger, " IO tipo %s lista", nombre);
 
     // completar para el checkpoint 3 
+}
+
+void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano) {
+    t_paquete* pedido = crear_paquete(CREAR_SEGMENTO);
+    pedido->buffer = crear_buffer(sizeof(uint32_t) * 3);
+    anadir_a_buffer(pedido->buffer, &pcb->pid,     sizeof(uint32_t));
+    anadir_a_buffer(pedido->buffer, &id_segmento,  sizeof(uint32_t));
+    anadir_a_buffer(pedido->buffer, &tamano,       sizeof(uint32_t));
+    enviar_paquete(pedido, socket_kernel_memory);
+    liberar_paquete(pedido);
+
+    t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
+
+    switch (respuesta->codigo_operacion) {
+        case OK:
+            despachar_proceso(pcb, cpu);
+            break;
+
+        case MEMORIA_INSUFICIENTE:
+            log_error(logger, "## (%d) - Memoria insuficiente para MEM_ALLOC", pcb->pid);
+            ejecutar_BSOD();
+            break;
+
+        case DESALOJAR_PROCESOS:
+            log_info(logger, "## Inicio de compactación");
+            gestionar_compactacion();
+            gestionar_mem_alloc(pcb, cpu, id_segmento, tamano);
+            break;
+
+        default:
+            log_error(logger, "Respuesta desconocida de KM en MEM_ALLOC");
+            break;
+    }
+
+    liberar_paquete(respuesta);
+}
+
+void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento) {
+    t_paquete* pedido = crear_paquete(ELIMINAR_SEGMENTO);
+    pedido->buffer = crear_buffer(sizeof(uint32_t) * 2);
+    anadir_a_buffer(pedido->buffer, &pcb->pid,    sizeof(uint32_t));
+    anadir_a_buffer(pedido->buffer, &id_segmento, sizeof(uint32_t));
+    enviar_paquete(pedido, socket_kernel_memory);
+    liberar_paquete(pedido);
+
+    t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
+    liberar_paquete(respuesta);
+
+    despachar_proceso(pcb, cpu);
 }
 
 // ----------------------------- PLANIFICADOR ----------------------------------
@@ -834,6 +906,11 @@ void* escuchar_kernel_memory(void* arg) {
                 ejecutar_BSOD();
                 break;
 
+            case INICIAR_COMPACTACION:
+                log_info(logger, "## Inicio de compactación");
+                gestionar_compactacion();
+                break;
+
             default:
                 log_error(logger, "Mensaje desconocido del Kernel Memory");
                 break;
@@ -843,6 +920,49 @@ void* escuchar_kernel_memory(void* arg) {
     }
     return NULL;
 }
+
+void gestionar_compactacion() {
+    pthread_mutex_lock(&mutex_lista_cpus);
+    for (int i = 0; i < list_size(lista_cpus); i++) {
+        t_cpu* cpu = list_get(lista_cpus, i);
+        if (cpu->ocupado && cpu->proceso_actual != NULL) {
+            t_paquete* paquete = crear_paquete(INTERRUMPIR_PROCESO);
+            paquete->buffer = crear_buffer(sizeof(uint32_t));
+            anadir_a_buffer(paquete->buffer, &cpu->proceso_actual->pid, sizeof(uint32_t));
+            enviar_paquete(paquete, cpu->socket);
+            liberar_paquete(paquete);
+
+            t_pcb* pcb = cpu->proceso_actual;
+            pcb->estado = READY;
+            log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb->pid);
+
+            pthread_mutex_lock(&mutex_cola_ready);
+            list_add_in_index(cola_ready, 0, pcb); // <- al principio
+            pthread_mutex_unlock(&mutex_cola_ready);
+
+            cpu->ocupado = false;
+            cpu->proceso_actual = NULL;
+            sem_post(&sem_cpus_libres);
+        }
+    }
+    pthread_mutex_unlock(&mutex_lista_cpus);
+
+    // km: podes compactar
+    t_paquete* ok = crear_paquete(OK);
+    ok->buffer = crear_buffer(0);
+    enviar_paquete(ok, socket_kernel_memory);
+    liberar_paquete(ok);
+
+    // km avisame q terminaste
+    t_paquete* fin = recibir_paquete(socket_kernel_memory);
+    liberar_paquete(fin);
+
+    log_info(logger, "## Fin de compactación");
+
+    // replanifico
+    sem_post(&sem_procesos_en_ready);
+}
+
 void ejecutar_BSOD(){
     log_error(logger," BSOD - Finalizando todos los procesos");
     // finalizo todos los procesos en todas las colas
