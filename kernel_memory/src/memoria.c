@@ -94,7 +94,7 @@ void crear_hueco(uint32_t base, uint32_t limite){
     t_hueco* hueco_anterior = NULL, *hueco_posterior =NULL;
     hueco_anterior = encontrar_hueco_libre_en_direccion(base-1);
     hueco_posterior = encontrar_hueco_libre_en_direccion(limite-1);
-
+    
     if(hueco_anterior && hueco_posterior==NULL){
         hueco_anterior->tamanio = limite - hueco_anterior->base + 1;
 
@@ -113,20 +113,10 @@ void crear_hueco(uint32_t base, uint32_t limite){
         nuevo_hueco->base = base;
         nuevo_hueco->tamanio = limite - base + 1;
         list_add(lista_huecos, nuevo_hueco);
-    }
-    //TODO
-    if(!(strcmp(allocation_strategy, "WORST"))){
-        evaluar_hueco_mas_grande();
-    }
-        
+    } 
         // TODO PROBARLO
     }
 
-void evaluar_hueco_mas_grande(){
-    //TODO
-    printf("Evaluando hueco más grande... shh es un mockeo");
-}
-    
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     t_list_iterator* iterador = list_iterator_create(lista_huecos);
     t_hueco* encontrado = NULL;

@@ -22,6 +22,8 @@ void *identificar_clientes(void *args)
             socket_kernel_scheduler = socket_cliente;
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
 
+            //TODO: inicializar estructuras de manejo de swap
+            
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
 
             break;

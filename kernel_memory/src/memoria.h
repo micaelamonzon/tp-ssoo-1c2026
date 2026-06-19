@@ -29,7 +29,6 @@ void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano);
 t_hueco* seleccionar_hueco(uint32_t tamano);
 t_hueco* buscar_hueco(t_list* lista_huecos, uint32_t tamano, f_comparador es_mejor);
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion);
-void evaluar_hueco_mas_grande();
 void crear_hueco(uint32_t base, uint32_t limite);
 void finalizar_programa();
 
