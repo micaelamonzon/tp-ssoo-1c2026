@@ -2,7 +2,9 @@
 
 //Administración de la lista de memory sticks
 
-void agregar_memory_stick(t_data_memory_stick* nuevo_ms, t_list* lista_data_memory_sticks) {
+void agregar_memory_stick(t_data_memory_stick* nuevo_ms, t_list* lista_data_memory_sticks, pthread_mutex_t* mutex_lista) {
+    pthread_mutex_lock(mutex_lista);
+
     uint32_t dir_inicio = 0;
     for(int i = 0; i < list_size(lista_data_memory_sticks); i++) {
         t_data_memory_stick* ms = list_get(lista_data_memory_sticks, i);
@@ -14,6 +16,8 @@ void agregar_memory_stick(t_data_memory_stick* nuevo_ms, t_list* lista_data_memo
     pthread_mutex_init(&(nuevo_ms->mutex_acceso_memory_stick), NULL);
 
     list_add(lista_data_memory_sticks, nuevo_ms);
+
+    pthread_mutex_unlock(mutex_lista);
 }
 
 t_data_memory_stick* obtener_memory_stick(uint32_t dir_fisica, t_list* lista_data_memory_sticks) {

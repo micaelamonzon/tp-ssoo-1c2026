@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include "globals.h"
 #include "ciclo.h"
-#include <utils/manejo_sticks.h>
+#include <utils/acceso_memoria.h>
 
 void conexion_kernel_scheduler();
 void conexion_kernel_memory();

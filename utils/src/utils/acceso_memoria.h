@@ -27,11 +27,11 @@ typedef enum {
 } t_op_memoria;
 
 //Administración de la lista de Memory Sticks
-void agregar_memory_stick(t_data_memory_stick*, t_list*);
+void agregar_memory_stick(t_data_memory_stick*, t_list*, pthread_mutex_t*);
 t_data_memory_stick* obtener_memory_stick(uint32_t, t_list*);
 
 //Acceso a la memoria distribuida en los Memory Sticks
-void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista);
-bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista);
+void* leer_de_memoria(uint32_t, uint32_t, t_list*, pthread_mutex_t*);
+bool escribir_en_memoria(uint32_t, void*, uint32_t, t_list*, pthread_mutex_t*);
 
 #endif
