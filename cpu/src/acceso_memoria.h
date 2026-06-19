@@ -15,7 +15,14 @@ typedef enum {
     MEM_ESCRIBIR
 } t_op_memoria;
 
-void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio);
-bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio);
+bool procesar_acceso_memoria(t_op_memoria, uint32_t, void*, uint32_t);
+t_data_memory_stick* buscar_memory_stick(uint32_t);
+uint32_t calcular_bytes_a_transferir(t_data_memory_stick*, uint32_t, uint32_t); 
+t_paquete* armar_paquete_acceso(t_op_memoria, uint32_t, uint32_t, void*, uint32_t);
+t_paquete* enviar_y_recibir_respuesta(t_paquete*, int);
+bool respuesta_es_valida(t_op_memoria, t_paquete*);
+void aplicar_resultado(t_op_memoria, t_paquete*, void*, uint32_t, uint32_t);
+void* leer_de_memoria(uint32_t, uint32_t);
+bool escribir_en_memoria(uint32_t, void*, uint32_t);
 
 #endif
