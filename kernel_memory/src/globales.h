@@ -18,7 +18,6 @@ extern pthread_mutex_t mutex_lista_procesos;
 extern t_list* lista_huecos;
 extern t_list* lista_memory_sticks;
 extern t_list* lista_procesos;
-extern int total_memoria;
 
 
 //Sockets

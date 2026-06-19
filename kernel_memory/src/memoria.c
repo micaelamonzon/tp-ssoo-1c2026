@@ -4,7 +4,7 @@ static pthread_mutex_t mutex_tabla_huecos;
 static pthread_mutex_t mutex_tabla_memory_stick;
 
 void inicializar_memoria(){
-    lista_memory_sticks = list_create();
+    lista_data_memory_sticks = list_create();
     lista_huecos = list_create();
     inicializar_lista_proceso();
     pthread_mutex_init(&mutex_tabla_huecos, NULL);
@@ -55,7 +55,7 @@ static bool comparador_worst(t_hueco* candidato, t_hueco* actual_mejor) {
 }
 
 // Devuelve un hueco libre en base a un tamaño, utilizando el algoritmo de alocación indicado en configuración. Si no encuentra devuelve NULL
-t_hueco* seleccionar_hueco(char* allocation_strategy, uint32_t tamano){
+t_hueco* seleccionar_hueco(uint32_t tamano){
     t_hueco* hueco_seleccionado = NULL ;
 
     if(!(strcmp(allocation_strategy, "BEST"))){

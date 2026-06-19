@@ -256,7 +256,7 @@ void *atender_scheduler(void *arg)
             }
             
             // Selecionar hueco
-            t_hueco* hueco_disponible = seleccionar_hueco("BEST", tamano);
+            t_hueco* hueco_disponible = seleccionar_hueco(tamano);
             if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
                 t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);

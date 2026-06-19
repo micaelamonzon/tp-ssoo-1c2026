@@ -11,7 +11,6 @@ pthread_mutex_t mutex_lista_memory_sticks;
 pthread_mutex_t mutex_lista_procesos;
 
 //Memoria
-int total_memoria;
 uint16_t segment_max_size;
 
 //Sockets

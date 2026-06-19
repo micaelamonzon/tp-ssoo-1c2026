@@ -26,7 +26,7 @@ int total_memoria_disponible();
 void inicializar_memoria();
 
 void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano);
-t_hueco* seleccionar_hueco(char* allocation_strategy, uint32_t tamano);
+t_hueco* seleccionar_hueco(uint32_t tamano);
 t_hueco* buscar_hueco(t_list* lista_huecos, uint32_t tamano, f_comparador es_mejor);
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion);
 void evaluar_hueco_mas_grande();
