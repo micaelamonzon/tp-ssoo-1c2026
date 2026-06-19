@@ -1,59 +1,5 @@
 #include "acceso_memoria.h"
 
-static bool procesar_acceso_memoria(t_op_memoria, uint32_t, void*, uint32_t);
-static t_data_memory_stick* buscar_memory_stick(uint32_t);
-static uint32_t calcular_bytes_a_transferir(t_data_memory_stick*, uint32_t, uint32_t); 
-static t_paquete* armar_paquete_acceso(t_op_memoria, uint32_t, uint32_t, void*, uint32_t);
-static t_paquete* enviar_y_recibir_respuesta(t_paquete*, t_data_memory_stick*);
-static bool respuesta_es_valida(t_op_memoria, t_paquete*);
-static void aplicar_resultado(t_op_memoria, t_paquete*, void*, uint32_t, uint32_t);
-
-static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamanio) {
-    uint32_t bytes_procesados = 0;
-
-    //Recorre toda la operación en chunks, dividiéndola entre los memory sticks necesarios
-    while(bytes_procesados < tamanio) {
-        uint32_t dir_actual = dir_fisica + bytes_procesados;
-
-        //Busca el memory stick correspondiente a la dirección actual
-        t_data_memory_stick* memory_stick = buscar_memory_stick(dir_actual);
-        if(memory_stick == NULL) {
-            log_error(logger, "No se encontró memory stick para dirección física %u", dir_actual);
-            return false;
-        }
-
-        //Calcula cuántos bytes se pueden transferir sin salir del rango de este stick
-        uint32_t bytes_a_transferir = calcular_bytes_a_transferir(memory_stick, dir_actual, tamanio - bytes_procesados);
-
-        //Traduce la dirección física a dirección relativa dentro del stick
-        uint32_t dir_en_stick = dir_actual - memory_stick->dir_inicio;
-
-        //Arma el paquete con la porción correspondiente del buffer (lectura o escritura)
-        t_paquete* paquete = armar_paquete_acceso(op, dir_en_stick, bytes_a_transferir, buffer_datos, bytes_procesados);
-
-        //Envía la request al stick y espera la respuesta
-        t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, memory_stick);
-        liberar_paquete(paquete);
-
-        //Verifica que la respuesta sea válida según la operación realizada
-        if(!respuesta_es_valida(op, respuesta)) {
-            log_error(logger, "Respuesta inválida (op=%d, dir_en_stick=%u)", op, dir_en_stick);
-            if(respuesta) liberar_paquete(respuesta);
-            return false;
-        }
-
-        //En caso de lectura, copia los datos recibidos en la posición correcta del buffer final
-        aplicar_resultado(op, respuesta, buffer_datos, bytes_procesados, bytes_a_transferir);
-        liberar_paquete(respuesta);
-
-        //Avanza la cantidad de bytes ya procesados
-        bytes_procesados += bytes_a_transferir;
-    }
-
-    //Si todas las partes fueron exitosas, la operación completa se considera OK
-    return true;
-}
-
 static t_data_memory_stick* buscar_memory_stick(uint32_t dir_fisica) {
     pthread_mutex_lock(&mutex_lista_memory_sticks);
     t_data_memory_stick* memory_stick = obtener_memory_stick(dir_fisica, lista_data_memory_sticks);
@@ -105,6 +51,52 @@ static void aplicar_resultado(t_op_memoria op, t_paquete* respuesta, void* buffe
     if(op == MEM_LEER) {
         leer_buffer(respuesta->buffer, (uint8_t*)buffer_datos + offset, bytes_a_transferir);
     }
+}
+
+static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamanio) {
+    uint32_t bytes_procesados = 0;
+
+    //Recorre toda la operación en partes, dividiéndola entre los memory sticks necesarios
+    while(bytes_procesados < tamanio) {
+        uint32_t dir_actual = dir_fisica + bytes_procesados;
+
+        //Busca el memory stick correspondiente a la dirección actual
+        t_data_memory_stick* memory_stick = buscar_memory_stick(dir_actual);
+        if(memory_stick == NULL) {
+            log_error(logger, "No se encontró memory stick para dirección física %u", dir_actual);
+            return false;
+        }
+
+        //Calcula cuántos bytes se pueden transferir sin salir del rango de este stick
+        uint32_t bytes_a_transferir = calcular_bytes_a_transferir(memory_stick, dir_actual, tamanio - bytes_procesados);
+
+        //Traduce la dirección física a dirección relativa dentro del stick
+        uint32_t dir_en_stick = dir_actual - memory_stick->dir_inicio;
+
+        //Arma el paquete con la porción correspondiente del buffer (lectura o escritura)
+        t_paquete* paquete = armar_paquete_acceso(op, dir_en_stick, bytes_a_transferir, buffer_datos, bytes_procesados);
+
+        //Envía la request al stick y espera la respuesta
+        t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, memory_stick);
+        liberar_paquete(paquete);
+
+        //Verifica que la respuesta sea válida según la operación realizada
+        if(!respuesta_es_valida(op, respuesta)) {
+            log_error(logger, "Respuesta inválida (op=%d, dir_en_stick=%u)", op, dir_en_stick);
+            if(respuesta) liberar_paquete(respuesta);
+            return false;
+        }
+
+        //En caso de lectura, copia los datos recibidos en la posición correcta del buffer final
+        aplicar_resultado(op, respuesta, buffer_datos, bytes_procesados, bytes_a_transferir);
+        liberar_paquete(respuesta);
+
+        //Avanza la cantidad de bytes ya procesados
+        bytes_procesados += bytes_a_transferir;
+    }
+
+    //Si todas las partes fueron exitosas, la operación completa se considera OK
+    return true;
 }
 
 void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio) {

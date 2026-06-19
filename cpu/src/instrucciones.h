@@ -12,7 +12,7 @@
 
 extern t_log* logger;
 
-typedef struct t_contexto_cpu t_contexto_cpu; //Esto se debe a dependencia circular
+typedef struct t_contexto_cpu t_contexto_cpu; 
 
 typedef struct t_params_io {
     uint32_t dir_fisica;
@@ -40,6 +40,12 @@ typedef enum t_instruccion {
     INST_MEM_FREE,
     INST_UNKNOWN
 } t_instruccion;
+
+//Estructura interna para el diccionario de instrucciones
+typedef struct {
+    const char* nombre;
+    t_instruccion op_code;
+} t_mapeo_instruccion;
 
 t_instruccion decode_op(char*);
 bool es_syscall(t_instruccion);

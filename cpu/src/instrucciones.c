@@ -1,38 +1,28 @@
 #include "instrucciones.h"
 
+static const t_mapeo_instruccion tabla_instrucciones[] = {
+    {"SET", INST_SET}, {"SUM", INST_SUM}, {"SUB", INST_SUB},
+    {"JNZ", INST_JNZ}, {"NOOP", INST_NOOP}, {"EXIT", INST_EXIT},
+    {"STDIN", INST_STDIN}, {"STDOUT", INST_STDOUT}, {"SLEEP", INST_SLEEP},
+    {"MUTEX_CREATE", INST_MUTEX_CREATE}, {"MUTEX_LOCK", INST_MUTEX_LOCK},
+    {"MUTEX_UNLOCK", INST_MUTEX_UNLOCK}, {"INIT_PROC", INST_INIT_PROC},
+    {"MOV_IN", INST_MOV_IN}, {"MOV_OUT", INST_MOV_OUT},
+    {"COPY_MEM", INST_COPY_MEM}, {"MEM_ALLOC", INST_MEM_ALLOC},
+    {"MEM_FREE", INST_MEM_FREE}
+};
+
 t_instruccion decode_op(char* op) {
-    if (strcmp(op, "SET") == 0) return INST_SET;
-    if (strcmp(op, "SUM") == 0) return INST_SUM;
-    if (strcmp(op, "SUB") == 0) return INST_SUB;
-    if (strcmp(op, "JNZ") == 0) return INST_JNZ;
-    if (strcmp(op, "NOOP") == 0) return INST_NOOP;
-    if (strcmp(op, "EXIT") == 0) return INST_EXIT;
-    if (strcmp(op, "STDIN") == 0) return INST_STDIN;
-    if (strcmp(op, "STDOUT") == 0) return INST_STDOUT;
-    if (strcmp(op, "SLEEP") == 0) return INST_SLEEP;
-    if (strcmp(op, "MUTEX_CREATE") == 0) return INST_MUTEX_CREATE;
-    if (strcmp(op, "MUTEX_LOCK") == 0) return INST_MUTEX_LOCK;
-    if (strcmp(op, "MUTEX_UNLOCK") == 0) return INST_MUTEX_UNLOCK;
-    if (strcmp(op, "INIT_PROC") == 0) return INST_INIT_PROC;
-    if (strcmp(op, "MOV_IN") == 0) return INST_MOV_IN;
-    if (strcmp(op, "MOV_OUT") == 0) return INST_MOV_OUT;
-    if (strcmp(op, "COPY_MEM") == 0) return INST_COPY_MEM;
-    if (strcmp(op, "MEM_ALLOC") == 0) return INST_MEM_ALLOC;
-    if (strcmp(op, "MEM_FREE") == 0) return INST_MEM_FREE;
+    size_t num_instrucciones = sizeof(tabla_instrucciones) / sizeof(tabla_instrucciones[0]);
+    for (size_t i = 0; i < num_instrucciones; i++) {
+        if (strcmp(op, tabla_instrucciones[i].nombre) == 0) {
+            return tabla_instrucciones[i].op_code;
+        }
+    }
     return INST_UNKNOWN;
 }
 
 bool es_syscall(t_instruccion op_code) {
-    return op_code == INST_EXIT ||
-           op_code == INST_STDOUT ||
-           op_code == INST_STDIN ||
-           op_code == INST_SLEEP ||
-           op_code == INST_MUTEX_CREATE ||
-           op_code == INST_MUTEX_LOCK ||
-           op_code == INST_MUTEX_UNLOCK ||
-           op_code == INST_INIT_PROC ||
-           op_code == INST_MEM_ALLOC ||
-           op_code == INST_MEM_FREE;
+    return obtener_cop_syscall(op_code) != PROCESO_DESALOJADO;
 }
 
 t_codigo_operacion obtener_cop_syscall(t_instruccion op) {
@@ -51,6 +41,25 @@ t_codigo_operacion obtener_cop_syscall(t_instruccion op) {
     }
 }
 
+static bool traducir(t_contexto_cpu* contexto, uint32_t dir_logica, uint32_t tamano, t_resultado_traduccion* traduccion, const char* instruccion) {
+    *traduccion = mmu_traducir(dir_logica, tamano, contexto->tabla_segmentos);
+    if (traduccion->seg_fault) {
+        log_error(logger, "PID: %u - Segmentation Fault en %s - Dir Lógica: %u", contexto->pid, instruccion, dir_logica);
+        contexto->seg_fault = true;
+        return false;
+    }
+    return true;
+}
+
+static uint32_t op_sum(uint32_t a, uint32_t b) { return a + b; }
+static uint32_t op_sub(uint32_t a, uint32_t b) { return a - b; }
+
+static void ejecutar_operacion_binaria(t_contexto_cpu* contexto, char** parametros, uint32_t (*operacion)(uint32_t, uint32_t)) {
+    uint32_t reg1 = registros_leer(contexto->registros, parametros[1]);
+    uint32_t reg2 = registros_leer(contexto->registros, parametros[2]);
+    registros_escribir(contexto->registros, parametros[1], operacion(reg1, reg2));
+}
+
 void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto, t_params_io* params_io) {
     switch(op_code) {
         case INST_NOOP: //No hace nada, solo consume ciclo
@@ -60,18 +69,12 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             registros_escribir(contexto->registros, parametros[1], valor);
             break;
         }
-        case INST_SUM: {
-            uint32_t reg1 = registros_leer(contexto->registros, parametros[1]);
-            uint32_t reg2 = registros_leer(contexto->registros, parametros[2]);
-            registros_escribir(contexto->registros, parametros[1], reg1 + reg2);
+        case INST_SUM:
+            ejecutar_operacion_binaria(contexto, parametros, op_sum);
             break;
-        }
-        case INST_SUB: {
-            uint32_t reg1 = registros_leer(contexto->registros, parametros[1]);
-            uint32_t reg2 = registros_leer(contexto->registros, parametros[2]);
-            registros_escribir(contexto->registros, parametros[1], reg1 - reg2);
+        case INST_SUB:
+            ejecutar_operacion_binaria(contexto, parametros, op_sub);
             break;
-        }
         case INST_JNZ: {
             uint32_t reg = registros_leer(contexto->registros, parametros[1]);
             if(reg != 0) {
@@ -81,15 +84,12 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             break;
         }
         case INST_MOV_IN: {
-            //MOV_IN (Registro Datos): Lee de la dir lógica en SI y guarda en el registro
             char* reg_destino = parametros[1];
             uint32_t dir_logica = registros_leer(contexto->registros, "SI");
             uint32_t tamano_acceso = registros_obtener_tamano(contexto->registros, reg_destino);
 
-            t_resultado_traduccion traduccion = mmu_traducir(dir_logica, tamano_acceso, contexto->tabla_segmentos);
-            if(traduccion.seg_fault) {
-                log_error(logger, "PID: %u - Segmentation Fault en MOV_IN - Dir Lógica: %u", contexto->pid, dir_logica);
-                contexto->seg_fault = true;
+            t_resultado_traduccion traduccion;
+            if (!traducir(contexto, dir_logica, tamano_acceso, &traduccion, "MOV_IN")) {
                 break;
             }
 
@@ -108,15 +108,12 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             break;
         }
         case INST_MOV_OUT: {
-            //MOV_OUT (Registro Datos): Escribe el valor del registro en la dir lógica en DI
             char* reg_origen = parametros[1];
             uint32_t dir_logica = registros_leer(contexto->registros, "DI");
             uint32_t tamano_acceso = registros_obtener_tamano(contexto->registros, reg_origen);
 
-            t_resultado_traduccion traduccion = mmu_traducir(dir_logica, tamano_acceso, contexto->tabla_segmentos);
-            if(traduccion.seg_fault) {
-                log_error(logger, "PID: %u - Segmentation Fault en MOV_OUT - Dir Lógica: %u", contexto->pid, dir_logica);
-                contexto->seg_fault = true;
+            t_resultado_traduccion traduccion;
+            if (!traducir(contexto, dir_logica, tamano_acceso, &traduccion, "MOV_OUT")) {
                 break;
             }
 
@@ -126,18 +123,14 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             break;
         }
         case INST_COPY_MEM: {
-            //COPY_MEM (Registro Tamaño): Copia N bytes desde SI hacia DI
             char* reg_tamano = parametros[1];
             uint32_t tamano = registros_leer(contexto->registros, reg_tamano);
             uint32_t dir_origen  = registros_leer(contexto->registros, "SI");
             uint32_t dir_destino = registros_leer(contexto->registros, "DI");
 
-            t_resultado_traduccion trad_origen = mmu_traducir(dir_origen, tamano, contexto->tabla_segmentos);
-            t_resultado_traduccion trad_destino = mmu_traducir(dir_destino, tamano, contexto->tabla_segmentos);
-
-            if(trad_origen.seg_fault || trad_destino.seg_fault) {
-                log_error(logger, "PID: %u - Segmentation Fault en COPY_MEM", contexto->pid);
-                contexto->seg_fault = true;
+            t_resultado_traduccion trad_origen, trad_destino;
+            if (!traducir(contexto, dir_origen, tamano, &trad_origen, "COPY_MEM (Origen)") ||
+                !traducir(contexto, dir_destino, tamano, &trad_destino, "COPY_MEM (Destino)")) {
                 break;
             }
 
@@ -155,14 +148,12 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         }
         case INST_STDOUT:
         case INST_STDIN: {
-            //No las ejectuta simplemente pasa la dirección lógica a física
+            //No las ejecuta simplemente pasa la dirección lógica a física
             uint32_t dir_logica = registros_leer(contexto->registros, parametros[1]);
             uint32_t tamanio = registros_leer(contexto->registros, parametros[2]);
 
-            t_resultado_traduccion traduccion = mmu_traducir(dir_logica, tamanio, contexto->tabla_segmentos);
-            if(traduccion.seg_fault) {
-                log_error(logger, "PID: %u - Segmentation Fault en %s - Dir Lógica: %u", contexto->pid, parametros[0], dir_logica);
-                contexto->seg_fault = true;
+            t_resultado_traduccion traduccion;
+            if (!traducir(contexto, dir_logica, tamanio, &traduccion, parametros[0])) {
                 break;
             }
             
