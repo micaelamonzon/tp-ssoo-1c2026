@@ -62,7 +62,7 @@ static void ejecutar_operacion(t_contexto_cpu* contexto, char** parametros, uint
 
 void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_cpu* contexto, t_params_io* params_io) {
     switch(op_code) {
-        case INST_NOOP: //No hace nada, solo consume ciclo
+        case INST_NOOP:
             break;
         case INST_SET: {
             uint32_t valor = atoi(parametros[2]);
@@ -93,7 +93,7 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
                 break;
             }
 
-            void* valor_leido = leer_de_memoria(traduccion.dir_fisica, tamano_acceso);
+            void* valor_leido = leer_de_memoria(traduccion.dir_fisica, tamano_acceso, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             if(valor_leido == NULL) {
                 log_error(logger, "PID: %u - Error al leer memoria física: %u", contexto->pid, traduccion.dir_fisica);
                 break;
@@ -118,7 +118,7 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             }
 
             uint32_t valor = registros_leer(contexto->registros, reg_origen);
-            escribir_en_memoria(traduccion.dir_fisica, &valor, tamano_acceso);
+            escribir_en_memoria(traduccion.dir_fisica, &valor, tamano_acceso, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             log_info(logger, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u", contexto->pid, traduccion.dir_fisica, valor);
             break;
         }
@@ -134,12 +134,12 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
                 break;
             }
 
-            void* buffer = leer_de_memoria(trad_origen.dir_fisica, tamano);
+            void* buffer = leer_de_memoria(trad_origen.dir_fisica, tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             if(buffer == NULL) {
                 log_error(logger, "PID: %u - Error al leer en COPY_MEM", contexto->pid);
                 break;
             }
-            escribir_en_memoria(trad_destino.dir_fisica, buffer, tamano);
+            escribir_en_memoria(trad_destino.dir_fisica, buffer, tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             free(buffer);
 
             log_info(logger, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u bytes", contexto->pid, trad_origen.dir_fisica, tamano);
@@ -148,7 +148,6 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         }
         case INST_STDOUT:
         case INST_STDIN: {
-            //No las ejecuta simplemente pasa la dirección lógica a física
             uint32_t dir_logica = registros_leer(contexto->registros, parametros[1]);
             uint32_t tamanio = registros_leer(contexto->registros, parametros[2]);
 
@@ -168,7 +167,7 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
         case INST_MEM_FREE:
         case INST_SLEEP:
         case INST_INIT_PROC:
-        case INST_EXIT: //Las maneja el ciclo de instrucción como desalojos/syscalls
+        case INST_EXIT:
             break;
         default:
             log_error(logger, "PID: %u - Instrucción desconocida: %s", contexto->pid, parametros[0]);
