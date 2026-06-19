@@ -116,18 +116,32 @@ void *atender_cpu(void *arg)
 
         switch (paquete->codigo_operacion)
         {
-        case SOLICITAR_CONTEXTO:
+        case SOLICITAR_CONTEXTO: {
             uint32_t pid;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             t_proceso_memoria *proceso = buscar_proceso(pid);
+            
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
-            paquete_aux->buffer = crear_buffer(tamano_buffer_registros());
+            paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso));
             aniadir_paquete_registros(paquete_aux, proceso->registros);
+            aniadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos); //todo
             enviar_paquete(paquete_aux, socket_cpu);
 
+            log_info(logger, "[KERNEL MEMORY] Se envio el contexto del proceso %u",pid);
             liberar_paquete(paquete_aux);
-
+            // TODO PRueba
             break;
+        }
+        case ACTUALIZAR_CONTEXTO: {
+            uint32_t pid;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            t_proceso_memoria *proceso = buscar_proceso(pid);
+
+            actualizar_contexto(proceso, paquete);
+            log_info(logger, "[KERNEL MEMORY] Se actualizo el contexto del proceso %u",pid);
+            //TODO PRUEBA
+            break;
+        }
         case LEER_MEM:
         {
             t_mensaje_memoria mensaje_memoria;
