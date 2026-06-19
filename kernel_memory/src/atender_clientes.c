@@ -22,8 +22,6 @@ void *identificar_clientes(void *args)
             socket_kernel_scheduler = socket_cliente;
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
 
-            //TODO: inicializar estructuras de manejo de swap
-            
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
 
             break;
@@ -31,7 +29,7 @@ void *identificar_clientes(void *args)
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
-
+            //TODO: inicializar estructuras de manejo de swap
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             break;
 
@@ -249,11 +247,12 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
 
+            //TODO: duda, les tengo que mandar la data denuevo?
             if(tamano < total_memoria_disponible()){
                 t_paquete* nuevo_paquete = crear_paquete(MEMORIA_INSUFICIENTE);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
                 log_error(logger, "No hay memoria suficiente para crear segmento %u  del proceso %u", id, pid);
-                free(nuevo_paquete);
+                
                 break;
             }
             
@@ -263,7 +262,7 @@ void *atender_scheduler(void *arg)
                 t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
                 log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
-                free(nuevo_paquete);
+                
                 break;
             }
 
@@ -292,6 +291,10 @@ void *atender_scheduler(void *arg)
             eliminar_segmento(proc_aux, seg_aux);
             break;
         
+        case COMPACTAR:
+            //TODO: sincronización
+            compactar_memoria();
+            break;
         case OK:
             break;
         default:

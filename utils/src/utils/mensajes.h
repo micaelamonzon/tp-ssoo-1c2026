@@ -49,6 +49,7 @@ typedef enum {
     MEMORIA_INSUFICIENTE,
     DESALOJAR_PROCESOS,
     MEM_CORRUPT,
+    COMPACTAR,
     // syscalls
     SLEEP,
     STDIN,
