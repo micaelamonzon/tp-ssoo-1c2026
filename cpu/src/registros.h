@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include <string.h>
 #include <utils/contexto.h>
 
 #define CANT_REGISTROS 11

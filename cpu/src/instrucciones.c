@@ -54,7 +54,7 @@ static bool traducir(t_contexto_cpu* contexto, uint32_t dir_logica, uint32_t tam
 static uint32_t op_sum(uint32_t a, uint32_t b) { return a + b; }
 static uint32_t op_sub(uint32_t a, uint32_t b) { return a - b; }
 
-static void ejecutar_operacion_binaria(t_contexto_cpu* contexto, char** parametros, uint32_t (*operacion)(uint32_t, uint32_t)) {
+static void ejecutar_operacion(t_contexto_cpu* contexto, char** parametros, uint32_t (*operacion)(uint32_t, uint32_t)) {
     uint32_t reg1 = registros_leer(contexto->registros, parametros[1]);
     uint32_t reg2 = registros_leer(contexto->registros, parametros[2]);
     registros_escribir(contexto->registros, parametros[1], operacion(reg1, reg2));
@@ -70,10 +70,10 @@ void ejecutar_instruccion(t_instruccion op_code, char** parametros, t_contexto_c
             break;
         }
         case INST_SUM:
-            ejecutar_operacion_binaria(contexto, parametros, op_sum);
+            ejecutar_operacion(contexto, parametros, op_sum);
             break;
         case INST_SUB:
-            ejecutar_operacion_binaria(contexto, parametros, op_sub);
+            ejecutar_operacion(contexto, parametros, op_sub);
             break;
         case INST_JNZ: {
             uint32_t reg = registros_leer(contexto->registros, parametros[1]);

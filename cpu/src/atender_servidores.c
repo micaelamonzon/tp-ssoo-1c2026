@@ -144,6 +144,7 @@ void* atender_memory_stick(void* args){
     t_paquete* paquete = recibir_paquete(memory_stick->socket);
     if(paquete == NULL) {
         log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
+        pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
     } 
     else {
         liberar_paquete(paquete);
