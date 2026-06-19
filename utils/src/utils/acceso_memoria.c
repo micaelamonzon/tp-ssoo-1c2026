@@ -1,9 +1,9 @@
 #include "acceso_memoria.h"
 
-static t_data_memory_stick* buscar_memory_stick(uint32_t dir_fisica) {
-    pthread_mutex_lock(&mutex_lista_memory_sticks);
-    t_data_memory_stick* memory_stick = obtener_memory_stick(dir_fisica, lista_data_memory_sticks);
-    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+static t_data_memory_stick* buscar_memory_stick(uint32_t dir_fisica, t_list* lista, pthread_mutex_t* mutex_lista) {
+    pthread_mutex_lock(mutex_lista);
+    t_data_memory_stick* memory_stick = obtener_memory_stick(dir_fisica, lista);
+    pthread_mutex_unlock(mutex_lista);
     return memory_stick;
 }
 
@@ -53,7 +53,7 @@ static void aplicar_resultado(t_op_memoria op, t_paquete* respuesta, void* buffe
     }
 }
 
-static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamanio) {
+static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista) {
     uint32_t bytes_procesados = 0;
 
     //Recorre toda la operación en partes, dividiéndola entre los memory sticks necesarios
@@ -61,7 +61,7 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
         uint32_t dir_actual = dir_fisica + bytes_procesados;
 
         //Busca el memory stick correspondiente a la dirección actual
-        t_data_memory_stick* memory_stick = buscar_memory_stick(dir_actual);
+        t_data_memory_stick* memory_stick = buscar_memory_stick(dir_actual, lista, mutex_lista);
         if(memory_stick == NULL) {
             log_error(logger, "No se encontró memory stick para dirección física %u", dir_actual);
             return false;
@@ -99,14 +99,14 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
     return true;
 }
 
-void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio) {
+void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista) {
     void* resultado = malloc(tamanio);
     if(resultado == NULL) {
         log_error(logger, "Leer de memoria: malloc falló para %u bytes", tamanio);
         return NULL;
     }
 
-    if(!procesar_acceso_memoria(MEM_LEER, dir_fisica, resultado, tamanio)) {
+    if(!procesar_acceso_memoria(MEM_LEER, dir_fisica, resultado, tamanio, lista, mutex_lista)) {
         free(resultado);
         return NULL;
     }
@@ -115,8 +115,8 @@ void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio) {
     return resultado;
 }
 
-bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio) {
-    if(!procesar_acceso_memoria(MEM_ESCRIBIR, dir_fisica, datos, tamanio)) {
+bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista) {
+    if(!procesar_acceso_memoria(MEM_ESCRIBIR, dir_fisica, datos, tamanio, lista, mutex_lista)) {
         return false;
     }
 

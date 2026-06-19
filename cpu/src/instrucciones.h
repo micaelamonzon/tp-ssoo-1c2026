@@ -8,7 +8,7 @@
 #include "manejar_contexto.h"
 #include <utils/contexto.h>
 #include "mmu.h"
-#include "acceso_memoria.h"
+#include <utils/acceso_memoria.h>
 
 extern t_log* logger;
 
