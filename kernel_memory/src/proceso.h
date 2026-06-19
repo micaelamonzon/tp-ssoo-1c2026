@@ -36,4 +36,7 @@ char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);
 void suspender_proceso(int pid);
 void restaurar_proceso(int pid);
 
+void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* buffer);
+int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso);
+
 #endif
