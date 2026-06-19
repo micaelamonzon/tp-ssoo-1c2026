@@ -1,5 +1,13 @@
 #include "acceso_memoria.h"
 
+static bool procesar_acceso_memoria(t_op_memoria, uint32_t, void*, uint32_t);
+static t_data_memory_stick* buscar_memory_stick(uint32_t);
+static uint32_t calcular_bytes_a_transferir(t_data_memory_stick*, uint32_t, uint32_t); 
+static t_paquete* armar_paquete_acceso(t_op_memoria, uint32_t, uint32_t, void*, uint32_t);
+static t_paquete* enviar_y_recibir_respuesta(t_paquete*, t_data_memory_stick*);
+static bool respuesta_es_valida(t_op_memoria, t_paquete*);
+static void aplicar_resultado(t_op_memoria, t_paquete*, void*, uint32_t, uint32_t);
+
 static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamanio) {
     uint32_t bytes_procesados = 0;
 
