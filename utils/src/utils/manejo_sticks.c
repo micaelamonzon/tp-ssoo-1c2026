@@ -7,6 +7,10 @@ void agregar_memory_stick(t_data_memory_stick* nuevo_ms, t_list* lista_data_memo
         dir_inicio += ms->tamano;
     }
     nuevo_ms->dir_inicio = dir_inicio;
+    
+    //Inicializamos el mutex propio de este Memory Stick
+    pthread_mutex_init(&(nuevo_ms->mutex_acceso_memory_stick), NULL); 
+    
     list_add(lista_data_memory_sticks, nuevo_ms);
 }
 

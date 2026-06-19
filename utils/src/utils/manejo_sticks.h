@@ -12,6 +12,7 @@ typedef struct {
     uint32_t dir_inicio;  //Dirección física donde inicia el MS en el espacio total de memoria
     char* ip;
     char* puerto;
+    pthread_mutex_t mutex_acceso_memory_stick;
 } t_data_memory_stick;
 
 void agregar_memory_stick(t_data_memory_stick*, t_list*);

@@ -24,7 +24,7 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
         t_paquete* paquete = armar_paquete_acceso(op, dir_en_stick, bytes_a_transferir, buffer_datos, bytes_procesados);
 
         //Envía la request al stick y espera la respuesta
-        t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, memory_stick->socket);
+        t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, memory_stick);
         liberar_paquete(paquete);
 
         //Verifica que la respuesta sea válida según la operación realizada
@@ -79,11 +79,11 @@ static t_paquete* armar_paquete_acceso(t_op_memoria op, uint32_t dir_en_stick, u
     return paquete;
 }
 
-static t_paquete* enviar_y_recibir_respuesta(t_paquete* paquete, int socket) {
-    pthread_mutex_lock(&mutex_acceso_memory_sticks);
-    enviar_paquete(paquete, socket);
-    t_paquete* respuesta = recibir_paquete(socket);
-    pthread_mutex_unlock(&mutex_acceso_memory_sticks);
+static t_paquete* enviar_y_recibir_respuesta(t_paquete* paquete, t_data_memory_stick* memory_stick) {
+    pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
+    enviar_paquete(paquete, memory_stick->socket);
+    t_paquete* respuesta = recibir_paquete(memory_stick->socket);
+    pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
     return respuesta;
 }
 

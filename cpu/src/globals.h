@@ -36,7 +36,7 @@ extern t_list* lista_data_memory_sticks;
 //Mutex
 extern pthread_mutex_t mutex_lista_memory_sticks;
 extern pthread_mutex_t mutex_interrupcion;
-extern pthread_mutex_t mutex_acceso_memory_sticks;
+//TODO eliminar esto: extern pthread_mutex_t mutex_acceso_memory_sticks;
 
 //Semaforo
 extern sem_t sem_cpu_libre;

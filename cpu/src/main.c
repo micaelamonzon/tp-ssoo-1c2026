@@ -36,7 +36,7 @@ int main(int argc, char* argv[]) {
     sem_init(&sem_cpu_libre, 0, 1);
     pthread_mutex_init(&mutex_interrupcion, NULL);
     pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
-    pthread_mutex_init(&mutex_acceso_memory_sticks, NULL);
+    //TODO eliminar esto: pthread_mutex_init(&mutex_acceso_memory_sticks, NULL);
 
     // Thread que se encarga de K.M
     pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory, NULL);
@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
     sem_destroy(&sem_cpu_libre);
     pthread_mutex_destroy(&mutex_interrupcion);
     pthread_mutex_destroy(&mutex_lista_memory_sticks);
-    pthread_mutex_destroy(&mutex_acceso_memory_sticks);
+    //TODO eliminar esto: pthread_mutex_destroy(&mutex_acceso_memory_sticks);
     log_destroy(logger);
     config_destroy(config);
 }
