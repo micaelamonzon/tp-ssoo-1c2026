@@ -97,6 +97,19 @@ pthread_mutex_t mutex_lista_ios;
 
 t_list* lista_mutex;
 pthread_mutex_t mutex_lista_mutex;
+
+// COMPACTACION -------------
+
+static bool compactacion_en_curso = false;
+static pthread_mutex_t mutex_compactacion = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t cond_compactacion = PTHREAD_COND_INITIALIZER;
+
+static int cpus_desalojadas_confirmadas = 0;
+static int cpus_ocupadas_al_compactar   = 0;
+static pthread_mutex_t mutex_desalojo_confirmado = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  cond_desalojo_confirmado = PTHREAD_COND_INITIALIZER;
+
+
 //-----
 void obtenerConfig(char*);
 void* atender_conexion(void* arg);
