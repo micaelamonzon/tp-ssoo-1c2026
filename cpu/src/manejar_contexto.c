@@ -33,10 +33,9 @@ void liberar_tabla_segmentos(t_contexto_cpu* contexto) {
 
 void contexto_enviar(t_contexto_cpu* contexto, t_codigo_operacion motivo) {
     t_paquete* paquete = crear_paquete(motivo);
-    paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
 
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-    aniadir_paquete_registros(paquete, &(contexto->valores));
 
     enviar_paquete(paquete, socket_kernel_scheduler);
     liberar_paquete(paquete);
