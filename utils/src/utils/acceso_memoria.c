@@ -156,3 +156,34 @@ bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio, t_l
     log_debug(logger, "Escritos %u bytes en dir física %u", tamanio, dir_fisica);
     return true;
 }
+
+t_list* obtener_memory_sticks_segmento(uint32_t base, uint32_t tamanio, t_list* lista_ms, pthread_mutex_t* mutex_lista) {
+    t_list* resultado = list_create();
+    uint32_t bytes_procesados = 0;
+
+    while(bytes_procesados < tamanio) {
+        uint32_t dir_actual = base + bytes_procesados;
+
+        pthread_mutex_lock(mutex_lista);
+        t_data_memory_stick* ms = obtener_memory_stick(dir_actual, lista_ms);
+        pthread_mutex_unlock(mutex_lista);
+
+        if(ms == NULL) {
+            list_destroy_and_destroy_elements(resultado, free);
+            return NULL;
+        }
+
+        uint32_t bytes_en_este_stick = calcular_bytes_a_transferir(ms, dir_actual, tamanio - bytes_procesados);
+
+        t_segmento_en_stick* seg = malloc(sizeof(t_segmento_en_stick));
+        seg->memory_stick = ms;
+        seg->dir_en_stick = dir_actual - ms->dir_inicio;
+        seg->dir_original = dir_actual;
+        seg->tamano = bytes_en_este_stick;
+
+        list_add(resultado, seg);
+        bytes_procesados += bytes_en_este_stick;
+    }
+
+    return resultado;
+}

@@ -3,7 +3,6 @@
 t_log* logger;
 uint32_t id_cpu;
 
-
 int main(int argc, char* argv[]) {
     if (argc < 3) {
         switch (argc)

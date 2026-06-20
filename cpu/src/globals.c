@@ -27,7 +27,6 @@ t_list* lista_data_memory_sticks;
 //Mutex
 pthread_mutex_t mutex_lista_memory_sticks;
 pthread_mutex_t mutex_interrupcion;
-//TODO eliminar esto: pthread_mutex_t mutex_acceso_memory_sticks;
 
 //Semaforo
 sem_t sem_cpu_libre;
