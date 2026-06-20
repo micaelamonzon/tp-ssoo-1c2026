@@ -50,7 +50,7 @@ void* atender_kernel_memory(void* args){
         }
 
         switch (paquete->codigo_operacion)
-        {
+        {  //TODO chequear sino hay condición de carrera
         case ENVIO_TAM_MAX: {
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
