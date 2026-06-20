@@ -44,6 +44,7 @@ void leer_buffer_string(t_buffer *buffer, char *cadena){
 t_paquete* crear_paquete(t_codigo_operacion codigo){
     t_paquete* paquete = malloc(sizeof(t_paquete));
     paquete->codigo_operacion = codigo;
+    paquete->buffer = NULL;
     return paquete;
 };
 
@@ -58,7 +59,7 @@ int tamano_paquete(t_paquete* paquete){
     return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
 }
 
-//----------------------------------------------------
+// Envía un PAQUETE al SOCKET indicado
 void enviar_paquete(t_paquete* paquete, int socket) {
     // Armamos todo en un bloque contiguo de memoria y lo mandamos de una vez
     int total = tamano_paquete(paquete);
@@ -68,13 +69,18 @@ void enviar_paquete(t_paquete* paquete, int socket) {
     memcpy(a_enviar + offset, &paquete->codigo_operacion, sizeof(uint8_t));
     offset += sizeof(uint8_t);
 
-    memcpy(a_enviar + offset, &paquete->buffer->size, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-    
-    memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
+    //Hay paquetes cuyo único contenido es el código de operacion y buffer es NULL, por ello hay que hacer un chequeo o habrá segmentation fault
+    if(paquete->buffer){
+        //Tamaño del buffer
+        memcpy(a_enviar + offset, &paquete->buffer->size, sizeof(uint32_t));
+        offset += sizeof(uint32_t);
+        //Contenido del buffer
+        memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);        
+    }
 
     send(socket, a_enviar, total, 0);
     free(a_enviar);
+    free(paquete);
 }
 
 t_paquete* recibir_paquete(int socket) {

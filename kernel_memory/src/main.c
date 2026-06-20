@@ -25,15 +25,16 @@ int main(int argc, char *argv[])
 
     lista_data_memory_sticks = list_create();
     lista_data_cpus = list_create();
-    lista_procesos = list_create();
-    total_memoria =0;
+    inicializar_memoria();
+    inicializar_lista_proceso();
+    inicializar_mapa_segmentos();
 
     // Thread que se encarga de las conexiones
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
     pthread_join(hilo_clientes,NULL);
 
-    if(cliente != 1) {
-        int cod_op = recibir_operacion(cliente);
+    if(/*cliente != */1) {
+        int cod_op = recibir_operacion(1/*cliente*/);
         log_info(logger, "Operacion recibida: %d", cod_op);
     }
     log_destroy(logger);
@@ -41,12 +42,15 @@ int main(int argc, char *argv[])
     return 0;
 }
 
-void obtenerConfig(char *path)
-{
+void obtenerConfig(char *path){
     config = config_create(path);
-    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-    instrucciones_path = config_get_string_value(config, "INSTRUCCIONES_PATH");
-    max_longitud_instruccion= config_get_int_value(config, "MAX_LONGITUD_INSTRUCCION");
+    puerto_kernel_memory =config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+    segment_max_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    allocation_strategy = config_get_string_value(config, "ALLOCATION_STRATEGY");
+    instruction_delay= config_get_int_value(config, "INSTRUCTION_DELAY");
+    compaction_delay= config_get_int_value(config, "COMPACTION_DELAY");
+    script_basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");
 }
