@@ -27,13 +27,14 @@ int main(int argc, char* argv[]) {
     socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
+        close(socket_servidor);
         free(espacio_reservado);
         exit(EXIT_FAILURE);
     }
     handshake_memory(socket_kernel_memory);
     log_info(logger, "Conectado a Kernel Memory");
 
-    // Hilo dedicado para atender al KM
+    //Hilo dedicado para atender al KM
     pthread_t hilo_km;
     pthread_create(&hilo_km, NULL, atender_kernel_memory, &socket_kernel_memory);
     pthread_detach(hilo_km);
