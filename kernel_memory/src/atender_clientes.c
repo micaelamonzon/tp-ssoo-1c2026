@@ -306,12 +306,23 @@ void *atender_scheduler(void *arg)
             
             break;
         
-        case COMPACTAR:
+        case COMPACTAR: {
             //TODO sincronizacion
             compactar();
-
+        }
             break;
-        case STDIN:
+        case SUSP_PROCESO: {
+            uint32_t pid;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            mapa_segmentos_suspension(pid);
+            t_list* segmentos_suspendidos = suspension_proceso(pid);
+
+            //paquete_swap(segmentos_suspendidos); TODO
+        }
+        case DESUSP_PROCESO: {
+            //TODO 
+        }
+        case STDIN: {
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
@@ -325,9 +336,9 @@ void *atender_scheduler(void *arg)
             t_paquete* paquete_ok = crear_paquete(OK);
             enviar_paquete(paquete_ok, socket_kernel_scheduler);
             break;
-
-        case STDOUT:
-
+        }
+        case STDOUT: {
+    
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
@@ -342,7 +353,7 @@ void *atender_scheduler(void *arg)
 
             enviar_paquete(paquete_stdout, socket_kernel_scheduler);
             break;
-
+        }
         case OK:
             break;
         default:
