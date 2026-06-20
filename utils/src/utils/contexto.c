@@ -4,6 +4,22 @@ int tamano_buffer_registros(){
     return sizeof(uint32_t)*7+sizeof(uint8_t)*4;
 }
 
+int tamanio_segmento(){
+    return sizeof(uint8_t)+sizeof(uint32_t)*2;
+}
+
+void aniadir_paquete_tabla_segmentos(t_paquete* paquete, t_list* tabla_segmentos){
+    t_list_iterator* iterador=list_iterator_create(tabla_segmentos);
+    while(list_iterator_has_next(iterador))
+    {
+        t_segmento* aux= list_iterator_next(iterador);
+        anadir_a_buffer(paquete->buffer, &aux->id, sizeof(uint8_t));
+        anadir_a_buffer(paquete->buffer, &aux->base, sizeof(uint32_t));
+        anadir_a_buffer(paquete->buffer, &aux->limite, sizeof(uint32_t));
+    }
+    list_iterator_destroy(iterador);
+}
+
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros){
     leer_buffer(paquete->buffer, &registros->pc, sizeof(uint32_t));
     leer_buffer(paquete->buffer, &registros->ax, sizeof(uint8_t));

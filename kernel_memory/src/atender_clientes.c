@@ -63,6 +63,9 @@ void *identificar_clientes(void *args)
             list_add(lista_data_memory_sticks, nuevo_m_s);
             pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
+            //se modifica el bytemap con la info del nuevo stick
+            redimensionar_bytemap(total_memoria(lista_data_memory_sticks), total_memoria(lista_data_memory_sticks) - nuevo_m_s->tamano);
+
             log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
 
             enviar_nuevo_memory_stick(nuevo_m_s);
@@ -285,6 +288,9 @@ void *atender_scheduler(void *arg)
             ocupar_hueco(hueco_disponible, tamano);
             crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
 
+            //mod bytemap
+            modificar_bytemap(pid, tamano, hueco_disponible->base);
+
             log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
 
             break;
@@ -304,6 +310,7 @@ void *atender_scheduler(void *arg)
             }
             crear_hueco(seg_aux->base,seg_aux->limite);
             eliminar_segmento(proc_aux, seg_aux);
+            modificar_bytemap(0, seg_aux->limite, seg_aux->base);
             break;
         
         case OK:
@@ -406,8 +413,6 @@ void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
     list_iterator_destroy(iterador);
     return;
 }
-
-
 
 void enviar_tamano_max_segmento(int socket_cliente)
 {
