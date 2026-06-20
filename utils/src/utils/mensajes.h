@@ -46,10 +46,13 @@ typedef enum {
     LEER_MEM_OK,
     ESCRIBIR_MEM,
     ESCRIBIR_MEM_OK,
+    OUT_OF_MEMORY,
+    ENVIO_TAM_MAX, //CPU
     MEMORIA_INSUFICIENTE,
     DESALOJAR_PROCESOS,
     MEM_CORRUPT,
     COMPACTAR,
+
     // syscalls
     SLEEP,
     STDIN,

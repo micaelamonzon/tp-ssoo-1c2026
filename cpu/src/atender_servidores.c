@@ -50,7 +50,12 @@ void* atender_kernel_memory(void* args){
         }
 
         switch (paquete->codigo_operacion)
-        {
+        {  //TODO chequear sino hay condición de carrera
+        case ENVIO_TAM_MAX: {
+            leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
+            log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
+            break;
+        }
         case ENVIO_MEMORY_STICK:{
             t_data_memory_stick* nuevo_ms = malloc(sizeof(t_data_memory_stick));
             
@@ -59,25 +64,22 @@ void* atender_kernel_memory(void* args){
             //Leer IP
             uint32_t tamano_ip;
             leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
-            nuevo_ms->ip=malloc(tamano_ip);
-            leer_buffer(paquete->buffer,nuevo_ms->ip, tamano_ip);
+            nuevo_ms->ip = malloc(tamano_ip);
+            leer_buffer(paquete->buffer, nuevo_ms->ip, tamano_ip);
 
             //Leer Puerto
             uint32_t tamano_puerto;
             leer_buffer(paquete->buffer, &tamano_puerto, sizeof(uint32_t));
             nuevo_ms->puerto = malloc(tamano_puerto);
-            leer_buffer(paquete->buffer,nuevo_ms->puerto, tamano_puerto);     
-
-            printf("%s , %s", nuevo_ms->ip, nuevo_ms->puerto);
+            leer_buffer(paquete->buffer, nuevo_ms->puerto, tamano_puerto);     
 
             nuevo_ms->socket = conexion_memory_stick(nuevo_ms->ip, nuevo_ms->puerto);
 
-            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto,nuevo_ms->ip);
-            pthread_mutex_lock(&mutex_lista_memory_sticks);
-            list_add(lista_data_memory_sticks,nuevo_ms);
-            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+            agregar_memory_stick(nuevo_ms, lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
-            pthread_create(&(nuevo_ms->hilo_memory_stick),NULL, atender_memory_stick, nuevo_ms);
+            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto, nuevo_ms->ip);
+
+            pthread_create(&(nuevo_ms->hilo_memory_stick), NULL, atender_memory_stick, nuevo_ms);
             pthread_detach(nuevo_ms->hilo_memory_stick);
             break;
         }
@@ -132,7 +134,19 @@ void* atender_kernel_scheduler(void* args){
     }
 }
 
-//TODO
+//TODO no sé si falta algo más aca
 void* atender_memory_stick(void* args){
-    printf("hola");
+    t_data_memory_stick* memory_stick = (t_data_memory_stick*)args;
+    
+    //Solo para detectar desconexión del stick
+    t_paquete* paquete = recibir_paquete(memory_stick->socket);
+    if(paquete == NULL) {
+        log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
+        pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
+    } 
+    else {
+        liberar_paquete(paquete);
+    }
+    
+    return NULL;
 }

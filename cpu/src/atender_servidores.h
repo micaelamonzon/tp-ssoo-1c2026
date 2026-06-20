@@ -8,15 +8,7 @@
 #include <stdio.h>
 #include "globals.h"
 #include "ciclo.h"
-
-
-typedef struct {
-    pthread_t hilo_memory_stick;
-    int socket;
-    uint32_t tamano;
-    char* ip;
-    char* puerto;
-} t_data_memory_stick;
+#include <utils/acceso_memoria.h>
 
 void conexion_kernel_scheduler();
 void conexion_kernel_memory();
