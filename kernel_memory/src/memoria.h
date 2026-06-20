@@ -21,6 +21,11 @@ typedef struct {
     uint32_t tamanio;   // tamaño en bytes
 } t_memory_stick;
 
+typedef struct {
+    void* buffer;
+    t_segmento segmento;
+} t_segmento_suspendido;
+
 typedef bool (*f_comparador)(t_hueco*, t_hueco*);
 
 int total_memoria(t_list* lista_memoria);
@@ -35,6 +40,6 @@ void crear_hueco(uint32_t base, uint32_t limite);
 void finalizar_programa();
 void compactar();
 bool memoria_esta_compactada();
-
+t_list* suspension_proceso(uint32_t pid);
 
 #endif
