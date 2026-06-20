@@ -33,12 +33,6 @@ t_data_memory_stick* obtener_memory_stick(uint32_t dir_fisica, t_list* lista_dat
 }
 
 //Acceso a la memoria distribuida en los memory sticks
-static t_data_memory_stick* buscar_memory_stick(uint32_t dir_fisica, t_list* lista, pthread_mutex_t* mutex_lista) {
-    pthread_mutex_lock(mutex_lista);
-    t_data_memory_stick* memory_stick = obtener_memory_stick(dir_fisica, lista);
-    pthread_mutex_unlock(mutex_lista);
-    return memory_stick;
-}
 
 static uint32_t calcular_bytes_a_transferir(t_data_memory_stick* memory_stick, uint32_t dir_actual, uint32_t bytes_restantes) {
     uint32_t fin_stick = memory_stick->dir_inicio + memory_stick->tamano;
