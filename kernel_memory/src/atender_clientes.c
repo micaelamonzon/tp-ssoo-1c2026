@@ -57,9 +57,10 @@ void *identificar_clientes(void *args)
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
 
             // Agrega data de memory stick a la lista global
-            pthread_mutex_lock(&mutex_lista_memory_sticks);
-            list_add(lista_data_memory_sticks, nuevo_m_s);
-            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+            agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, mutex_lista_memory_sticks);
+
+            //se modifica el bytemap con la info del nuevo stick
+            redimensionar_bytemap(total_memoria(lista_data_memory_sticks), total_memoria(lista_data_memory_sticks) - nuevo_m_s->tamano);
 
             log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
 
@@ -114,18 +115,32 @@ void *atender_cpu(void *arg)
 
         switch (paquete->codigo_operacion)
         {
-        case SOLICITAR_CONTEXTO:
+        case SOLICITAR_CONTEXTO: {
             uint32_t pid;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             t_proceso_memoria *proceso = buscar_proceso(pid);
+            
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
-            paquete_aux->buffer = crear_buffer(tamano_buffer_registros());
+            paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso));
             aniadir_paquete_registros(paquete_aux, proceso->registros);
+            aniadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos); //todo
             enviar_paquete(paquete_aux, socket_cpu);
 
+            log_info(logger, "[KERNEL MEMORY] Se envio el contexto del proceso %u",pid);
             liberar_paquete(paquete_aux);
-
+            // TODO PRueba
             break;
+        }
+        case ACTUALIZAR_CONTEXTO: {
+            uint32_t pid;
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            t_proceso_memoria *proceso = buscar_proceso(pid);
+
+            actualizar_contexto(proceso, paquete);
+            log_info(logger, "[KERNEL MEMORY] Se actualizo el contexto del proceso %u",pid);
+            //TODO PRUEBA
+            break;
+        }
         case LEER_MEM:
         {
             t_mensaje_memoria mensaje_memoria;
@@ -270,6 +285,9 @@ void *atender_scheduler(void *arg)
             ocupar_hueco(hueco_disponible, tamano);
             crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
 
+            //mod bytemap
+            modificar_bytemap(pid, tamano, hueco_disponible->base);
+
             log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
 
             break;
@@ -289,11 +307,13 @@ void *atender_scheduler(void *arg)
             }
             crear_hueco(seg_aux->base,seg_aux->limite);
             eliminar_segmento(proc_aux, seg_aux);
+            modificar_bytemap(0, seg_aux->limite, seg_aux->base);
             break;
         
         case COMPACTAR:
-            //TODO: sincronización
-            compactar_memoria();
+            //TODO sincronizacion
+            compactar();
+
             break;
         case OK:
             break;
@@ -395,8 +415,6 @@ void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
     list_iterator_destroy(iterador);
     return;
 }
-
-
 
 void enviar_tamano_max_segmento(int socket_cliente)
 {

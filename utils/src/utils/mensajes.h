@@ -62,7 +62,7 @@ typedef enum {
     INIT_PROC,
     EXIT,
     BSOD,
-
+    FIN_COMPACTACION,
     PROCESO_DESALOJADO,
 
     DESPACHAR_PROCESO,

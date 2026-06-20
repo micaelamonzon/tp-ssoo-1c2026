@@ -2,20 +2,12 @@
 #define ATENDER_CLIENTES_H
 
 #include "memoria.h"
-
+#include "bytemap.h"
 typedef struct{
     pthread_t hilo_cpu;
     int socket;
     int id;
 }t_data_cpu;
-
-typedef struct {
-    pthread_t hilo_memory_stick;
-    int socket;
-    uint32_t tamano;
-    char* ip;
-    char* puerto;
-} t_data_memory_stick;
 
 typedef struct {
     t_data_memory_stick* ms;

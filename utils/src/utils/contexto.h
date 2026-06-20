@@ -34,13 +34,11 @@ typedef struct {
 } t_registro;
 
 typedef struct {
-    uint32_t pid;
-    char* path_instrucciones; 
-    t_registros_cpu valores;
-    //t_tabla_segmentos tabla_segmentos;
-}t_contexto_kernel_memory;
+    uint8_t id;          
+    uint32_t base;         // direccion fisica donde empieza
+    uint32_t tamano;       // tamaño maximo en bytes
+} t_segmento;
 
-// PROCESO
 typedef struct{
     uint32_t pid; // ID
     uint32_t prioridad;
@@ -52,5 +50,6 @@ typedef struct{
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 int tamano_buffer_registros();
-
+int tamanio_segmento();
+void aniadir_paquete_tabla_segmentos(t_paquete* paquete, t_list* tabla_segmentos);
 #endif
