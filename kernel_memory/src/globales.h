@@ -13,6 +13,7 @@ extern uint16_t segment_max_size;
 extern pthread_mutex_t mutex_lista_cpus;
 extern pthread_mutex_t mutex_lista_memory_sticks;
 extern pthread_mutex_t mutex_lista_procesos;
+extern pthread_mutex_t mutex_bytemap;
 
 //Memoria
 extern t_list* lista_huecos;
@@ -35,5 +36,8 @@ extern pthread_t hilo_clientes;
 extern t_list* lista_data_memory_sticks;
 extern t_list* lista_data_cpus;
 extern t_list* lista_procesos;
+
+//bytemap
+extern uint8_t* bytemap;
 
 #endif

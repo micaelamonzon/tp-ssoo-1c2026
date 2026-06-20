@@ -2,7 +2,7 @@
 #define ATENDER_CLIENTES_H
 
 #include "memoria.h"
-
+#include "bytemap.h"
 typedef struct{
     pthread_t hilo_cpu;
     int socket;
