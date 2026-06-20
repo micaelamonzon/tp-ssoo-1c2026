@@ -42,13 +42,6 @@ typedef struct {
 }t_contexto_kernel_memory;
 
 // PROCESO
-typedef struct{
-    uint32_t pid; // ID
-    uint32_t prioridad;
-    t_registros_cpu registros;
-    char* path_instrucciones; 
-    t_estado estado;
-}t_pcb;
 
 typedef struct {
     uint32_t id;
