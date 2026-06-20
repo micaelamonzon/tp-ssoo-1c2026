@@ -59,9 +59,6 @@ void *identificar_clientes(void *args)
             // Agrega data de memory stick a la lista global
             agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, mutex_lista_memory_sticks);
 
-            //se modifica el bytemap con la info del nuevo stick
-            redimensionar_bytemap(total_memoria(lista_data_memory_sticks), total_memoria(lista_data_memory_sticks) - nuevo_m_s->tamano);
-
             log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
 
             enviar_nuevo_memory_stick(nuevo_m_s);
@@ -285,8 +282,8 @@ void *atender_scheduler(void *arg)
             ocupar_hueco(hueco_disponible, tamano);
             crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
 
-            //mod bytemap
-            modificar_bytemap(pid, tamano, hueco_disponible->base);
+            //mod mapa segmentos
+            agregar_mapa_segmentos(pid, id, tamano, hueco_disponible->base);
 
             log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
 
@@ -306,8 +303,9 @@ void *atender_scheduler(void *arg)
                 break;
             }
             crear_hueco(seg_aux->base,seg_aux->limite);
+            eliminar_mapa_segmentos(pid, id, seg_aux->tamano, seg_aux->base)
             eliminar_segmento(proc_aux, seg_aux);
-            modificar_bytemap(0, seg_aux->limite, seg_aux->base);
+            
             break;
         
         case COMPACTAR:

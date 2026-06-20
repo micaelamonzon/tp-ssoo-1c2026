@@ -27,7 +27,7 @@ int main(int argc, char *argv[])
     lista_data_cpus = list_create();
     inicializar_memoria();
     inicializar_lista_proceso();
-    inicializar_bytemap();
+    inicializar_mapa_segmentos();
 
     // Thread que se encarga de las conexiones
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
