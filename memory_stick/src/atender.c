@@ -13,7 +13,6 @@ static void manejar_leer_mem(t_paquete* paquete, int socket_destino) {
         t_paquete* error = crear_paquete(ERROR);
         error->buffer = crear_buffer(0);
         enviar_paquete(error, socket_destino);
-        liberar_paquete(error);
         return;
     }
 
@@ -21,7 +20,6 @@ static void manejar_leer_mem(t_paquete* paquete, int socket_destino) {
 
     log_info(logger, "Lectura de %u bytes", tamanio);
     enviar_paquete(paquete_lectura, socket_destino);
-    liberar_paquete(paquete_lectura);
 }
 
 static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
@@ -37,7 +35,6 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
         t_paquete* error = crear_paquete(ERROR);
         error->buffer = crear_buffer(0);
         enviar_paquete(error, socket_destino);
-        liberar_paquete(error);
         free(datos);
         return;
     }
@@ -46,7 +43,6 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
 
     log_info(logger, "Escritura de %u bytes", tamanio);
     enviar_paquete(paquete_escritura, socket_destino);
-    liberar_paquete(paquete_escritura);
     free(datos);
 }
 

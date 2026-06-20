@@ -4,7 +4,6 @@ void inicializar_lista_proceso(){
     lista_procesos = list_create();
     pthread_mutex_init(&mutex_lista_procesos, NULL);
 }
-
 t_proceso_memoria* crear_proceso(t_paquete *paquete){
     t_proceso_memoria *nuevo_proceso= malloc(sizeof(t_proceso_memoria));
 

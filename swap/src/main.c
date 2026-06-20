@@ -49,5 +49,4 @@ void handshake(int socket) {
     uint8_t ok = OK;
     anadir_a_buffer(paquete->buffer, &ok, sizeof(uint8_t));
     enviar_paquete(paquete, socket);
-    liberar_paquete(paquete);
 }

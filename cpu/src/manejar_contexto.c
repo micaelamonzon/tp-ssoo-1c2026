@@ -11,7 +11,6 @@ t_contexto_cpu contexto_solicitar(uint32_t pid) {
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     enviar_paquete(paquete, socket_kernel_memory);
-    liberar_paquete(paquete);
 
     //Se reciben los registros y la tabla de segmentos
     t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);
@@ -38,7 +37,6 @@ void contexto_enviar(t_contexto_cpu* contexto, t_codigo_operacion motivo) {
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
 
     enviar_paquete(paquete, socket_kernel_scheduler);
-    liberar_paquete(paquete);
 }
 
 void contexto_enviar_interrupcion(t_contexto_cpu* contexto) {
@@ -59,7 +57,6 @@ void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, ch
     serializar_instruccion(paquete, op_code, parametros, contexto, params_io);
 
     enviar_paquete(paquete, socket_kernel_scheduler);
-    liberar_paquete(paquete);
 }
 
 uint32_t calcular_tamano_instruccion(t_instruccion op_code, char** parametros) {
@@ -140,5 +137,4 @@ void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {
     aniadir_paquete_registros(paquete, &(contexto->valores));
     
     enviar_paquete(paquete, socket_kernel_memory);
-    liberar_paquete(paquete);
 }

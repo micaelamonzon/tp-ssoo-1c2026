@@ -120,11 +120,10 @@ void *atender_cpu(void *arg)
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso));
             aniadir_paquete_registros(paquete_aux, proceso->registros);
-            aniadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos); //todo
+            aniadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             enviar_paquete(paquete_aux, socket_cpu);
 
             log_info(logger, "[KERNEL MEMORY] Se envio el contexto del proceso %u",pid);
-            liberar_paquete(paquete_aux);
             // TODO PRueba
             break;
         }
@@ -136,27 +135,6 @@ void *atender_cpu(void *arg)
             actualizar_contexto(proceso, paquete);
             log_info(logger, "[KERNEL MEMORY] Se actualizo el contexto del proceso %u",pid);
             //TODO PRUEBA
-            break;
-        }
-        case LEER_MEM:
-        {
-            t_mensaje_memoria mensaje_memoria;
-            // leer_buffer(paquete->buffer, &mensaje_memoria, sizeof());
-            log_info(logger, "CPU solicito leer memoria.");
-            break;
-        }
-        case ESCRIBIR_MEM:
-        {
-            t_mensaje_memoria mensaje_memoria;
-            /* leer_buffer(paquete->buffer, &mensaje_memoria->pid, sizeof(uint32_t));
-            // leer_buffer(paquete->buffer, &mensaje_memoria->direccion_fisica, sizeof(t_direccio));t_direccion_logica direccion_logica;
-            t_paquete* paquete_aux = crear_paquete(SIN_INSTRUCCION);
-            paquete_aux->buffer= crear_buffer(sizeof(uint32_t));
-            anadir_a_buffer(paquete_aux, &pid, sizeof(uint32_t));
-            enviar_paquete(paquete_aux, socket_cpu);
-            */
-            log_info(logger, "CPU solicito escribir memoria.");
-
             break;
         }
         case FETCH_INSTRUCCION:
@@ -192,7 +170,6 @@ void *atender_cpu(void *arg)
                 enviar_paquete(paquete_aux, socket_cpu);
 
                 free(instruccion);
-                void liberar_paquete(t_paquete * paquete);
             }
             break;
         }
@@ -316,7 +293,7 @@ void *atender_scheduler(void *arg)
             compactar();
 
             break;
-        case STDIN:
+        case STDIN: {
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
@@ -330,8 +307,8 @@ void *atender_scheduler(void *arg)
             t_paquete* paquete_ok = crear_paquete(OK);
             enviar_paquete(paquete_ok, socket_kernel_scheduler);
             break;
-
-        case STDOUT:
+        }
+        case STDOUT: {
 
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
@@ -347,7 +324,7 @@ void *atender_scheduler(void *arg)
 
             enviar_paquete(paquete_stdout, socket_kernel_scheduler);
             break;
-
+        }
         case OK:
             break;
         default:
@@ -402,7 +379,6 @@ void enviar_memory_sticks_iniciales(int socket)
         anadir_a_buffer(envio_ms->buffer, ms->puerto, tamanio_puerto);
 
         enviar_paquete(envio_ms, socket);
-        liberar_paquete(envio_ms);
 
         pthread_mutex_unlock(&mutex_lista_memory_sticks);
     }
@@ -441,7 +417,6 @@ void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
         anadir_a_buffer(envio_ms->buffer, ms->puerto, tamanio_puerto);
 
         enviar_paquete(envio_ms, cpu->socket);
-        liberar_paquete(envio_ms);
 
         pthread_mutex_unlock(&mutex_lista_cpus);
     }
@@ -457,5 +432,4 @@ void enviar_tamano_max_segmento(int socket_cliente)
     envio_ms->buffer = crear_buffer(buffer_size);
     anadir_a_buffer(envio_ms->buffer, &segment_max_size, buffer_size);
     enviar_paquete(envio_ms, socket_cliente);
-    liberar_paquete(envio_ms);
 }

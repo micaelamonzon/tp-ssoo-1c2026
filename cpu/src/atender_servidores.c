@@ -38,7 +38,6 @@ void handshake(int socket) {
     paquete->buffer = crear_buffer(sizeof(int32_t));
     anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
     enviar_paquete(paquete, socket);
-    liberar_paquete(paquete);
 }
 
 void* atender_kernel_memory(void* args){
@@ -125,6 +124,9 @@ void* atender_kernel_scheduler(void* args){
                 interrupcion_pendiente = true;
                 pthread_mutex_unlock(&mutex_interrupcion);
                 break;
+            }
+            case RECIBIR_CONTEXTO: {
+                //TODO
             }
             default:
                 log_error(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");

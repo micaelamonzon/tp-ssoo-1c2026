@@ -80,7 +80,7 @@ void enviar_paquete(t_paquete* paquete, int socket) {
 
     send(socket, a_enviar, total, 0);
     free(a_enviar);
-    free(paquete);
+    liberar_paquete(paquete);
 }
 
 t_paquete* recibir_paquete(int socket) {

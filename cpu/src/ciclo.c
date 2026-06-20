@@ -9,7 +9,6 @@ char* fetch(uint32_t pid, uint32_t pc) {
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &pc, sizeof(uint32_t));
     enviar_paquete(paquete, socket_kernel_memory);
-    liberar_paquete(paquete);
 
     //Se recibe la instrucción del Kernel Memory
     t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);

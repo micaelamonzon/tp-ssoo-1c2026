@@ -211,6 +211,15 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 // el proceso vuelve al FINAL de READY (comportamiento RR)
                 pcb->estado = READY;
                 log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
+
+                pthread_mutex_lock(&mutex_cola_ready);
+                if (compactacion_en_curso) {
+                    list_add_in_index(cola_ready, 0, pcb);
+                } else {
+                    agregar_a_ready(pcb);
+                }
+                pthread_mutex_unlock(&mutex_cola_ready);
+                sem_post(&sem_procesos_en_ready);
                 break;
             }
 
@@ -370,8 +379,6 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
     anadir_a_buffer(paquete->buffer, path, largo);
 
     enviar_paquete(paquete, socket_kernel_memory);
-
-    liberar_paquete(paquete);
 }
 
 void destruir_cpu(t_cpu* cpu) {
@@ -420,7 +427,6 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
         anadir_a_buffer(pedido->buffer, &id_segmento, sizeof(uint32_t));
         anadir_a_buffer(pedido->buffer, &tamano,       sizeof(uint32_t));
         enviar_paquete(pedido, socket_kernel_memory);
-        liberar_paquete(pedido);
  
         t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
         if (respuesta == NULL) {
@@ -461,10 +467,8 @@ void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento) {
     anadir_a_buffer(pedido->buffer, &pcb->pid,    sizeof(uint32_t));
     anadir_a_buffer(pedido->buffer, &id_segmento, sizeof(uint32_t));
     enviar_paquete(pedido, socket_kernel_memory);
-    liberar_paquete(pedido);
 
     t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
-    if (respuesta) liberar_paquete(respuesta);
 
     despachar_proceso(pcb, cpu);
 }
@@ -672,7 +676,6 @@ void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
                 paquete->buffer = crear_buffer(sizeof(uint32_t));
                 anadir_a_buffer(paquete->buffer, &ejecutando->pid, sizeof(uint32_t));
                 enviar_paquete(paquete, cpu->socket);
-                liberar_paquete(paquete);
             }
         }
     }
@@ -703,7 +706,6 @@ void despachar_proceso(t_pcb* pcb, t_cpu* cpu) {
     paquete->buffer = crear_buffer(sizeof(uint32_t)); //PID
     anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
     enviar_paquete(paquete, cpu->socket);
-    liberar_paquete(paquete);
 }
 
 void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu) {
@@ -738,7 +740,6 @@ void* timer_quantum(void* arg) {
         paquete->buffer = crear_buffer(sizeof(uint32_t));
         anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
         enviar_paquete(paquete, cpu->socket);
-        liberar_paquete(paquete);
     }
     return NULL;
 }
@@ -1001,7 +1002,6 @@ void* escuchar_kernel_memory(void* arg) {
                 log_error(logger, "Mensaje desconocido del Kernel Memory");
                 break;
         }
-
         liberar_paquete(paquete);
     }
     return NULL;
@@ -1025,7 +1025,6 @@ void gestionar_compactacion() {
             paquete->buffer = crear_buffer(sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &cpu->proceso_actual->pid, sizeof(uint32_t));
             enviar_paquete(paquete, cpu->socket);
-            liberar_paquete(paquete);
         }
     }
     pthread_mutex_unlock(&mutex_lista_cpus);
@@ -1042,11 +1041,9 @@ void gestionar_compactacion() {
     t_paquete* ok = crear_paquete(OK);
     ok->buffer = crear_buffer(0);
     enviar_paquete(ok, socket_kernel_memory);
-    liberar_paquete(ok);
 
     // km avisame q terminaste
     t_paquete* fin = recibir_paquete(socket_kernel_memory);
-    liberar_paquete(fin);
 
     log_info(logger, "## Fin de compactación");
 
@@ -1107,7 +1104,6 @@ void desconectar_cpus(){
             paquete->buffer = crear_buffer(sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &cpu->proceso_actual->pid, sizeof(uint32_t));
             enviar_paquete(paquete, cpu->socket);
-            liberar_paquete(paquete);
         }
         close(cpu->socket);
     }
@@ -1143,7 +1139,6 @@ void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms) {
     anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &tiempo_ms, sizeof(uint32_t));
     enviar_paquete(paquete, io->socket);
-    liberar_paquete(paquete);
 
     // espero rta de IO en un hilo aparte
     t_args_io* args = malloc(sizeof(t_args_io));
@@ -1178,7 +1173,6 @@ void* esperar_fin_io(void* arg) {
 
     // espero q IO diga que terminó
     t_paquete* respuesta = recibir_paquete(io->socket);
-    liberar_paquete(respuesta);
 
     log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid); // LOG OBLIGATORIO
 
@@ -1221,7 +1215,6 @@ void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tam
     anadir_a_buffer(paquete->buffer, &pcb->pid,sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &tamano,sizeof(uint32_t));
     enviar_paquete(paquete,io->socket);
-    liberar_paquete(paquete);
 
     t_args_io* args = malloc(sizeof(t_args_io));
     args->pcb = pcb;
@@ -1248,7 +1241,6 @@ void* esperar_fin_io_stdin(void* arg) {
     char* contenido = malloc(tam);
     leer_buffer(respuesta_io->buffer, &pid,      sizeof(uint32_t));
     leer_buffer(respuesta_io->buffer, contenido, tam);
-    liberar_paquete(respuesta_io);
 
     // se pasa a  KM: PID + dirección física + tamaño + contenido
     t_paquete* escritura = crear_paquete(ESCRIBIR_MEM);
@@ -1258,12 +1250,10 @@ void* esperar_fin_io_stdin(void* arg) {
     anadir_a_buffer(escritura->buffer, &tam, sizeof(uint32_t));
     anadir_a_buffer(escritura->buffer, contenido, tam);
     enviar_paquete(escritura, socket_kernel_memory);
-    liberar_paquete(escritura);
     free(contenido);
 
     // esperar OK de KM para pasar el proceso a READY por ende a CPU
     t_paquete* ok = recibir_paquete(socket_kernel_memory);
-    liberar_paquete(ok);
 
     log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid);
 
@@ -1298,14 +1288,12 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     anadir_a_buffer(pedido->buffer, &direccion, sizeof(uint32_t));
     anadir_a_buffer(pedido->buffer, &tamanio,    sizeof(uint32_t));
     enviar_paquete(pedido, socket_kernel_memory);
-    liberar_paquete(pedido);
 
     t_paquete* respuesta_km = recibir_paquete(socket_kernel_memory);
 
     t_io* io = buscar_io_libre(IO_STDOUT); // busco io stdout libre y mando byts
     if (io == NULL) {
         log_error(logger, "No hay IO STDOUT disponible");
-        liberar_paquete(respuesta_km);
         return;
     }
 
@@ -1315,8 +1303,6 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     anadir_a_buffer(paquete_io->buffer, &tamanio, sizeof(uint32_t));
     anadir_a_buffer(paquete_io->buffer, respuesta_km->buffer->stream, tamanio);
     enviar_paquete(paquete_io, io->socket);
-    liberar_paquete(paquete_io);
-    liberar_paquete(respuesta_km);
 
     t_args_io* args = malloc(sizeof(t_args_io));
     args->pcb = pcb;
@@ -1332,7 +1318,6 @@ void handshake(int socket) {
     paquete->buffer = crear_buffer(sizeof(uint8_t));
     anadir_a_buffer(paquete->buffer, &ok, sizeof(int8_t));
     enviar_paquete(paquete, socket);
-    liberar_paquete(paquete);
 
     log_info(logger, "Conectado a Kernel Memory.");
 }
