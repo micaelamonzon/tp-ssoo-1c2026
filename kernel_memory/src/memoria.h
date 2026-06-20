@@ -2,7 +2,7 @@
 #define MEMORY_H_
 
 #include "segmento.h"
-#include <utils/acceso_memoria.h>
+//#include <utils/acceso_memoria.h>
  
 typedef struct{
     uint32_t pid;

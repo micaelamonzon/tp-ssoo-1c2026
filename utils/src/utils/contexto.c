@@ -15,7 +15,7 @@ void aniadir_paquete_tabla_segmentos(t_paquete* paquete, t_list* tabla_segmentos
         t_segmento* aux= list_iterator_next(iterador);
         anadir_a_buffer(paquete->buffer, &aux->id, sizeof(uint8_t));
         anadir_a_buffer(paquete->buffer, &aux->base, sizeof(uint32_t));
-        anadir_a_buffer(paquete->buffer, &aux->limite, sizeof(uint32_t));
+        anadir_a_buffer(paquete->buffer, &aux->tamano, sizeof(uint32_t));
     }
     list_iterator_destroy(iterador);
 }

@@ -9,7 +9,7 @@ char* allocation_strategy;
 pthread_mutex_t mutex_lista_cpus;
 pthread_mutex_t mutex_lista_memory_sticks;
 pthread_mutex_t mutex_lista_procesos;
-pthread_mutex_t mutex_lista_procesos;
+pthread_mutex_t mutex_mapa_segmentos;
 
 //Memoria
 uint16_t segment_max_size;
@@ -30,6 +30,4 @@ pthread_t hilo_clientes;
 // Listas
 t_list* lista_procesos;
 t_list* lista_huecos;
-
-//byemap
-uint8_t* bytemap;
+t_list* lista_mapa_segmento;

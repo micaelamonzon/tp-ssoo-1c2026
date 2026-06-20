@@ -150,7 +150,7 @@ void compactar(){
         t_hueco* hueco_libre = list_get_minimum(lista_huecos,base_minima);
 
         //2° Busca segmento que posea la base = hueco->base + tamaño +1. Utiliza un bytemap para ahorrarse buscar dentro de todos los procesos
-        t_proceso* proceso = buscar_proceso(bytemap[hueco_libre->base + hueco_libre->tamanio]);
+        t_proceso* proceso = buscar_proceso( buscar_pid_mapa_segmento(hueco_libre->base + hueco_libre->tamanio + 1) );
         t_segmento* seg = buscar_segmento_por_direccion(proceso->pid, hueco_libre->base);
 
         //3° En base a ese segmento lo lee y luego escribe su contenido en la direccion del hueco libre.
