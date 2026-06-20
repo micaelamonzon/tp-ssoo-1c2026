@@ -188,4 +188,24 @@ bool memoria_esta_compactada(){
     //Si está compactada es porque la lista de huecos == 1, y ese hueco contiene a la direccion final de memoria;
     return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamanio == total_memoria(lista_data_memory_sticks)); 
 }
-
+t_list* suspension_proceso(uint32_t pid){
+    t_proceso_memoria* proceso = buscar_proceso(pid);
+    t_list* segmentos_copiados = list_create();
+    t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
+    
+    while(list_iterator_has_next(iterador)){
+        t_segmento* aux = list_iterator_next(iterador);
+        void* buffer_aux = leer_de_memoria(aux->base, aux->tamanio, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+        if(buffer == NULL) {
+            log_error(logger, "PID: %u - Error al leer en COPY_MEM", contexto->pid);
+        }
+        t_segmento_suspendido->segmento->pid= pid;
+        t_segmento_suspendido->segmento->id= aux->id;
+        t_segmento_suspendido->segmento->tamano= aux->tamano;
+        t_segmento_suspendido->buffer=buffer_aux;
+        list_add(segmentos_copiados, buffer_aux);
+        eliminar_segmento(proceso, aux);
+    }
+    list_iterator_destroy(iterador);
+    return segmentos_copiados;
+}
