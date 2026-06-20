@@ -25,13 +25,18 @@ int main(int argc, char* argv[]) {
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
 
     socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    printf("%s", errno);
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         close(socket_servidor);
         free(espacio_reservado);
         exit(EXIT_FAILURE);
     }
+    log_info(logger, "paso crear_conexion"); //para probar
     handshake_memory(socket_kernel_memory);
+    printf("hubo %s", errno);
+    log_info(logger, "pasa handshake");
+    
     log_info(logger, "Conectado a Kernel Memory");
 
     //Hilo dedicado para atender al KM

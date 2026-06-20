@@ -40,21 +40,6 @@ typedef struct {
     uint32_t tamano;       // tamaño maximo en bytes
 } t_segmento;
 
-typedef struct{
-    uint32_t pid; // ID
-    uint32_t prioridad;
-    t_registros_cpu registros;
-    char* path_instrucciones; 
-    t_estado estado;
-}t_pcb;
-
-
-typedef struct {
-    uint32_t id;
-    uint32_t base;
-    uint32_t limite;
-} t_segmento;
-
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 int tamano_buffer_registros();

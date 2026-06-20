@@ -21,7 +21,7 @@ void *identificar_clientes(void *args)
         case KERNEL_SCHEDULER_HANDSHAKE:
             socket_kernel_scheduler = socket_cliente;
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
-
+            
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
 
             break;
@@ -245,6 +245,11 @@ void *atender_scheduler(void *arg)
         uint32_t pid, id, dir, tamano_contenido, tamano;
         char* contenido;
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
+
+        if(paquete==NULL){
+            log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
+            exit(EXIT_FAILURE);
+        }
         switch (paquete->codigo_operacion)
         {
         case INIT_PROC: {

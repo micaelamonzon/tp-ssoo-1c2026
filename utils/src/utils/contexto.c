@@ -58,7 +58,7 @@ t_list* leer_paquete_tabla_segmentos(t_paquete *paquete) {
         t_segmento* segmento = malloc(sizeof(t_segmento));
         leer_buffer(paquete->buffer, &segmento->id, sizeof(uint32_t));
         leer_buffer(paquete->buffer, &segmento->base, sizeof(uint32_t));
-        leer_buffer(paquete->buffer, &segmento->limite, sizeof(uint32_t));
+        leer_buffer(paquete->buffer, &segmento->tamano, sizeof(uint32_t));
         list_add(tabla, segmento);
     }
 
@@ -73,6 +73,6 @@ void anadir_paquete_tabla_segmentos(t_paquete *paquete, t_list *tabla_segmentos)
         t_segmento* segmento = list_get(tabla_segmentos, i);
         anadir_a_buffer(paquete->buffer, &segmento->id, sizeof(uint32_t));
         anadir_a_buffer(paquete->buffer, &segmento->base, sizeof(uint32_t));
-        anadir_a_buffer(paquete->buffer, &segmento->limite, sizeof(uint32_t));
+        anadir_a_buffer(paquete->buffer, &segmento->tamano, sizeof(uint32_t));
     }
 }

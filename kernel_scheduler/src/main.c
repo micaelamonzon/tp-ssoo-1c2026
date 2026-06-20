@@ -211,15 +211,6 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 // el proceso vuelve al FINAL de READY (comportamiento RR)
                 pcb->estado = READY;
                 log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
-
-                pthread_mutex_lock(&mutex_cola_ready);
-                if (compactacion_en_curso) {
-                    list_add_in_index(cola_ready, 0, pcb);
-                } else {
-                    agregar_a_ready(pcb);
-                }
-                pthread_mutex_unlock(&mutex_cola_ready);
-                sem_post(&sem_procesos_en_ready);
                 break;
             }
 
