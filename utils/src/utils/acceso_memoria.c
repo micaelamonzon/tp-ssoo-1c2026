@@ -86,82 +86,73 @@ static void aplicar_resultado(t_op_memoria op, t_paquete* respuesta, void* buffe
     }
 }
 
-static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista) {
-    uint32_t bytes_procesados = 0;
+static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* buffer_datos, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista) {
+    //Obtiene la lista de sticks involucrados en el rango [dir_fisica, dir_fisica+tamano)
+    t_list* segmentos = obtener_memory_sticks_segmento(dir_fisica, tamano, lista, mutex_lista);
+    if(segmentos == NULL) return false;
 
-    //Recorre toda la operación en partes, dividiéndola entre los memory sticks necesarios
-    while(bytes_procesados < tamanio) {
-        uint32_t dir_actual = dir_fisica + bytes_procesados;
+    bool exito = true;
+    for(int i = 0; i < list_size(segmentos) && exito; i++) {
+        t_segmento_en_stick* seg = list_get(segmentos, i);
 
-        //Busca el memory stick correspondiente a la dirección actual
-        t_data_memory_stick* memory_stick = buscar_memory_stick(dir_actual, lista, mutex_lista);
-        if(memory_stick == NULL) {
-            log_error(logger, "No se encontró memory stick para dirección física %u", dir_actual);
-            return false;
-        }
-
-        //Calcula cuántos bytes se pueden transferir sin salir del rango de este stick
-        uint32_t bytes_a_transferir = calcular_bytes_a_transferir(memory_stick, dir_actual, tamanio - bytes_procesados);
-
-        //Traduce la dirección física a dirección relativa dentro del stick
-        uint32_t dir_en_stick = dir_actual - memory_stick->dir_inicio;
+        //Calcula el desplazamiento dentro del buffer total para esta porción
+        uint32_t offset = seg->dir_original - dir_fisica;
 
         //Arma el paquete con la porción correspondiente del buffer (lectura o escritura)
-        t_paquete* paquete = armar_paquete_acceso(op, dir_en_stick, bytes_a_transferir, buffer_datos, bytes_procesados);
+        t_paquete* paquete = armar_paquete_acceso(op, seg->dir_en_stick, seg->tamano, buffer_datos, offset);
 
         //Envía la request al stick y espera la respuesta
-        t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, memory_stick);
+        t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, seg->memory_stick);
         liberar_paquete(paquete);
 
         //Verifica que la respuesta sea válida según la operación realizada
         if(!respuesta_es_valida(op, respuesta)) {
-            log_error(logger, "Respuesta inválida (op=%d, dir_en_stick=%u)", op, dir_en_stick);
+            log_error(logger, "Respuesta inválida (op=%d, dir_en_stick=%u)", op, seg->dir_en_stick);
             if(respuesta) liberar_paquete(respuesta);
-            return false;
+            exito = false;
+        } 
+        else {
+            //En caso de lectura, copia los bytes recibidos en la posición correcta del buffer final
+            aplicar_resultado(op, respuesta, buffer_datos, offset, seg->tamano);
+            liberar_paquete(respuesta);
         }
-
-        //En caso de lectura, copia los datos recibidos en la posición correcta del buffer final
-        aplicar_resultado(op, respuesta, buffer_datos, bytes_procesados, bytes_a_transferir);
-        liberar_paquete(respuesta);
-
-        //Avanza la cantidad de bytes ya procesados
-        bytes_procesados += bytes_a_transferir;
     }
 
-    //Si todas las partes fueron exitosas, la operación completa se considera OK
-    return true;
+    //Libera la lista de segmentos generada por obtener_memory_sticks_segmento
+    list_destroy_and_destroy_elements(segmentos, free);
+    return exito;
 }
 
-void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista) {
-    void* resultado = malloc(tamanio);
+void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista) {
+    void* resultado = malloc(tamano);
     if(resultado == NULL) {
-        log_error(logger, "Leer de memoria: malloc falló para %u bytes", tamanio);
+        log_error(logger, "Leer de memoria: malloc falló para %u bytes", tamano);
         return NULL;
     }
 
-    if(!procesar_acceso_memoria(MEM_LEER, dir_fisica, resultado, tamanio, lista, mutex_lista)) {
+    if(!procesar_acceso_memoria(MEM_LEER, dir_fisica, resultado, tamano, lista, mutex_lista)) {
         free(resultado);
         return NULL;
     }
 
-    log_debug(logger, "Leídos %u bytes desde dir física %u", tamanio, dir_fisica);
+    log_debug(logger, "Leídos %u bytes desde dir física %u", tamano, dir_fisica);
     return resultado;
 }
 
-bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamanio, t_list* lista, pthread_mutex_t* mutex_lista) {
-    if(!procesar_acceso_memoria(MEM_ESCRIBIR, dir_fisica, datos, tamanio, lista, mutex_lista)) {
+bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista) {
+    if(!procesar_acceso_memoria(MEM_ESCRIBIR, dir_fisica, datos, tamano, lista, mutex_lista)) {
         return false;
     }
 
-    log_debug(logger, "Escritos %u bytes en dir física %u", tamanio, dir_fisica);
+    log_debug(logger, "Escritos %u bytes en dir física %u", tamano, dir_fisica);
     return true;
 }
 
-t_list* obtener_memory_sticks_segmento(uint32_t base, uint32_t tamanio, t_list* lista_ms, pthread_mutex_t* mutex_lista) {
+t_list* obtener_memory_sticks_segmento(uint32_t base, uint32_t tamano, t_list* lista_ms, pthread_mutex_t* mutex_lista) {
     t_list* resultado = list_create();
     uint32_t bytes_procesados = 0;
 
-    while(bytes_procesados < tamanio) {
+    while(bytes_procesados < tamano) {
         uint32_t dir_actual = base + bytes_procesados;
 
         pthread_mutex_lock(mutex_lista);
@@ -173,7 +164,7 @@ t_list* obtener_memory_sticks_segmento(uint32_t base, uint32_t tamanio, t_list* 
             return NULL;
         }
 
-        uint32_t bytes_en_este_stick = calcular_bytes_a_transferir(ms, dir_actual, tamanio - bytes_procesados);
+        uint32_t bytes_en_este_stick = calcular_bytes_a_transferir(ms, dir_actual, tamano - bytes_procesados);
 
         t_segmento_en_stick* seg = malloc(sizeof(t_segmento_en_stick));
         seg->memory_stick = ms;
