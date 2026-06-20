@@ -3,6 +3,7 @@
 
 #include "segmento.h"
 #include <utils/acceso_memoria.h>
+#include "mapa_segmentos.h"
  
 typedef struct{
     uint32_t pid;
@@ -33,6 +34,7 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion);
 void crear_hueco(uint32_t base, uint32_t limite);
 void finalizar_programa();
 void compactar();
+bool memoria_esta_compactada();
 
 
 #endif

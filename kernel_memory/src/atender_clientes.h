@@ -2,7 +2,6 @@
 #define ATENDER_CLIENTES_H
 
 #include "memoria.h"
-#include "mapa_segmentos.h"
 typedef struct{
     pthread_t hilo_cpu;
     int socket;

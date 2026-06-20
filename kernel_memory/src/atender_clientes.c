@@ -57,7 +57,7 @@ void *identificar_clientes(void *args)
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
 
             // Agrega data de memory stick a la lista global
-            agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, mutex_lista_memory_sticks);
+            agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
             log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
 
@@ -240,7 +240,10 @@ void *atender_memory_stick(void *arg)
 void *atender_scheduler(void *arg)
 {
     while (1)
-    {
+    {   
+        //Varios casos utilizan estan mismas variables, así que las defino anteriormente
+        uint32_t pid, id, dir, tamano_contenido, tamano;
+        char* contenido;
         t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
         switch (paquete->codigo_operacion)
         {
@@ -252,9 +255,6 @@ void *atender_scheduler(void *arg)
         }
         case CREAR_SEGMENTO: {
             // Paquete con: PID, ID segmento y tamaño
-            uint32_t pid;
-            uint32_t id;
-            uint32_t tamano;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
@@ -291,8 +291,6 @@ void *atender_scheduler(void *arg)
         }
         case ELIMINAR_SEGMENTO: {
             // Paquete con: PID, ID segmento
-            uint32_t pid;
-            uint32_t id;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             
@@ -302,8 +300,8 @@ void *atender_scheduler(void *arg)
                 log_error(logger, "No existe un segmento de ID %u para el proceso %u", id, pid);
                 break;
             }
-            crear_hueco(seg_aux->base,seg_aux->limite);
-            eliminar_mapa_segmentos(pid, id, seg_aux->tamano, seg_aux->base)
+            crear_hueco(seg_aux->base,(seg_aux->base+seg_aux->tamano)-1);
+            eliminar_mapa_segmentos(pid, id, seg_aux->tamano, seg_aux->base);
             eliminar_segmento(proc_aux, seg_aux);
             
             break;
@@ -314,15 +312,13 @@ void *atender_scheduler(void *arg)
 
             break;
         case STDIN:
-            uint32_t pid, dir, tamano_contenido;
-            char* contenido;
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
             contenido = malloc(tamano_contenido);
             leer_buffer_string(paquete->buffer, contenido);
 
-            escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, mutex_lista_memory_sticks);
+            escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
             //Le avisa al KS que ya está
 
@@ -331,14 +327,13 @@ void *atender_scheduler(void *arg)
             break;
 
         case STDOUT:
-            uint32_t pid, dir, tamano_contenido;
-            char* contenido;
+
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
 
-            contenido = malloc(tamano);
-            contenido = leer_de_memoria(dir, tamano_contenido, lista_data_memory_sticks, mutex_lista_memory_sticks);            
+            contenido = malloc(tamano_contenido);
+            contenido = leer_de_memoria(dir, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);            
 
             //Arma paquete para mandarle a KS
             t_paquete* paquete_stdout = crear_paquete(OK);

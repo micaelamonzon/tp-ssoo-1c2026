@@ -150,14 +150,16 @@ void compactar(){
         t_hueco* hueco_libre = list_get_minimum(lista_huecos,base_minima);
 
         //2° Busca segmento que posea la base = hueco->base + tamaño +1. Utiliza un bytemap para ahorrarse buscar dentro de todos los procesos
-        t_proceso* proceso = buscar_proceso( buscar_pid_mapa_segmento(hueco_libre->base + hueco_libre->tamanio + 1) );
-        t_segmento* seg = buscar_segmento_por_direccion(proceso->pid, hueco_libre->base);
+        uint32_t pid = buscar_pid_mapa_segmento(hueco_libre->base + hueco_libre->tamanio + 1);
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+        
+        t_segmento* seg = buscar_segmento_por_direccion(proceso->tabla_de_segmentos, hueco_libre->base);
 
         //3° En base a ese segmento lo lee y luego escribe su contenido en la direccion del hueco libre.
     
-            void* buffer = leer_de_memoria(seg->dir_fisica, seg->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+            void* buffer = leer_de_memoria(seg->base, seg->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             if(buffer == NULL) {
-                log_error(logger, "PID: %u - Error al leer en COPY_MEM", contexto->pid);
+                log_error(logger, "PID: %u - Error al leer en COPY_MEM", pid);
                 //TODO finalizaR?
             }
             log_info(logger, "[COMPACTACIÓN] PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u bytes", proceso->pid, seg->base, seg->tamano);
@@ -177,13 +179,13 @@ void compactar(){
     
     //6° Avisar a KS que termino de compactar
     t_paquete* paquete_fin = crear_paquete(FIN_COMPACTACION);
-    enviar_paquete(paquete_fin);
+    enviar_paquete(paquete_fin, socket_kernel_scheduler);
 
 }
 
 bool memoria_esta_compactada(){
     t_hueco* hueco_a_evaluar = list_get(lista_huecos, 0);
     //Si está compactada es porque la lista de huecos == 1, y ese hueco contiene a la direccion final de memoria;
-    return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamano == total_memoria()); 
+    return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamanio == total_memoria(lista_data_memory_sticks)); 
 }
 
