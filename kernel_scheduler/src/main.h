@@ -99,16 +99,14 @@ t_list* lista_mutex;
 pthread_mutex_t mutex_lista_mutex;
 
 // COMPACTACION -------------
+bool compactacion_en_curso;
+pthread_mutex_t mutex_compactacion;
+pthread_cond_t cond_compactacion;
 
-static bool compactacion_en_curso = false;
-static pthread_mutex_t mutex_compactacion = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t cond_compactacion = PTHREAD_COND_INITIALIZER;
-
-static int cpus_desalojadas_confirmadas = 0;
-static int cpus_ocupadas_al_compactar   = 0;
-static pthread_mutex_t mutex_desalojo_confirmado = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t  cond_desalojo_confirmado = PTHREAD_COND_INITIALIZER;
-
+int cpus_desalojadas_confirmadas;
+int cpus_ocupadas_al_compactar;
+pthread_mutex_t mutex_desalojo_confirmado;
+pthread_cond_t cond_desalojo_confirmado;
 
 //-----
 void obtenerConfig(char*);

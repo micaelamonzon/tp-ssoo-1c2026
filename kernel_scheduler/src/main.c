@@ -194,10 +194,12 @@ void atender_cpu(int socket, int32_t id_cpu) {
                  // si hay una compactación esperando confirmaciones, avisamos que esta CPU ya desalojó.
                 pthread_mutex_lock(&mutex_desalojo_confirmado);
                 if (compactacion_en_curso) {
-                    cpus_desalojadas_confirmadas++;
-                    if (cpus_desalojadas_confirmadas >= cpus_ocupadas_al_compactar) {
-                        pthread_cond_signal(&cond_desalojo_confirmado);
-                    }
+                    pthread_mutex_lock(&mutex_cola_ready);
+                    list_add_in_index(cola_ready, 0, pcb);
+                    pthread_mutex_unlock(&mutex_cola_ready);
+                    sem_post(&sem_procesos_en_ready);
+                } else {
+                    agregar_a_ready(pcb);
                 }
                 pthread_mutex_unlock(&mutex_desalojo_confirmado);
  
@@ -503,6 +505,14 @@ void inicializar_planificador() {
     for (int i = 0; i < cantidad_colas; i++) {
         colas_ready_multinivel[i] = list_create();
     }
+
+    compactacion_en_curso        = false;
+    cpus_desalojadas_confirmadas = 0;
+    cpus_ocupadas_al_compactar   = 0;
+    pthread_mutex_init(&mutex_compactacion,         NULL);
+    pthread_cond_init(&cond_compactacion,           NULL);
+    pthread_mutex_init(&mutex_desalojo_confirmado,  NULL);
+    pthread_cond_init(&cond_desalojo_confirmado,    NULL);
 }
 //-------------------------
 // CREO UN PROCESO
@@ -535,11 +545,10 @@ void* planificador_largo_plazo(void* arg){
         t_estado estado_anterior = pcb_a_admitir->estado;
         pcb_a_admitir->estado=READY;
 
-        agregar_a_ready(pcb_a_admitir);
+        agregar_a_ready(pcb_a_admitir); // aca ya hago un sem psot
 
         log_info(logger,"(%d) Pasa del estado %s al estado READY",pcb_a_admitir->pid,estado_to_string(estado_anterior));
 
-        sem_post(&sem_procesos_en_ready); // SEM_POST aka signal
     }
     return NULL;
 }
@@ -987,14 +996,9 @@ void* escuchar_kernel_memory(void* arg) {
         }
 
         switch (paquete->codigo_operacion) {
-            case BSOD:
+            case MEM_CORRUPT:
                 // el Kernel Memory detectó corrupción (Memory Stick desconectado)
                 ejecutar_BSOD();
-                break;
-
-            case INICIAR_COMPACTACION:
-                log_info(logger, "## Inicio de compactación");
-                gestionar_compactacion();
                 break;
 
             default:
