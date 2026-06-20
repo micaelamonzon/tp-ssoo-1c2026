@@ -36,7 +36,7 @@ typedef struct {
 typedef struct {
     uint8_t id;          
     uint32_t base;         // direccion fisica donde empieza
-    uint32_t limite;       // tamaño maximo en bytes
+    uint32_t tamano;       // tamaño maximo en bytes
 } t_segmento;
 
 typedef struct{

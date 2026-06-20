@@ -2,6 +2,7 @@
 #define MEMORY_H_
 
 #include "segmento.h"
+#include <utils/acceso_memoria.h>
  
 typedef struct{
     uint32_t pid;
@@ -31,5 +32,6 @@ t_hueco* buscar_hueco(t_list* lista_huecos, uint32_t tamano, f_comparador es_mej
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion);
 void crear_hueco(uint32_t base, uint32_t limite);
 void finalizar_programa();
+void compactar();
 
 #endif

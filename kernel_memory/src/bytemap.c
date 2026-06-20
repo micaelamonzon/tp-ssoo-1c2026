@@ -28,3 +28,4 @@ void redimensionar_bytemap(uint32_t tamanio_nuevo, uint32_t tamanio_anterior){
     pthread_mutex_unlock(&mutex_bytemap);
     return;
 }
+

@@ -3,7 +3,7 @@
 void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
     t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
     nuevo_segmento->id = id;
-    nuevo_segmento->limite = tamano; 
+    nuevo_segmento->tamano = tamano; 
     t_proceso_memoria* proceso= buscar_proceso(pid);
     list_add(proceso->tabla_de_segmentos,nuevo_segmento);
 
@@ -29,6 +29,19 @@ t_segmento* buscar_segmento (t_list* tabla, uint32_t id){
     }
     
     t_segmento* segmento_encontrado = list_find(tabla, coincide_id);
+    
+    return segmento_encontrado;
+}
+
+//Busca un segmento dentro de una tabla de segmentos dada una direccion en memoria
+t_segmento* buscar_segmento_por_direccion(t_list* tabla_de_segmentos, uint32_t direccion){
+    bool tiene_direccion(void *segmento)
+    {
+        t_segmento * s = (t_segmento*)segmento;
+        return s->base >= direccion && (s->base + s->tamanio -1) <= direccion;
+    }
+    
+    t_segmento* segmento_encontrado = list_find(tabla, tiene_direccion);
     
     return segmento_encontrado;
 }

@@ -135,3 +135,54 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
 void finalizar_programa(){
     printf("Finalizo el programa wacho.. TODO esto wacho");
 }
+
+void compactar(){
+    //Chequear q no este compactado ya 
+    while(!memoria_esta_compactada()){
+    // Se basa en la idea de que todo va para arriba
+        //1° Buscamos el hueco con menor base
+        //Comparador
+        void* base_minima(void* a, void* b) {
+        t_hueco* hueco_a = (t_hueco*) a;
+        t_hueco* hueco_b = (t_hueco*) b;
+        return hueco_a->base <= hueco_b->base ? hueco_a : hueco_b;
+        }
+        t_hueco* hueco_libre = list_get_minimum(lista_huecos,base_minima);
+
+        //2° Busca segmento que posea la base = hueco->base + tamaño +1. Utiliza un bytemap para ahorrarse buscar dentro de todos los procesos
+        t_proceso* proceso = buscar_proceso(bytemap[hueco_libre->base + hueco_libre->tamanio]);
+        t_segmento* seg = buscar_segmento_por_direccion(proceso->pid, hueco_libre->base);
+
+        //3° En base a ese segmento lo lee y luego escribe su contenido en la direccion del hueco libre.
+    
+            void* buffer = leer_de_memoria(seg->dir_fisica, seg->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+            if(buffer == NULL) {
+                log_error(logger, "PID: %u - Error al leer en COPY_MEM", contexto->pid);
+                //TODO finalizaR?
+            }
+            log_info(logger, "[COMPACTACIÓN] PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u bytes", proceso->pid, seg->base, seg->tamano);
+            
+            escribir_en_memoria(hueco_libre->base, buffer, seg->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+            log_info(logger, "[COMPACTACIÓN] PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u bytes", proceso->pid, hueco_libre->base, seg->tamano);
+            free(buffer);
+
+        //4° Modifico la data del segmento
+        seg->base = hueco_libre->base;
+
+        //5° Ocupo Hueco libre
+        ocupar_hueco(hueco_libre, seg->tamano);
+    }
+    
+    log_info(logger, "Fin de [COMPACTACION]");
+    
+    //6° Avisar a KS que termino de compactar
+    t_paquete* paquete_fin = crear_paquete(FIN_COMPACTACION);
+    enviar_paquete(paquete_fin);
+
+}
+
+bool memoria_esta_compactada(){
+    t_hueco* hueco_a_evaluar = list_get(lista_huecos, 0);
+    //Si está compactada es porque la lista de huecos == 1, y ese hueco contiene a la direccion final de memoria;
+    return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamano == total_memoria()); 
+}

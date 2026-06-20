@@ -59,9 +59,7 @@ void *identificar_clientes(void *args)
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
 
             // Agrega data de memory stick a la lista global
-            pthread_mutex_lock(&mutex_lista_memory_sticks);
-            list_add(lista_data_memory_sticks, nuevo_m_s);
-            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+            agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, mutex_lista_memory_sticks);
 
             //se modifica el bytemap con la info del nuevo stick
             redimensionar_bytemap(total_memoria(lista_data_memory_sticks), total_memoria(lista_data_memory_sticks) - nuevo_m_s->tamano);
@@ -313,6 +311,11 @@ void *atender_scheduler(void *arg)
             modificar_bytemap(0, seg_aux->limite, seg_aux->base);
             break;
         
+        case COMPACTAR:
+            //TODO sincronizacion
+            compactar();
+
+            break;
         case OK:
             break;
         default:
