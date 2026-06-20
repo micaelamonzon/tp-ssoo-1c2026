@@ -186,3 +186,4 @@ bool memoria_esta_compactada(){
     //Si está compactada es porque la lista de huecos == 1, y ese hueco contiene a la direccion final de memoria;
     return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamano == total_memoria()); 
 }
+

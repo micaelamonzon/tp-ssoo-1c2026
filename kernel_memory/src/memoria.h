@@ -34,4 +34,5 @@ void crear_hueco(uint32_t base, uint32_t limite);
 void finalizar_programa();
 void compactar();
 
+
 #endif
