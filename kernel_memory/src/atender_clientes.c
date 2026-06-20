@@ -313,6 +313,41 @@ void *atender_scheduler(void *arg)
             compactar();
 
             break;
+        case STDIN:
+            uint32_t pid, dir, tamano_contenido;
+            char* contenido;
+            leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
+            leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
+            leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
+            contenido = malloc(tamano_contenido);
+            leer_buffer_string(paquete->buffer, contenido);
+
+            escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, mutex_lista_memory_sticks);
+
+            //Le avisa al KS que ya está
+
+            t_paquete* paquete_ok = crear_paquete(OK);
+            enviar_paquete(paquete_ok, socket_kernel_scheduler);
+            break;
+
+        case STDOUT:
+            uint32_t pid, dir, tamano_contenido;
+            char* contenido;
+            leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
+            leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
+            leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
+
+            contenido = malloc(tamano);
+            contenido = leer_de_memoria(dir, tamano_contenido, lista_data_memory_sticks, mutex_lista_memory_sticks);            
+
+            //Arma paquete para mandarle a KS
+            t_paquete* paquete_stdout = crear_paquete(OK);
+            paquete_stdout->buffer = crear_buffer(tamano_contenido);
+            anadir_a_buffer(paquete_stdout->buffer, contenido, tamano_contenido);
+
+            enviar_paquete(paquete_stdout, socket_kernel_scheduler);
+            break;
+
         case OK:
             break;
         default:
