@@ -17,9 +17,6 @@ t_contexto_cpu contexto_solicitar(uint32_t pid) {
 
     liberar_paquete(paquete_recibido);
 
-    //Inicializamos los registros
-    registros_inicializar(contexto.registros, &(contexto.valores));
-
     return contexto;
 }
 
@@ -43,7 +40,7 @@ void contexto_enviar_syscall(t_contexto_cpu* contexto, t_instruccion op_code, ch
 
     paquete->buffer = crear_buffer(tamano_total);
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-    serializar_instruccion(paquete, op_code, parametros);
+    serializar_instruccion(paquete, op_code, parametros, contexto);
 
     enviar_paquete(paquete, socket_kernel_scheduler);
     liberar_paquete(paquete);
@@ -62,12 +59,16 @@ uint32_t calcular_tamano_instruccion(t_instruccion op_code, char** parametros) {
             return sizeof(uint32_t) + strlen(parametros[1]) + 1;
         case INST_INIT_PROC:
             return sizeof(uint32_t) + strlen(parametros[1]) + 1 + sizeof(uint32_t);
+        case INST_MEM_ALLOC:
+            return sizeof(uint32_t) * 2;
+        case INST_MEM_FREE:
+            return sizeof(uint32_t);
         default:
             return 0;
     }
 }
 
-void serializar_instruccion(t_paquete* paquete, t_instruccion op_code, char** parametros) {
+void serializar_instruccion(t_paquete* paquete, t_instruccion op_code, char** parametros, t_contexto_cpu* contexto) {
     switch(op_code) {
         case INST_SLEEP: {
             uint32_t tiempo = (uint32_t)atoi(parametros[1]);
@@ -76,8 +77,8 @@ void serializar_instruccion(t_paquete* paquete, t_instruccion op_code, char** pa
         }
         case INST_STDIN:
         case INST_STDOUT: {
-            uint32_t direccion = (uint32_t)atoi(parametros[1]);
-            uint32_t tamanio = (uint32_t)atoi(parametros[2]);
+            uint32_t direccion = registros_leer(contexto->registros, parametros[1]);
+            uint32_t tamanio = registros_leer(contexto->registros, parametros[2]);
             anadir_a_buffer(paquete->buffer, &direccion, sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
             break;
@@ -98,6 +99,18 @@ void serializar_instruccion(t_paquete* paquete, t_instruccion op_code, char** pa
             anadir_a_buffer(paquete->buffer, &largo, sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, archivo, largo);
             anadir_a_buffer(paquete->buffer, &prioridad, sizeof(uint32_t));
+            break;
+        }
+        case INST_MEM_ALLOC: {
+            uint32_t id_segmento = (uint32_t)atoi(parametros[1]);
+            uint32_t tamanio = (uint32_t)atoi(parametros[2]);
+            anadir_a_buffer(paquete->buffer, &id_segmento, sizeof(uint32_t));
+            anadir_a_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
+            break;
+        }
+        case INST_MEM_FREE: {
+            uint32_t id_segmento = (uint32_t)atoi(parametros[1]);
+            anadir_a_buffer(paquete->buffer, &id_segmento, sizeof(uint32_t));
             break;
         }
         default:

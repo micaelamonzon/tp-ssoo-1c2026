@@ -47,6 +47,7 @@ typedef struct{
     t_estado estado;
 }t_pcb;
 
+
 void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 int tamano_buffer_registros();

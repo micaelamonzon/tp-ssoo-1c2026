@@ -19,76 +19,88 @@ char* fetch(uint32_t pid, uint32_t pc) {
     return instruccion_recibida;
 }
 
-bool hay_interrupcion() {
+bool hay_interrupcion(uint32_t pid_actual) {
     pthread_mutex_lock(&mutex_interrupcion);
-    bool resultado = hay_interrupcion_pendiente;
-    if (resultado) hay_interrupcion_pendiente = false;
+    bool resultado = interrupcion_pendiente && (pid_interrumpido == pid_actual);
+    if(resultado) {
+        interrupcion_pendiente = false;
+    }
     pthread_mutex_unlock(&mutex_interrupcion);
     return resultado;
 }
  
-void ciclo_de_instruccion(uint32_t pid) {
-    bool continuar_ejecutando = true;
-    bool fue_interrupcion = false;
-    t_instruccion ultima_op = INST_UNKNOWN;
+void* ciclo_de_instruccion(void* args) {
+    sem_wait(&sem_cpu_libre);  //Asegura que la CPU ejecute un proceso a la vez
+    uint32_t pid = *((uint32_t*)args);
+    free(args);
 
-    //Pedimos el contexto al Kernel Memory y lo inicializamos
+    bool continuar_ejecutando = true;
+    t_instruccion ultima_op = INST_UNKNOWN;
+    char** parametros_syscall = NULL;
+    char** parametros = NULL;
+
     t_contexto_cpu contexto = contexto_solicitar(pid);
+    //Inicializamos los registros
+    registros_inicializar(contexto.registros, &(contexto.valores));
     contexto.pid = pid;
-    
-    char** parametros_syscall = NULL; 
- 
+
     while(continuar_ejecutando) {
         //FETCH
         uint32_t pc_antes = registros_leer(contexto.registros, "PC");
         char* instruccion = fetch(contexto.pid, pc_antes);
-
         if(instruccion == NULL) {
             log_error(logger, "Error: instrucción nula.");
-            break;
+            contexto_actualizar_en_memoria(&contexto);
+            sem_post(&sem_cpu_libre);
+            return NULL;
         }
- 
+
         //DECODE
-        char** parametros = string_split(instruccion, " ");
+        parametros = string_split(instruccion, " ");
         t_instruccion op_code = decode_op(parametros[0]);
- 
         log_info(logger, "PID: %u - Ejecutando: %s - %s", contexto.pid, parametros[0], instruccion + strlen(parametros[0]));
- 
+
         //EXECUTE
         ejecutar_instruccion(op_code, parametros, &contexto);
- 
+
         //Se actualiza el PC sumándole 1 si no fue modificado por la instrucción
         uint32_t pc_despues = registros_leer(contexto.registros, "PC");
         if (pc_antes == pc_despues) {
             registros_escribir(contexto.registros, "PC", pc_antes + 1);
         }
- 
+
+        free(instruccion);
+
         //CHECK INTERRUPT O SYSCALL
         if(es_syscall(op_code)) {
             log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
             parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
             ultima_op = op_code;
             continuar_ejecutando = false;
-        }
-        else if(hay_interrupcion()) {
+        } 
+        else if(hay_interrupcion(contexto.pid)) {
             log_info(logger, "Interrupción recibida");
-            fue_interrupcion = true;
             ultima_op = op_code;
             continuar_ejecutando = false;
+            string_array_destroy(parametros);
+            parametros = NULL;
+        } 
+        else {
+            string_array_destroy(parametros);
+            parametros = NULL;
         }
- 
-        //Se libera la memoria de la instrucción actual
-        string_array_destroy(parametros);
-        free(instruccion);
     }
 
-    //Devolver contexto actualizado al Kernel Scheduler y al Kernel Memory
+    //Devolver contexto actualizado al Kernel Memory
     contexto_actualizar_en_memoria(&contexto);
-    if(fue_interrupcion) {
-        contexto_enviar_interrupcion(&contexto);
-    } 
-    else if(parametros_syscall != NULL) {
+
+    if(parametros_syscall != NULL) {
         contexto_enviar_syscall(&contexto, ultima_op, parametros_syscall);
         string_array_destroy(parametros_syscall);
+    } 
+    else {
+        contexto_enviar_interrupcion(&contexto);
     }
+    sem_post(&sem_cpu_libre);
+    return NULL;
 }

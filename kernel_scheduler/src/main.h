@@ -26,15 +26,23 @@ char* ip_kernel_scheduler;
 char* puerto_kernel_scheduler;
 char* algoritmo_planificacion;
 int rr_quantum;
+char* preemption_str;
+bool queue_preemption;
+char** algoritmos_por_cola;
+int cantidad_colas;
 
 int socket_servidor_ks;
 int socket_kernel_memory;
+
+uint32_t siguiente_pid;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
 
 t_list* cola_new;
 t_list* cola_ready;
+// colas multinivel:
+t_list** colas_ready_multinivel;
 t_list* cola_exec;
 t_list* cola_block;
 t_list* cola_susp_ready;
@@ -42,6 +50,14 @@ t_list* cola_susp_block;
 t_list* cola_exit;
 
 //-----
+typedef struct{
+    uint32_t pid; // ID
+    uint32_t prioridad;
+    uint32_t prioridad_original;
+    t_registros_cpu registros;
+    char* path_instrucciones; 
+    t_estado estado;
+}t_pcb;
 typedef struct {
     int32_t id_cpu;
     int socket;
@@ -73,6 +89,8 @@ typedef struct {
 typedef struct {
     t_pcb* pcb;  // el proceso que está haciendo IO
     t_io*  io;   // el módulo IO que lo está atendiendo
+    uint32_t direccion; // fisica
+    uint32_t tamano; 
 } t_args_io;
 
 t_list* lista_ios;
@@ -80,6 +98,16 @@ pthread_mutex_t mutex_lista_ios;
 
 t_list* lista_mutex;
 pthread_mutex_t mutex_lista_mutex;
+// COMPACTACION -------------
+bool compactacion_en_curso;
+pthread_mutex_t mutex_compactacion;
+pthread_cond_t cond_compactacion;
+
+int cpus_desalojadas_confirmadas;
+int cpus_ocupadas_al_compactar;
+pthread_mutex_t mutex_desalojo_confirmado;
+pthread_cond_t cond_desalojo_confirmado;
+
 //-----
 void obtenerConfig(char*);
 void* atender_conexion(void* arg);
@@ -90,6 +118,9 @@ void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
 void* planificador_largo_plazo(void* arg);
+void gestionar_compactacion();
+void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano);
+void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento);
 
 void* planificador_corto_plazo(void* arg);
 t_pcb* seleccionar_proceso();
@@ -99,6 +130,10 @@ t_cpu* obtener_cpu_libre();
 void despachar_proceso(t_pcb* pcb, t_cpu* cpu);
 void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu);
 void* timer_quantum(void* arg);
+
+void agregar_a_ready(t_pcb* pcb);
+void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo);
+t_pcb* seleccionar_proceso_cmn();
 
 //------- BSOD --------
 void* escuchar_kernel_memory(void* arg);
@@ -116,6 +151,7 @@ void ejecutar_mutex_create(t_pcb* pcb, char* nombre);
 t_kernel_mutex* buscar_mutex(char* nombre);
 void liberar_mutexes_de_proceso(t_pcb* pcb);
 void destruir_mutex(void* elemento);
+t_pcb* buscar_pcb_por_pid(uint32_t pid);
 
 // ----- MANEJO IO EN SCHEDULER
 void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms);
@@ -123,6 +159,7 @@ t_io* buscar_io_libre(t_tipo_io tipo);
 void* esperar_fin_io(void* arg);
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano);
 void* esperar_fin_io_stdin(void* arg);
+void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio);
 
 void handshake(int socket);
 #endif

@@ -1,7 +1,8 @@
 #include "globals.h"
 
-// Otros
-bool hay_interrupcion_pendiente = false; 
+//Otros
+uint32_t pid_interrumpido = 0; //Se puede iniciar en cualquier valor porque el boolean lo protege
+bool interrupcion_pendiente = false;
 
 // ips y puertos
 char* ip_kernel_memory;
@@ -25,3 +26,6 @@ t_list* lista_data_memory_sticks;
 //Mutex
 pthread_mutex_t mutex_lista_memory_sticks;
 pthread_mutex_t mutex_interrupcion;
+
+//Semaforo
+sem_t sem_cpu_libre;
