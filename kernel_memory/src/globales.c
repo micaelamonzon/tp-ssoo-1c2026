@@ -1,14 +1,18 @@
 #include <stdio.h>
 #include "globales.h"
 
+//Config
+uint16_t segment_max_size;
+char* allocation_strategy;
 
 //Mutex
 pthread_mutex_t mutex_lista_cpus;
 pthread_mutex_t mutex_lista_memory_sticks;
 pthread_mutex_t mutex_lista_procesos;
+pthread_mutex_t mutex_mapa_segmentos;
 
 //Memoria
-int total_memoria;
+uint16_t segment_max_size;
 
 //Sockets
 int socket_kernel_memory;
@@ -25,3 +29,5 @@ pthread_t hilo_clientes;
 
 // Listas
 t_list* lista_procesos;
+t_list* lista_huecos;
+t_list* lista_mapa_segmento;
