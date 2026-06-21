@@ -108,9 +108,7 @@ void* atender_kernel_memory(void* args){
              break;
         }
         case SIN_INSTRUCCION: {
-            uint32_t pid_recibido;
-            leer_buffer(paquete->buffer, &pid_recibido, sizeof(uint32_t)); //TODO borrar si lo sacan del otro lado, osea del KM
-            liberar_paquete(paquete);
+            leer_pid_de_paquete(paquete); //TODO borrar si lo sacan del otro lado, osea del KM
 
             pthread_mutex_lock(&mutex_instruccion);
             instruccion_recibida = NULL;   //Señal de "no hay instrucción"
@@ -137,9 +135,8 @@ void* atender_kernel_scheduler(void* args){
         switch (paquete->codigo_operacion) {
             case DESPACHAR_PROCESO: {
                 uint32_t* pid = malloc(sizeof(uint32_t));
-                leer_buffer(paquete->buffer, pid, sizeof(uint32_t));
-                liberar_paquete(paquete);
-                
+                *pid = leer_pid_de_paquete(paquete);
+
                 /*Creamos un hilo independiente para el ciclo de instrucción para poder
                 atender interrupciones del Kernel Scheduler de forma asíncrona.
                 Si llamáramos ciclo_de_instruccion() directamente, este hilo quedaría
@@ -152,9 +149,7 @@ void* atender_kernel_scheduler(void* args){
                 break;
             }
             case INTERRUMPIR_PROCESO: {
-                uint32_t pid;
-                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-                liberar_paquete(paquete);
+                uint32_t pid = leer_pid_de_paquete(paquete);
 
                 pthread_mutex_lock(&mutex_interrupcion);
                 pid_interrumpido = pid;
