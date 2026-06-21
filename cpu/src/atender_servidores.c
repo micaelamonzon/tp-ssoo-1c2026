@@ -125,7 +125,7 @@ void* atender_kernel_memory(void* args){
         default:
             log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
             liberar_paquete(paquete);
-            break;
+            exit(EXIT_FAILURE);
         }
     }
 }
@@ -168,7 +168,7 @@ void* atender_kernel_scheduler(void* args){
             default:
                 log_error(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
                 liberar_paquete(paquete);
-                break;
+                exit(EXIT_FAILURE);
         }
     }
 }
