@@ -168,16 +168,14 @@ void* atender_kernel_scheduler(void* args){
 //TODO no sé si falta algo más aca
 void* atender_memory_stick(void* args){
     t_data_memory_stick* memory_stick = (t_data_memory_stick*)args;
-    
     //Solo para detectar desconexión del stick
-    t_paquete* paquete = recibir_paquete(memory_stick->socket);
-    if(paquete == NULL) {
-        log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
-        pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
-    } 
-    else {
+    while(1){
+        t_paquete* paquete = recibir_paquete(memory_stick->socket);
+        if(paquete == NULL) {
+            log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
+            pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
+            return NULL;
+        }
         liberar_paquete(paquete);
     }
-    
-    return NULL;
 }
