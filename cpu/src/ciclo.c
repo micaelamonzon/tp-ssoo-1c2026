@@ -44,9 +44,6 @@ void* ciclo_de_instruccion(void* args) {
     contexto_recibido.tabla_segmentos = NULL;
     pthread_mutex_unlock(&mutex_contexto);
 
-    contexto_solicitar(pid);
-    sem_wait(&sem_contexto);
-
     //Inicializamos los registros
     registros_inicializar(contexto.registros, &(contexto.valores));
     contexto.pid = pid;
