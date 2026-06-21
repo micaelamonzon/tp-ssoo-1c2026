@@ -16,7 +16,7 @@ extern t_log* logger;
 extern uint32_t id_cpu;
 extern uint32_t pid_interrumpido;
 extern bool interrupcion_pendiente;
-extern uint32_t tam_max_segmento;
+extern uint16_t tam_max_segmento;
 extern char* instruccion_recibida;
 
 //Contexto global compartido entre atender_kernel_memory y ciclo_de_instruccion
