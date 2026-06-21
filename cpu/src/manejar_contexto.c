@@ -1,25 +1,10 @@
 #include "manejar_contexto.h"
 
-t_contexto_cpu contexto_solicitar(uint32_t pid) {
-    t_contexto_cpu contexto;
-    contexto.pid = pid;
-    contexto.tabla_segmentos = NULL;
-    contexto.seg_fault = false;
-
-    //Pedimos el contexto a Kernel Memory
+void contexto_solicitar(uint32_t pid) {
     t_paquete* paquete = crear_paquete(SOLICITAR_CONTEXTO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     enviar_paquete(paquete, socket_kernel_memory);
-
-    //Se reciben los registros y la tabla de segmentos
-    t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);
-    leer_paquete_registros(paquete_recibido, &(contexto.valores));
-    contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete_recibido);
-
-    liberar_paquete(paquete_recibido);
-
-    return contexto;
 }
 
 //Se libera tabla de segmentos sino en cada ciclo de instrucción acumula un leak en el heap

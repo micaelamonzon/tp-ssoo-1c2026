@@ -31,11 +31,17 @@ int main(int argc, char* argv[]) {
     //Inicialización de Lista de Memory Sticks
     lista_data_memory_sticks= list_create();
 
+    //Inicializacion de contexto
+    contexto.tabla_segmentos = NULL;
+    contexto.seg_fault = false;
+
     //Inialización de semaforo e mutex
     sem_init(&sem_cpu_libre, 0, 1);
+    sem_init(&sem_fetch, 0, 0);
+    sem_init(&sem_contexto, 0, 0);
     pthread_mutex_init(&mutex_interrupcion, NULL);
     pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
-    //TODO eliminar esto: pthread_mutex_init(&mutex_acceso_memory_sticks, NULL);
+    pthread_mutex_init(&mutex_instruccion, NULL);
 
     // Thread que se encarga de K.M
     pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory, NULL);
@@ -52,9 +58,11 @@ int main(int argc, char* argv[]) {
     
     //TODO LIMPIAR TODO CUANDO FINALIZA
     sem_destroy(&sem_cpu_libre);
+    sem_destroy(&sem_fetch);
+    sem_destroy(&sem_contexto);
     pthread_mutex_destroy(&mutex_interrupcion);
     pthread_mutex_destroy(&mutex_lista_memory_sticks);
-    //TODO eliminar esto: pthread_mutex_destroy(&mutex_acceso_memory_sticks);
+    pthread_mutex_destroy(&mutex_instruccion);
     log_destroy(logger);
     config_destroy(config);
 }

@@ -8,12 +8,18 @@
 #include <semaphore.h> 
 #include <stdbool.h>
 
+struct t_contexto_cpu;
+
 //Otros
 extern t_log* logger;
 extern uint32_t id_cpu;
 extern uint32_t pid_interrumpido;
 extern bool interrupcion_pendiente;
 extern uint32_t tam_max_segmento;
+extern char* instruccion_recibida;
+
+//Contexto global compartido entre atender_kernel_memory y ciclo_de_instruccion
+extern struct t_contexto_cpu contexto;
 
 // ips y puertos
 extern char* ip_kernel_memory;
@@ -36,8 +42,12 @@ extern t_list* lista_data_memory_sticks;
 //Mutex
 extern pthread_mutex_t mutex_lista_memory_sticks;
 extern pthread_mutex_t mutex_interrupcion;
+extern pthread_mutex_t mutex_contexto;
+extern pthread_mutex_t mutex_instruccion;
 
 //Semaforo
 extern sem_t sem_cpu_libre;
+extern sem_t sem_fetch;
+extern sem_t sem_contexto;  //Señaliza que el contexto fue recibido del KM
 
 #endif
