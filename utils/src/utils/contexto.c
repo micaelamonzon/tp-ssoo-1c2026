@@ -64,3 +64,17 @@ void anadir_paquete_tabla_segmentos(t_paquete *paquete, t_list *tabla_segmentos)
         anadir_a_buffer(paquete->buffer, &segmento->tamano, sizeof(uint32_t));
     }
 }
+
+void liberar_tabla_segmentos(t_list** tabla_segmentos) {
+    if(*tabla_segmentos != NULL) {
+        list_destroy_and_destroy_elements(*tabla_segmentos, free);
+        *tabla_segmentos = NULL;
+    }
+}
+
+t_paquete* crear_paquete_con_pid(t_codigo_operacion codigo_operacion, uint32_t pid) {
+    t_paquete* paquete = crear_paquete(codigo_operacion);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+    return paquete;
+}

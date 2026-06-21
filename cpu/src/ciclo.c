@@ -1,19 +1,5 @@
 #include "ciclo.h"
 
-static t_contexto_cpu obtener_contexto_inicial(uint32_t pid) {
-    contexto_solicitar(pid);
-    sem_wait(&sem_contexto);
-
-    pthread_mutex_lock(&mutex_contexto);
-    t_contexto_cpu contexto = contexto_recibido;
-    contexto_recibido.tabla_segmentos = NULL;
-    pthread_mutex_unlock(&mutex_contexto);
-
-    registros_inicializar(contexto.registros, &(contexto.valores));
-    contexto.pid = pid;
-    return contexto;
-}
-
 void fetch(uint32_t pid, uint32_t pc) {
     log_info(logger, "PID: %u - FETCH - Program Counter: %u", pid, pc);
 
@@ -122,7 +108,7 @@ void* ciclo_de_instruccion(void* args) {
     else {
         contexto_enviar_interrupcion(&contexto);
     }
-    liberar_tabla_segmentos(&contexto);
+    liberar_tabla_segmentos(&contexto.tabla_segmentos);
     sem_post(&sem_cpu_libre);
     return NULL;
 }
