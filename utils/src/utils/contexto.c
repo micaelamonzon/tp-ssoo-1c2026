@@ -78,3 +78,10 @@ t_paquete* crear_paquete_con_pid(t_codigo_operacion codigo_operacion, uint32_t p
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     return paquete;
 }
+
+uint32_t leer_pid_de_paquete(t_paquete* paquete) {
+    uint32_t pid;
+    leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+    liberar_paquete(paquete);
+    return pid;
+}

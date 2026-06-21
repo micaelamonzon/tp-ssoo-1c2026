@@ -50,5 +50,6 @@ int tamanio_segmento();
 
 void liberar_tabla_segmentos(t_list** tabla_segmentos);
 t_paquete* crear_paquete_con_pid(t_codigo_operacion codigo_operacion, uint32_t pid);
+uint32_t leer_pid_de_paquete(t_paquete* paquete);
 
 #endif
