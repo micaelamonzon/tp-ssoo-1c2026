@@ -3,7 +3,7 @@
 //Otros
 uint32_t pid_interrumpido = 0; //Se puede iniciar en cualquier valor porque el boolean lo protege
 bool interrupcion_pendiente = false;
-uint32_t tam_max_segmento = 0;
+uint16_t tam_max_segmento = 0;
 char* instruccion_recibida = NULL;
 
 //Contexto global compartido entre atender_kernel_memory y ciclo_de_instruccion

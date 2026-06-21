@@ -87,7 +87,7 @@ void* atender_kernel_memory(void* args){
         case ENVIAR_CONTEXTO: {
             pthread_mutex_lock(&mutex_contexto);
             leer_paquete_registros(paquete, &(contexto_recibido.valores));
-            liberar_tabla_segmentos(&contexto_recibido);
+            liberar_tabla_segmentos(&contexto_recibido.tabla_segmentos);
             contexto_recibido.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
             contexto_recibido.seg_fault = false;
             pthread_mutex_unlock(&mutex_contexto);
@@ -108,9 +108,7 @@ void* atender_kernel_memory(void* args){
              break;
         }
         case SIN_INSTRUCCION: {
-            uint32_t pid_recibido;
-            leer_buffer(paquete->buffer, &pid_recibido, sizeof(uint32_t));
-            liberar_paquete(paquete);
+            leer_pid_de_paquete(paquete); //TODO borrar si lo sacan del otro lado, osea del KM
 
             pthread_mutex_lock(&mutex_instruccion);
             instruccion_recibida = NULL;   //Señal de "no hay instrucción"
@@ -137,9 +135,8 @@ void* atender_kernel_scheduler(void* args){
         switch (paquete->codigo_operacion) {
             case DESPACHAR_PROCESO: {
                 uint32_t* pid = malloc(sizeof(uint32_t));
-                leer_buffer(paquete->buffer, pid, sizeof(uint32_t));
-                liberar_paquete(paquete);
-                
+                *pid = leer_pid_de_paquete(paquete);
+
                 /*Creamos un hilo independiente para el ciclo de instrucción para poder
                 atender interrupciones del Kernel Scheduler de forma asíncrona.
                 Si llamáramos ciclo_de_instruccion() directamente, este hilo quedaría
@@ -152,9 +149,7 @@ void* atender_kernel_scheduler(void* args){
                 break;
             }
             case INTERRUMPIR_PROCESO: {
-                uint32_t pid;
-                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-                liberar_paquete(paquete);
+                uint32_t pid = leer_pid_de_paquete(paquete);
 
                 pthread_mutex_lock(&mutex_interrupcion);
                 pid_interrumpido = pid;
@@ -173,16 +168,14 @@ void* atender_kernel_scheduler(void* args){
 //TODO no sé si falta algo más aca
 void* atender_memory_stick(void* args){
     t_data_memory_stick* memory_stick = (t_data_memory_stick*)args;
-    
     //Solo para detectar desconexión del stick
-    t_paquete* paquete = recibir_paquete(memory_stick->socket);
-    if(paquete == NULL) {
-        log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
-        pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
-    } 
-    else {
+    while(1){
+        t_paquete* paquete = recibir_paquete(memory_stick->socket);
+        if(paquete == NULL) {
+            log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
+            pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
+            return NULL;
+        }
         liberar_paquete(paquete);
     }
-    
-    return NULL;
 }

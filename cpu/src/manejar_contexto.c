@@ -1,26 +1,26 @@
 #include "manejar_contexto.h"
 
+t_contexto_cpu obtener_contexto_inicial(uint32_t pid) {
+    contexto_solicitar(pid);
+    sem_wait(&sem_contexto);
+
+    pthread_mutex_lock(&mutex_contexto);
+    t_contexto_cpu contexto = contexto_recibido;
+    contexto_recibido.tabla_segmentos = NULL;
+    pthread_mutex_unlock(&mutex_contexto);
+
+    registros_inicializar(contexto.registros, &(contexto.valores));
+    contexto.pid = pid;
+    return contexto;
+}
+
 void contexto_solicitar(uint32_t pid) {
-    t_paquete* paquete = crear_paquete(SOLICITAR_CONTEXTO);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+    t_paquete* paquete = crear_paquete_con_pid(SOLICITAR_CONTEXTO, pid);
     enviar_paquete(paquete, socket_kernel_memory);
 }
 
-//Se libera tabla de segmentos sino en cada ciclo de instrucción acumula un leak en el heap
-void liberar_tabla_segmentos(t_contexto_cpu* contexto) {
-    if(contexto->tabla_segmentos != NULL) {
-        list_destroy_and_destroy_elements(contexto->tabla_segmentos, free);
-        contexto->tabla_segmentos = NULL;
-    }
-}
-
 void contexto_enviar(t_contexto_cpu* contexto, t_codigo_operacion motivo) {
-    t_paquete* paquete = crear_paquete(motivo);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
-
-    anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-
+    t_paquete* paquete = crear_paquete_con_pid(motivo, contexto->pid);
     enviar_paquete(paquete, socket_kernel_scheduler);
 }
 

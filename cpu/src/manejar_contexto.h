@@ -20,8 +20,9 @@ typedef struct t_contexto_cpu {
     bool seg_fault; 
 } t_contexto_cpu;
 
+t_contexto_cpu obtener_contexto_inicial(uint32_t);
+
 void contexto_solicitar(uint32_t);
-void liberar_tabla_segmentos(t_contexto_cpu*);
 void contexto_enviar(t_contexto_cpu*, t_codigo_operacion);
 void contexto_enviar_interrupcion(t_contexto_cpu*);
 void contexto_enviar_seg_fault(t_contexto_cpu*);

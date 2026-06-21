@@ -27,26 +27,13 @@ void* ciclo_de_instruccion(void* args) {
     free(args);
 
     bool continuar_ejecutando = true;
+    bool error_fetch = false;
     t_instruccion ultima_op = INST_UNKNOWN;
     char** parametros_syscall = NULL;
     char** parametros = NULL;
     t_params_io params_io = {0, 0};
 
-    t_contexto_cpu contexto;
-    contexto.tabla_segmentos = NULL;
-    contexto.seg_fault = false;
-
-    contexto_solicitar(pid);
-    sem_wait(&sem_contexto);
-
-    pthread_mutex_lock(&mutex_contexto);
-    contexto = contexto_recibido;
-    contexto_recibido.tabla_segmentos = NULL;
-    pthread_mutex_unlock(&mutex_contexto);
-
-    //Inicializamos los registros
-    registros_inicializar(contexto.registros, &(contexto.valores));
-    contexto.pid = pid;
+    t_contexto_cpu contexto = obtener_contexto_inicial(pid);
 
     while(continuar_ejecutando) {
         //FETCH
@@ -59,37 +46,29 @@ void* ciclo_de_instruccion(void* args) {
         instruccion_recibida = NULL;
         pthread_mutex_unlock(&mutex_instruccion);
 
-        if(instruccion == NULL) { //TODO: revisar sino se queda colgada, por eso tiro error seg_fault, no porque este bien
-            log_error(logger, "PID: %u - Error: instrucción nula (PC fuera de rango).", contexto.pid);
-            contexto.seg_fault = true; 
-            contexto_actualizar_en_memoria(&contexto);
-            contexto_enviar_seg_fault(&contexto);
-            liberar_tabla_segmentos(&contexto);
-            sem_post(&sem_cpu_libre);
-            return NULL;
+        if(instruccion == NULL) {
+            log_warning(logger, "PID: %u - Sin instrucción en PC %u, finalizando como EXIT.", contexto.pid, pc_antes);
+            error_fetch = true;
+            break; //Rompe el ciclo y va directo a la salida unificada
         }
 
         //DECODE
         parametros = string_split(instruccion, " ");
         t_instruccion op_code = decode_op(parametros[0]);
         log_info(logger, "PID: %u - Ejecutando: %s - %s", contexto.pid, parametros[0], instruccion + strlen(parametros[0]));
+        free(instruccion);
 
         //EXECUTE
         params_io = (t_params_io){0, 0};  //Resetear params_io en cada ciclo
         ejecutar_instruccion(op_code, parametros, &contexto, &params_io);
 
-        free(instruccion);
-
         //Primero chequea seg_fault antes de modificar el PC
         if(contexto.seg_fault) {
             continuar_ejecutando = false;
-            string_array_destroy(parametros);
-            parametros = NULL;
         }
         else {
             //Solo sumar PC si no hubo seg_fault
-            uint32_t pc_despues = registros_leer(contexto.registros, "PC");
-            if (pc_antes == pc_despues) {
+            if(registros_leer(contexto.registros, "PC") == pc_antes) {
                 registros_escribir(contexto.registros, "PC", pc_antes + 1);
             }
 
@@ -97,27 +76,29 @@ void* ciclo_de_instruccion(void* args) {
             if(es_syscall(op_code)) {
                 log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
                 parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
+                parametros = NULL;
                 ultima_op = op_code;
                 continuar_ejecutando = false;
             } 
             else if(hay_interrupcion(contexto.pid)) {
                 log_info(logger, "Interrupción recibida");
-                ultima_op = op_code;
                 continuar_ejecutando = false;
-                string_array_destroy(parametros);
-                parametros = NULL;
-            } 
-            else {
-                string_array_destroy(parametros);
-                parametros = NULL;
             }
+        }
+
+        if(parametros != NULL) {
+            string_array_destroy(parametros);
+            parametros = NULL;
         }
     }
 
     //Devolver contexto actualizado al Kernel Memory
     contexto_actualizar_en_memoria(&contexto);
     //Devolver contexto actualizado al Kernel Scheduler
-    if(contexto.seg_fault) {
+    if(error_fetch) {
+        contexto_enviar(&contexto, EXIT);
+    } 
+    else if(contexto.seg_fault) {
         contexto_enviar_seg_fault(&contexto);
     }
     else if(parametros_syscall != NULL) {
@@ -127,7 +108,7 @@ void* ciclo_de_instruccion(void* args) {
     else {
         contexto_enviar_interrupcion(&contexto);
     }
-    liberar_tabla_segmentos(&contexto);
+    liberar_tabla_segmentos(&contexto.tabla_segmentos);
     sem_post(&sem_cpu_libre);
     return NULL;
 }

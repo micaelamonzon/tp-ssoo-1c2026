@@ -2,6 +2,12 @@
 
 //Lógica común de acceso a memoria, compartida entre Kernel Memory y CPU
 
+static void enviar_error(int socket_destino){
+    t_paquete* error = crear_paquete(ERROR);
+    error->buffer = crear_buffer(0);
+    enviar_paquete(error, socket_destino);
+}
+
 static void manejar_leer_mem(t_paquete* paquete, int socket_destino) {
     uint32_t direccion_fisica;
     uint32_t tamanio;
@@ -9,16 +15,13 @@ static void manejar_leer_mem(t_paquete* paquete, int socket_destino) {
     leer_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
 
     if(!tamanio_valido(direccion_fisica, tamanio)) {
-        log_error(logger, "Error: [Memory Stick] lectura supera rango de memoria");
-        t_paquete* error = crear_paquete(ERROR);
-        error->buffer = crear_buffer(0);
-        enviar_paquete(error, socket_destino);
+        log_error(logger, "Error: [Memory Stick] lectura supera rango de memoria (dir=%u, tam=%u)", direccion_fisica, tamanio);
+        enviar_error(socket_destino);
         return;
     }
 
-    t_paquete* paquete_lectura = leer_memoria(socket_destino, direccion_fisica, tamanio);
-
-    log_info(logger, "Lectura de %u bytes", tamanio);
+    t_paquete* paquete_lectura = leer_memoria(direccion_fisica, tamanio);
+    log_info(logger, "Lectura de %u bytes en direccion %u", tamanio, direccion_fisica);
     enviar_paquete(paquete_lectura, socket_destino);
 }
 
@@ -27,21 +30,24 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
     uint32_t tamanio;
     leer_buffer(paquete->buffer, &direccion_fisica, sizeof(uint32_t));
     leer_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
-    void* datos = malloc(tamanio);
-    leer_buffer(paquete->buffer, datos, tamanio);
 
     if(!tamanio_valido(direccion_fisica, tamanio)) {
-        log_error(logger, "Error: [Memory Stick] escritura supera rango de memoria");
-        t_paquete* error = crear_paquete(ERROR);
-        error->buffer = crear_buffer(0);
-        enviar_paquete(error, socket_destino);
-        free(datos);
+        log_error(logger, "Error: [Memory Stick] escritura supera rango de memoria (dir=%u, tam=%u)", direccion_fisica, tamanio);
+        enviar_error(socket_destino);
         return;
     }
 
-    t_paquete* paquete_escritura = escribir_memoria(socket_destino, direccion_fisica, datos, tamanio);
+    if(tamanio == 0) {
+        t_paquete* paquete_escritura = escribir_memoria(direccion_fisica, NULL, 0);
+        enviar_paquete(paquete_escritura, socket_destino);
+        return;
+    }
 
-    log_info(logger, "Escritura de %u bytes", tamanio);
+    void* datos = malloc(tamanio);
+    leer_buffer(paquete->buffer, datos, tamanio);
+
+    t_paquete* paquete_escritura = escribir_memoria(direccion_fisica, datos, tamanio);
+    log_info(logger, "Escritura de %u bytes en direccion %u", tamanio, direccion_fisica);
     enviar_paquete(paquete_escritura, socket_destino);
     free(datos);
 }
@@ -65,11 +71,10 @@ void* atender_kernel_memory(void* args) {
             case ESCRIBIR_MEM:
                 manejar_escribir_mem(paquete, socket_km);
                 break;
-            default: {
-                log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
+            default:
+                log_error(logger, "Llegó un mensaje desconocido del Kernel Memory (op=%d).", paquete->codigo_operacion);
                 liberar_paquete(paquete);
                 exit(EXIT_FAILURE);
-            }
         }
 
         liberar_paquete(paquete);
@@ -92,7 +97,7 @@ void* atender_cpu(void* args) {
             case CPU_HANDSHAKE: {
                 uint32_t id_cpu;
                 leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
-                log_info(logger, "CPU %d Conectada", id_cpu);
+                log_info(logger, "CPU %u conectada", id_cpu);
                 break;
             }
             case LEER_MEM:
@@ -101,11 +106,10 @@ void* atender_cpu(void* args) {
             case ESCRIBIR_MEM:
                 manejar_escribir_mem(paquete, socket_cpu);
                 break;
-            default: {
-                log_error(logger, "Llegó un mensaje desconocido del CPU.");
+            default:
+                log_error(logger, "Llegó un mensaje desconocido del CPU (op=%d).", paquete->codigo_operacion);
                 liberar_paquete(paquete);
                 exit(EXIT_FAILURE);
-            }
         }
 
         liberar_paquete(paquete);
