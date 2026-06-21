@@ -119,7 +119,7 @@ void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-    aniadir_paquete_registros(paquete, &(contexto->valores));
+    anadir_paquete_registros(paquete, &(contexto->valores));
     
     enviar_paquete(paquete, socket_kernel_memory);
 }

@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
 
     handshake_scheduler();
 
-    log_info(logger, "## Conectado a Kernel Scheduler");
+    log_info(logger, "Conectado a Kernel Scheduler");
 
     // se queda esperando trabajo del Scheduler
     atender_scheduler();
@@ -102,13 +102,13 @@ void ejecutar_sleep(t_paquete* paquete) {
     leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     leer_buffer(paquete->buffer, &tiempo_ms, sizeof(uint32_t));
 
-    log_info(logger, "## PID: %d - Inicio de IO", pid);
-    log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_ms);
+    log_info(logger, "PID: %d - Inicio de IO", pid);
+    log_info(logger, "PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_ms);
 
     // usleep espera microsegundos, por consigna es en milisegundos
     usleep(tiempo_ms * 1000);
 
-    log_info(logger, "## PID: %d - Fin de IO", pid);
+    log_info(logger, "PID: %d - Fin de IO", pid);
 
     // Avisamos al Scheduler que terminamos
     t_paquete* respuesta = crear_paquete(IO_FINALIZADA);
@@ -131,9 +131,9 @@ void ejecutar_stdout(t_paquete* paquete) {
     contenido[tamanio] = '\0'; // aseguramos que termine en null
 
     // Logs obligatorios
-    log_info(logger, "## PID: %d - Inicio de IO", pid);
-    log_info(logger, "## PID: %d - %s", pid, contenido);
-    log_info(logger, "## PID: %d - Fin de IO", pid);
+    log_info(logger, "PID: %d - Inicio de IO", pid);
+    log_info(logger, "PID: %d - %s", pid, contenido);
+    log_info(logger, "PID: %d - Fin de IO", pid);
 
     free(contenido);
 
@@ -151,8 +151,8 @@ void ejecutar_stdin(t_paquete* paquete) {
     leer_buffer(paquete->buffer, &pid,     sizeof(uint32_t));
     leer_buffer(paquete->buffer, &tamanio, sizeof(uint32_t));
 
-    log_info(logger, "## PID: %d - Inicio de IO", pid); // LOG OBLIGATORIO
-    log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, tamanio);
+    log_info(logger, "PID: %d - Inicio de IO", pid); // LOG OBLIGATORIO
+    log_info(logger, "PID: %d - Ingrese %d caracteres:", pid, tamanio);
 
     // Leemos del teclado
     char* entrada = malloc(tamanio + 1);
@@ -171,7 +171,7 @@ void ejecutar_stdin(t_paquete* paquete) {
     }
     // Si ingresó más, fgets ya lo corta solo
 
-    log_info(logger, "## PID: %d - Fin de IO", pid);
+    log_info(logger, "PID: %d - Fin de IO", pid);
 
     // Devolvemos al Scheduler: PID + contenido leido
     t_paquete* respuesta = crear_paquete(IO_FINALIZADA);
@@ -185,7 +185,7 @@ void ejecutar_stdin(t_paquete* paquete) {
 
 /*
 void finalizar_io(uint32_t pid) {
-    log_info(logger, "## PID: %d - Fin de IO", pid);
+    log_info(logger, "PID: %d - Fin de IO", pid);
     t_paquete* respuesta = crear_paquete(IO_FINALIZADA);
     respuesta->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(respuesta->buffer, &pid, sizeof(uint32_t));

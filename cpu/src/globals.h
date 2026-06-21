@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <semaphore.h> 
 #include <stdbool.h>
+#include "manejar_contexto.h"
 
 struct t_contexto_cpu;
 
@@ -19,7 +20,7 @@ extern uint32_t tam_max_segmento;
 extern char* instruccion_recibida;
 
 //Contexto global compartido entre atender_kernel_memory y ciclo_de_instruccion
-extern struct t_contexto_cpu contexto;
+extern struct t_contexto_cpu contexto_recibido;
 
 // ips y puertos
 extern char* ip_kernel_memory;

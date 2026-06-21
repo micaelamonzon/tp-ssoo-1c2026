@@ -49,7 +49,7 @@ void* atender_kernel_memory(void* args){
         }
 
         switch (paquete->codigo_operacion)
-        {  //TODO chequear sino hay condición de carrera
+        {  
         case ENVIO_TAM_MAX: {
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
@@ -85,17 +85,14 @@ void* atender_kernel_memory(void* args){
             break;
         }
         case ENVIAR_CONTEXTO: {
-            //Leer registros en el contexto global
-            leer_paquete_registros(paquete, &(contexto.valores));
-
-            //Liberar tabla anterior y leer la nueva
-            liberar_tabla_segmentos(&contexto);
-            contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
-            contexto.seg_fault = false;
+            pthread_mutex_lock(&mutex_contexto);
+            leer_paquete_registros(paquete, &(contexto_recibido.valores));
+            liberar_tabla_segmentos(&contexto_recibido);
+            contexto_recibido.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
+            contexto_recibido.seg_fault = false;
+            pthread_mutex_unlock(&mutex_contexto);
 
             liberar_paquete(paquete);
-
-            //Señalizar a ciclo_de_instruccion que el contexto ya está listo
             sem_post(&sem_contexto);
             break;
         }

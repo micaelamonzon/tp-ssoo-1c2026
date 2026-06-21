@@ -119,8 +119,8 @@ void *atender_cpu(void *arg)
             
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso));
-            aniadir_paquete_registros(paquete_aux, proceso->registros);
-            aniadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
+            anadir_paquete_registros(paquete_aux, proceso->registros);
+            anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             enviar_paquete(paquete_aux, socket_cpu);
 
             log_info(logger, "[KERNEL MEMORY] Se envio el contexto del proceso %u",pid);

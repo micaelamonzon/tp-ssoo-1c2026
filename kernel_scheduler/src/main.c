@@ -443,13 +443,13 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
  
             case MEMORIA_INSUFICIENTE:
                 liberar_paquete(respuesta);
-                log_error(logger, "## (%d) - Memoria insuficiente para MEM_ALLOC", pcb->pid);
+                log_error(logger, "(%d) - Memoria insuficiente para MEM_ALLOC", pcb->pid);
                 ejecutar_BSOD();
                 return;
  
             case DESALOJAR_PROCESOS:
                 liberar_paquete(respuesta);
-                log_info(logger, "## Inicio de compactación");
+                log_info(logger, "Inicio de compactación");
                 gestionar_compactacion();
                 break;
  
@@ -1045,7 +1045,7 @@ void gestionar_compactacion() {
     // km avisame q terminaste
     t_paquete* fin = recibir_paquete(socket_kernel_memory);
 
-    log_info(logger, "## Fin de compactación");
+    log_info(logger, "Fin de compactación");
 
     // replanifico
     pthread_mutex_lock(&mutex_compactacion);
