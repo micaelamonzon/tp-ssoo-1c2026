@@ -1,6 +1,6 @@
 #include "ciclo.h"
 
-char* fetch(uint32_t pid, uint32_t pc) {
+void fetch(uint32_t pid, uint32_t pc) {
     log_info(logger, "PID: %u - FETCH - Program Counter: %u", pid, pc);
 
     //Se crea paquete para pedir instrucción al Kernel Memory
@@ -9,17 +9,6 @@ char* fetch(uint32_t pid, uint32_t pc) {
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &pc, sizeof(uint32_t));
     enviar_paquete(paquete, socket_kernel_memory);
-
-    //Se recibe la instrucción del Kernel Memory
-    t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);
-    if(paquete_recibido == NULL) {
-        log_error(logger, "Se desconectó el Kernel Memory durante FETCH.");
-        exit(EXIT_FAILURE);
-    }
-    char* instruccion_recibida = extraer_buffer(paquete_recibido->buffer);
-    liberar_paquete(paquete_recibido);
-
-    return instruccion_recibida;
 }
 
 bool hay_interrupcion(uint32_t pid_actual) {
@@ -43,7 +32,9 @@ void* ciclo_de_instruccion(void* args) {
     char** parametros = NULL;
     t_params_io params_io = {0, 0};
 
-    t_contexto_cpu contexto = contexto_solicitar(pid);
+    contexto_solicitar(pid);
+    sem_wait(&sem_contexto);
+
     //Inicializamos los registros
     registros_inicializar(contexto.registros, &(contexto.valores));
     contexto.pid = pid;
@@ -51,7 +42,14 @@ void* ciclo_de_instruccion(void* args) {
     while(continuar_ejecutando) {
         //FETCH
         uint32_t pc_antes = registros_leer(contexto.registros, "PC");
-        char* instruccion = fetch(contexto.pid, pc_antes);
+        fetch(contexto.pid, pc_antes);
+        sem_wait(&sem_fetch);
+
+        pthread_mutex_lock(&mutex_instruccion);
+        char* instruccion = instruccion_recibida;
+        instruccion_recibida = NULL;
+        pthread_mutex_unlock(&mutex_instruccion);
+
         if(instruccion == NULL) {
             log_error(logger, "Error: instrucción nula.");
             contexto_actualizar_en_memoria(&contexto);

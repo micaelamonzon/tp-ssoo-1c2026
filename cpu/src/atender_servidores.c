@@ -125,8 +125,38 @@ void* atender_kernel_scheduler(void* args){
                 pthread_mutex_unlock(&mutex_interrupcion);
                 break;
             }
-            case RECIBIR_CONTEXTO: {
-                //TODO
+            case ENVIAR_CONTEXTO: {
+                //Leer registros en el contexto global
+                leer_paquete_registros(paquete, &(contexto.valores));
+
+                //Liberar tabla anterior y leer la nueva
+                liberar_tabla_segmentos(&contexto);
+                contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
+                contexto.seg_fault = false;
+
+                //Señalizar a ciclo_de_instruccion que el contexto ya está listo
+                sem_post(&sem_contexto);
+                break;
+            }
+            case SIG_INSTRUCCION: {
+                char* nueva = extraer_buffer(paquete->buffer);
+
+                pthread_mutex_lock(&mutex_instruccion);
+                instruccion_recibida = nueva;
+                pthread_mutex_unlock(&mutex_instruccion);
+
+                sem_post(&sem_fetch);
+                break;
+            }
+            case SIN_INSTRUCCION: {
+                char* nueva = extraer_buffer(paquete->buffer);
+
+                pthread_mutex_lock(&mutex_instruccion);
+                instruccion_recibida = nueva;
+                pthread_mutex_unlock(&mutex_instruccion);
+
+                sem_post(&sem_fetch);
+                break;
             }
             default:
                 log_error(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
