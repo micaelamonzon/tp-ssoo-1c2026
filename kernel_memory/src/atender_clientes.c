@@ -297,8 +297,7 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
-            contenido = malloc(tamano_contenido);
-            leer_buffer_string(paquete->buffer, contenido);
+            contenido = leer_buffer_string(paquete->buffer, contenido);
 
             escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
