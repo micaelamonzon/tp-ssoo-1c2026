@@ -65,9 +65,11 @@ void* atender_kernel_memory(void* args) {
             case ESCRIBIR_MEM:
                 manejar_escribir_mem(paquete, socket_km);
                 break;
-            default:
-                log_error(logger, "Operación desconocida del Kernel Memory");
-                break;
+            default: {
+                log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
+                liberar_paquete(paquete);
+                exit(EXIT_FAILURE);
+            }
         }
 
         liberar_paquete(paquete);
@@ -99,9 +101,11 @@ void* atender_cpu(void* args) {
             case ESCRIBIR_MEM:
                 manejar_escribir_mem(paquete, socket_cpu);
                 break;
-            default:
-                log_error(logger, "Operación desconocida de CPU");
-                break;
+            default: {
+                log_error(logger, "Llegó un mensaje desconocido del CPU.");
+                liberar_paquete(paquete);
+                exit(EXIT_FAILURE);
+            }
         }
 
         liberar_paquete(paquete);
