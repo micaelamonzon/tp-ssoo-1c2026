@@ -109,7 +109,7 @@ void* atender_kernel_memory(void* args){
         }
         case SIN_INSTRUCCION: {
             uint32_t pid_recibido;
-            leer_buffer(paquete->buffer, &pid_recibido, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &pid_recibido, sizeof(uint32_t)); //TODO borrar si lo sacan del otro lado, osea del KM
             liberar_paquete(paquete);
 
             pthread_mutex_lock(&mutex_instruccion);
