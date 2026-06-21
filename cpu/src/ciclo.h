@@ -10,8 +10,6 @@
 #include "instrucciones.h"
 #include "globals.h"
 
-extern t_log* logger; 
-
 void fetch(uint32_t, uint32_t);
 void* ciclo_de_instruccion(void*);
 bool hay_interrupcion(uint32_t);
