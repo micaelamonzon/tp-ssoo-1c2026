@@ -40,14 +40,12 @@ typedef struct {
     uint32_t tamano;       // tamaño maximo en bytes
 } t_segmento;
 
-void aniadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
+void anadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 int tamano_buffer_registros();
 
 t_list* leer_paquete_tabla_segmentos(t_paquete *paquete);
 void anadir_paquete_tabla_segmentos(t_paquete *paquete, t_list *tabla_segmentos);
-
 int tamanio_segmento();
-void aniadir_paquete_tabla_segmentos(t_paquete* paquete, t_list* tabla_segmentos);
 
 #endif

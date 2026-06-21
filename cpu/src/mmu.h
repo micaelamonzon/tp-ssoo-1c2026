@@ -5,13 +5,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <commons/collections/list.h>
+#include <utils/contexto.h> //t_segmento
 #include "globals.h"
-
-typedef struct {
-    uint32_t id;
-    uint32_t base;
-    uint32_t limite;
-} t_entrada_segmento;
 
 typedef struct {
     uint32_t dir_fisica;

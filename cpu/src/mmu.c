@@ -9,9 +9,9 @@ t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso,
     uint32_t desplazamiento = dir_logica % tam_max_segmento;
  
     //Buscar el segmento en la tabla
-    t_entrada_segmento* entrada = NULL;
+    t_segmento* entrada = NULL;
     for(int i = 0; i < list_size(tabla_segmentos); i++) {
-        t_entrada_segmento* e = list_get(tabla_segmentos, i);
+        t_segmento* e = list_get(tabla_segmentos, i);
         if(e->id == num_segmento) {
             entrada = e;
             break;
@@ -26,7 +26,7 @@ t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso,
     }
  
     //Verificar que el acceso no se pase del límite del segmento
-    if(desplazamiento + tamano_acceso > entrada->limite) {
+    if(desplazamiento + tamano_acceso > entrada->tamano) {
         resultado.seg_fault = true;
         resultado.dir_fisica = 0;
         return resultado;
