@@ -53,6 +53,7 @@ void* atender_kernel_memory(void* args){
         case ENVIO_TAM_MAX: {
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
+            liberar_paquete(paquete);
             break;
         }
         case ENVIO_MEMORY_STICK:{
@@ -80,13 +81,52 @@ void* atender_kernel_memory(void* args){
 
             pthread_create(&(nuevo_ms->hilo_memory_stick), NULL, atender_memory_stick, nuevo_ms);
             pthread_detach(nuevo_ms->hilo_memory_stick);
+            liberar_paquete(paquete);
+            break;
+        }
+        case ENVIAR_CONTEXTO: {
+            //Leer registros en el contexto global
+            leer_paquete_registros(paquete, &(contexto.valores));
+
+            //Liberar tabla anterior y leer la nueva
+            liberar_tabla_segmentos(&contexto);
+            contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
+            contexto.seg_fault = false;
+
+            liberar_paquete(paquete);
+
+            //Señalizar a ciclo_de_instruccion que el contexto ya está listo
+            sem_post(&sem_contexto);
+            break;
+        }
+        case SIG_INSTRUCCION: {
+            char* nueva = extraer_buffer(paquete->buffer);
+            liberar_paquete(paquete);
+
+            pthread_mutex_lock(&mutex_instruccion);
+            instruccion_recibida = nueva;
+            pthread_mutex_unlock(&mutex_instruccion);
+
+            sem_post(&sem_fetch);
+             break;
+        }
+        case SIN_INSTRUCCION: {
+            uint32_t pid_recibido;
+            leer_buffer(paquete->buffer, &pid_recibido, sizeof(uint32_t));
+            liberar_paquete(paquete);
+
+            pthread_mutex_lock(&mutex_instruccion);
+            instruccion_recibida = NULL;   //Señal de "no hay instrucción"
+            pthread_mutex_unlock(&mutex_instruccion);
+
+            sem_post(&sem_fetch);
             break;
         }
         default:
             log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
+            liberar_paquete(paquete);
             break;
         }
-        liberar_paquete(paquete);
     }
 }
 
@@ -123,39 +163,6 @@ void* atender_kernel_scheduler(void* args){
                 pid_interrumpido = pid;
                 interrupcion_pendiente = true;
                 pthread_mutex_unlock(&mutex_interrupcion);
-                break;
-            }
-            case ENVIAR_CONTEXTO: {
-                //Leer registros en el contexto global
-                leer_paquete_registros(paquete, &(contexto.valores));
-
-                //Liberar tabla anterior y leer la nueva
-                liberar_tabla_segmentos(&contexto);
-                contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
-                contexto.seg_fault = false;
-
-                //Señalizar a ciclo_de_instruccion que el contexto ya está listo
-                sem_post(&sem_contexto);
-                break;
-            }
-            case SIG_INSTRUCCION: {
-                char* nueva = extraer_buffer(paquete->buffer);
-
-                pthread_mutex_lock(&mutex_instruccion);
-                instruccion_recibida = nueva;
-                pthread_mutex_unlock(&mutex_instruccion);
-
-                sem_post(&sem_fetch);
-                break;
-            }
-            case SIN_INSTRUCCION: {
-                char* nueva = extraer_buffer(paquete->buffer);
-
-                pthread_mutex_lock(&mutex_instruccion);
-                instruccion_recibida = nueva;
-                pthread_mutex_unlock(&mutex_instruccion);
-
-                sem_post(&sem_fetch);
                 break;
             }
             default:
