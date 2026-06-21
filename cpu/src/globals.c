@@ -1,5 +1,4 @@
 #include "globals.h"
-#include "manejar_contexto.h"
 
 //Otros
 uint32_t pid_interrumpido = 0; //Se puede iniciar en cualquier valor porque el boolean lo protege
@@ -8,7 +7,7 @@ uint32_t tam_max_segmento = 0;
 char* instruccion_recibida = NULL;
 
 //Contexto global compartido entre atender_kernel_memory y ciclo_de_instruccion
-t_contexto_cpu contexto;
+t_contexto_cpu contexto_recibido;
 
 // ips y puertos
 char* ip_kernel_memory;

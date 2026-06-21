@@ -32,8 +32,17 @@ void* ciclo_de_instruccion(void* args) {
     char** parametros = NULL;
     t_params_io params_io = {0, 0};
 
+    t_contexto_cpu contexto;
+    contexto.tabla_segmentos = NULL;
+    contexto.seg_fault = false;
+
     contexto_solicitar(pid);
     sem_wait(&sem_contexto);
+
+    pthread_mutex_lock(&mutex_contexto);
+    contexto = contexto_recibido;
+    contexto_recibido.tabla_segmentos = NULL;
+    pthread_mutex_unlock(&mutex_contexto);
 
     //Inicializamos los registros
     registros_inicializar(contexto.registros, &(contexto.valores));
