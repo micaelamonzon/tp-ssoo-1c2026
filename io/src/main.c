@@ -67,7 +67,7 @@ void handshake_scheduler() {
     paquete->buffer = crear_buffer(sizeof(t_tipo_io));
     anadir_a_buffer(paquete->buffer, &tipo_io, sizeof(t_tipo_io));
     enviar_paquete(paquete, socket_scheduler);
-    liberar_paquete(paquete);
+
 }
 
 void atender_scheduler() {
@@ -115,7 +115,7 @@ void ejecutar_sleep(t_paquete* paquete) {
     respuesta->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(respuesta->buffer, &pid, sizeof(uint32_t));
     enviar_paquete(respuesta, socket_scheduler);
-    liberar_paquete(respuesta);
+
 }
 
 void ejecutar_stdout(t_paquete* paquete) {
@@ -142,7 +142,6 @@ void ejecutar_stdout(t_paquete* paquete) {
     respuesta->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(respuesta->buffer, &pid, sizeof(uint32_t));
     enviar_paquete(respuesta, socket_scheduler);
-    liberar_paquete(respuesta);
 }
 
 void ejecutar_stdin(t_paquete* paquete) {
@@ -182,7 +181,6 @@ void ejecutar_stdin(t_paquete* paquete) {
     enviar_paquete(respuesta, socket_scheduler);
 
     free(entrada);
-    liberar_paquete(respuesta);
 }
 
 /*
