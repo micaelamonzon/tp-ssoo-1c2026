@@ -59,9 +59,11 @@ void* ciclo_de_instruccion(void* args) {
         instruccion_recibida = NULL;
         pthread_mutex_unlock(&mutex_instruccion);
 
-        if(instruccion == NULL) {
-            log_error(logger, "Error: instrucción nula.");
+        if(instruccion == NULL) { //TODO: revisar sino se queda colgada, por eso tiro error seg_fault, no porque este bien
+            log_error(logger, "PID: %u - Error: instrucción nula (PC fuera de rango).", contexto.pid);
+            contexto.seg_fault = true; 
             contexto_actualizar_en_memoria(&contexto);
+            contexto_enviar_seg_fault(&contexto);
             liberar_tabla_segmentos(&contexto);
             sem_post(&sem_cpu_libre);
             return NULL;
