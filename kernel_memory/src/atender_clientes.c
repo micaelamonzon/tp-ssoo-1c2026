@@ -109,6 +109,8 @@ void *atender_cpu(void *arg)
     while (1)
     {
         t_paquete *paquete = recibir_paquete(socket_cpu);
+        
+        if(paquete != NULL){
 
         switch (paquete->codigo_operacion)
         {
@@ -178,6 +180,12 @@ void *atender_cpu(void *arg)
         }
 
         liberar_paquete(paquete);
+
+        } else {
+            log_error(logger, "CPU [%d] desconectada.", id_cpu);
+            liberar_data_cpu(cpu);
+            return;
+        }
     }
 }
 

@@ -2,16 +2,6 @@
 #define ATENDER_CLIENTES_H
 
 #include "memoria.h"
-typedef struct{
-    pthread_t hilo_cpu;
-    int socket;
-    int id;
-}t_data_cpu;
-
-typedef struct {
-    t_data_memory_stick* ms;
-    int socket_cpu;
-} t_aux_envio_ms;
 
 void* atender_cpu(void * arg);
 void* atender_memory_stick(void* arg);

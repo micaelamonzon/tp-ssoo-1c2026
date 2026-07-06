@@ -5,6 +5,18 @@
 #include <pthread.h>
 #include <stdint.h>
 
+// t_data de cpu y memory
+typedef struct{
+    pthread_t hilo_cpu;
+    int socket;
+    int id;
+}t_data_cpu;
+
+typedef struct {
+    t_data_memory_stick* ms;
+    int socket_cpu;
+} t_aux_envio_ms;
+
 //Config
 extern char* allocation_strategy;
 extern uint16_t segment_max_size;
