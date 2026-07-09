@@ -39,11 +39,17 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
 
     if(tamanio == 0) {
         t_paquete* paquete_escritura = escribir_memoria(direccion_fisica, NULL, 0);
+        log_info(logger, "Escritura de %u bytes en direccion %u", tamanio, direccion_fisica);
         enviar_paquete(paquete_escritura, socket_destino);
         return;
     }
 
     void* datos = malloc(tamanio);
+    if(datos == NULL) {
+        log_error(logger, "Error: [Memory Stick] no se pudo reservar memoria para escritura (%u bytes)", tamanio);
+        enviar_error(socket_destino);
+        return;
+    }
     leer_buffer(paquete->buffer, datos, tamanio);
 
     t_paquete* paquete_escritura = escribir_memoria(direccion_fisica, datos, tamanio);
@@ -64,6 +70,8 @@ void* atender_kernel_memory(void* args) {
             break;
         }
 
+        bool conexion_valida = true;
+
         switch(paquete->codigo_operacion) {
             case LEER_MEM:
                 manejar_leer_mem(paquete, socket_km);
@@ -72,13 +80,20 @@ void* atender_kernel_memory(void* args) {
                 manejar_escribir_mem(paquete, socket_km);
                 break;
             default:
-                log_error(logger, "Llegó un mensaje desconocido del Kernel Memory (op=%d).", paquete->codigo_operacion);
-                liberar_paquete(paquete);
-                exit(EXIT_FAILURE);
+                //Ahora sólo se corta esta conexión puntual
+                log_error(logger, "Llegó un mensaje desconocido del Kernel Memory (op=%d). Cerrando conexión.", paquete->codigo_operacion);
+                conexion_valida = false;
+                break;
         }
 
         liberar_paquete(paquete);
+
+        if(!conexion_valida) {
+            break;
+        }
     }
+
+    close(socket_km);
     return NULL;
 }
 
@@ -92,6 +107,8 @@ void* atender_cpu(void* args) {
             log_error(logger, "CPU desconectada");
             break;
         }
+
+        bool conexion_valida = true;
 
         switch(paquete->codigo_operacion) {
             case CPU_HANDSHAKE: {
@@ -107,12 +124,18 @@ void* atender_cpu(void* args) {
                 manejar_escribir_mem(paquete, socket_cpu);
                 break;
             default:
-                log_error(logger, "Llegó un mensaje desconocido del CPU (op=%d).", paquete->codigo_operacion);
-                liberar_paquete(paquete);
-                exit(EXIT_FAILURE);
+                log_error(logger, "Llegó un mensaje desconocido del CPU (op=%d). Cerrando conexión.", paquete->codigo_operacion);
+                conexion_valida = false;
+                break;
         }
 
         liberar_paquete(paquete);
+
+        if(!conexion_valida) {
+            break;
+        }
     }
+
+    close(socket_cpu);
     return NULL;
 }
