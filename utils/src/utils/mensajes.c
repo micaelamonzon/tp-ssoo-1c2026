@@ -97,7 +97,11 @@ t_paquete* recibir_paquete(int socket) {
     }
 
     t_buffer* buffer = crear_buffer(size);
-    recv(socket, buffer->stream, size, MSG_WAITALL);
+
+    if (size > 0 && recv(socket, buffer->stream, size, MSG_WAITALL) <= 0) {
+        destruir_buffer(buffer);
+        return NULL;
+    }
 
     t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
     paquete->buffer = buffer; 

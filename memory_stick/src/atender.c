@@ -62,7 +62,6 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
 
 void* atender_kernel_memory(void* args) {
     int socket_km = *(int*)args;
-    free(args);
 
     while(true) {
         t_paquete* paquete = recibir_paquete(socket_km);
