@@ -67,10 +67,9 @@ void* atender_kernel_memory(void* args) {
         t_paquete* paquete = recibir_paquete(socket_km);
         if(paquete == NULL) {
             log_error(logger, "Kernel Memory desconectado");
-            break;
+            close(socket_km);
+            exit(EXIT_FAILURE);
         }
-
-        bool conexion_valida = true;
 
         switch(paquete->codigo_operacion) {
             case LEER_MEM:
@@ -80,17 +79,13 @@ void* atender_kernel_memory(void* args) {
                 manejar_escribir_mem(paquete, socket_km);
                 break;
             default:
-                //Ahora sólo se corta esta conexión puntual
                 log_error(logger, "Llegó un mensaje desconocido del Kernel Memory (op=%d). Cerrando conexión.", paquete->codigo_operacion);
-                conexion_valida = false;
-                break;
+                liberar_paquete(paquete);
+                close(socket_km);
+                exit(EXIT_FAILURE);
         }
 
         liberar_paquete(paquete);
-
-        if(!conexion_valida) {
-            break;
-        }
     }
 
     close(socket_km);
