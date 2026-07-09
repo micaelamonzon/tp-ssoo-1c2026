@@ -1,24 +1,6 @@
 #include "main.h"
 // Servidor y cliente
 
-static int socket_servidor_global = -1;
-
-static void finalizar_memory_stick(int senial) {
-    (void)senial;
-    log_info(logger, "Señal de finalización recibida, cerrando Memory Stick...");
-
-    if(socket_servidor_global != -1) {
-        close(socket_servidor_global);
-    }
-    if(socket_kernel_memory != -1) {
-        close(socket_kernel_memory);
-    }
-
-    liberar_memoria();
-    log_destroy(logger);
-    exit(EXIT_SUCCESS);
-}
-
 int main(int argc, char* argv[]) {
     if(argc < 3) {
         fprintf(stderr, "Uso: %s [Config] [Tamaño]\n", argv[0]);
@@ -38,11 +20,7 @@ int main(int argc, char* argv[]) {
     inicializar_memoria();
     log_info(logger, "Memoria de %d bytes reservada", tamanio_memoria);
 
-    signal(SIGINT, finalizar_memory_stick);
-    signal(SIGTERM, finalizar_memory_stick);
-
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
-    socket_servidor_global = socket_servidor;
 
     socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if(socket_kernel_memory == -1) {
