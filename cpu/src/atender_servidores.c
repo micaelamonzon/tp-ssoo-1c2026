@@ -183,14 +183,14 @@ void* atender_memory_stick(void* args) {
         t_paquete* paquete = recibir_paquete(memory_stick->socket);
 
         if (paquete == NULL) {
-            manejar_desconexion_memory_stick(memory_stick); // ver más abajo
+            manejar_desconexion_memory_stick(memory_stick);
             return NULL;
         }
 
         switch (paquete->codigo_operacion) {
             case LEER_MEM_OK:
             case ESCRIBIR_MEM_OK:
-                // Dispatch: dejar el paquete para quien lo está esperando
+                //Dispatch: dejar el paquete para quien lo está esperando
                 memory_stick->respuesta_pendiente = paquete;
                 sem_post(&memory_stick->sem_respuesta);
                 break;

@@ -181,7 +181,7 @@ void *atender_cpu(void *arg)
     }
 }
 
-void *atender_memory_stick(void *arg)
+/*void *atender_memory_stick(void *arg)
 {
 
     t_data_memory_stick *data = (t_data_memory_stick *)arg;
@@ -210,6 +210,33 @@ void *atender_memory_stick(void *arg)
             }
 
             liberar_paquete(paquete);
+        }
+    }
+}
+*/
+void* atender_memory_stick(void* args) {
+    t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
+
+    while (1) {
+        t_paquete* paquete = recibir_paquete(memory_stick->socket);
+
+        if (paquete == NULL) {
+            manejar_desconexion_memory_stick(memory_stick);
+            return NULL;
+        }
+
+        switch (paquete->codigo_operacion) {
+            case LEER_MEM_OK:
+            case ESCRIBIR_MEM_OK:
+                //Dispatch: dejar el paquete para quien lo está esperando
+                memory_stick->respuesta_pendiente = paquete;
+                sem_post(&memory_stick->sem_respuesta);
+                break;
+
+            default:
+                log_warning(logger, "Paquete inesperado del Memory Stick (op=%d)", paquete->codigo_operacion);
+                liberar_paquete(paquete);
+                break;
         }
     }
 }
