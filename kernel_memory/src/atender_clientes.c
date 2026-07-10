@@ -1,5 +1,25 @@
 #include "atender_clientes.h"
 
+static void notificar_corrupcion_memoria(t_data_memory_stick* memory_stick) {
+    log_error(logger, "Memory Stick desconectado - Memoria corrupta");
+
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    list_remove_element(lista_data_memory_sticks, memory_stick);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    t_paquete* aviso = crear_paquete(MEM_CORRUPT);
+    aviso->buffer = crear_buffer(sizeof(uint8_t));
+    uint8_t error = ERROR;
+    anadir_a_buffer(aviso->buffer, &error, sizeof(uint8_t));
+    enviar_paquete(aviso, socket_kernel_scheduler);
+    liberar_paquete(aviso);
+
+    close(memory_stick->socket);
+    free(memory_stick);
+
+    finalizar_programa();
+}
+
 void *identificar_clientes(void *args)
 {
     while (1)
@@ -181,39 +201,6 @@ void *atender_cpu(void *arg)
     }
 }
 
-/*void *atender_memory_stick(void *arg)
-{
-
-    t_data_memory_stick *data = (t_data_memory_stick *)arg;
-    while (1)
-    {
-        t_paquete *paquete = recibir_paquete(data->socket);
-        if (paquete == NULL)
-        {
-            // Corrupción de Memoria
-            t_paquete *autodestruccion = crear_paquete(MEM_CORRUPT);
-            uint8_t error = ERROR;
-            anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
-
-            enviar_paquete(autodestruccion, socket_kernel_scheduler);
-
-            finalizar_programa();
-        }
-        else
-        {
-            switch (paquete->codigo_operacion)
-            {
-            case OK:
-                break;
-            default:
-                break;
-            }
-
-            liberar_paquete(paquete);
-        }
-    }
-}
-*/
 void* atender_memory_stick(void* args) {
     t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
 
@@ -221,18 +208,16 @@ void* atender_memory_stick(void* args) {
         t_paquete* paquete = recibir_paquete(memory_stick->socket);
 
         if (paquete == NULL) {
-            manejar_desconexion_memory_stick(memory_stick);
-            return NULL;
+            notificar_corrupcion_memoria(memory_stick);
+            return NULL; 
         }
 
         switch (paquete->codigo_operacion) {
             case LEER_MEM_OK:
             case ESCRIBIR_MEM_OK:
-                //Dispatch: dejar el paquete para quien lo está esperando
                 memory_stick->respuesta_pendiente = paquete;
                 sem_post(&memory_stick->sem_respuesta);
                 break;
-
             default:
                 log_warning(logger, "Paquete inesperado del Memory Stick (op=%d)", paquete->codigo_operacion);
                 liberar_paquete(paquete);
