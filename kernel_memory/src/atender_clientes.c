@@ -92,7 +92,7 @@ void *identificar_clientes(void *args)
             pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
             pthread_detach(&(nueva_cpu->hilo_cpu));
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);
-
+            
             break;
 
         default:

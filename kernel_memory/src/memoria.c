@@ -131,10 +131,6 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     return encontrado;
 }
 
-//TODO
-void finalizar_programa(){
-    printf("Finalizo el programa wacho.. TODO esto wacho");
-}
 
 void compactar(){
     //Chequear q no este compactado ya 
