@@ -64,6 +64,14 @@ static t_paquete* enviar_y_recibir_respuesta(t_paquete* paquete, t_data_memory_s
     pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
     enviar_paquete(paquete, memory_stick->socket);
     t_paquete* respuesta = recibir_paquete(memory_stick->socket);
+
+    if(respuesta == NULL) {
+        log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s",
+                  memory_stick->ip, memory_stick->puerto);
+        close(memory_stick->socket);
+        memory_stick->socket = -1;   //Marca al stick como muerto para futuras operaciones
+    }
+
     pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
     return respuesta;
 }

@@ -79,8 +79,6 @@ void* atender_kernel_memory(void* args){
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_ms->tamano, nuevo_ms->puerto, nuevo_ms->ip);
 
-            pthread_create(&(nuevo_ms->hilo_memory_stick), NULL, atender_memory_stick, nuevo_ms);
-            pthread_detach(nuevo_ms->hilo_memory_stick);
             liberar_paquete(paquete);
             break;
         }
