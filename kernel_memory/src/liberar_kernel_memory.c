@@ -11,3 +11,11 @@ void liberar_data_cpu(t_data_cpu* cpu){
     free(cpu);
 
 };
+
+void liberar_lista_cpu(){
+
+}
+
+void liberar_lista_memory_stick(){
+    
+}
