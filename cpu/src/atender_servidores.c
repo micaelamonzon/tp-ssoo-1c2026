@@ -173,7 +173,16 @@ void* atender_memory_stick(void* args){
         t_paquete* paquete = recibir_paquete(memory_stick->socket);
         if(paquete == NULL) {
             log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
+
+            pthread_mutex_lock(&mutex_lista_memory_sticks);
+            list_remove_element(lista_data_memory_sticks, memory_stick);
+            pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
             pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
+            close(memory_stick->socket);
+            free(memory_stick->ip);
+            free(memory_stick->puerto);
+            free(memory_stick);
             return NULL;
         }
         liberar_paquete(paquete);

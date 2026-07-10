@@ -34,6 +34,7 @@ void* ciclo_de_instruccion(void* args) {
     t_params_io params_io = {0, 0};
 
     t_contexto_cpu contexto = obtener_contexto_inicial(pid);
+    registros_inicializar(contexto.registros, &(contexto.valores));
 
     while(continuar_ejecutando) {
         //FETCH
@@ -75,6 +76,7 @@ void* ciclo_de_instruccion(void* args) {
             //CHECK INTERRUPT O SYSCALL
             if(es_syscall(op_code)) {
                 log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
+                hay_interrupcion(contexto.pid); //Descarta/limpia si había una pendiente para este PID
                 parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
                 parametros = NULL;
                 ultima_op = op_code;
