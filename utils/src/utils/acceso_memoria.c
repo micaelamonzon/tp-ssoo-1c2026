@@ -72,7 +72,6 @@ static t_paquete* enviar_y_recibir_respuesta(t_paquete* paquete, t_data_memory_s
     }
 
     enviar_paquete(paquete, memory_stick->socket);
-    liberar_paquete(paquete);
 
     sem_wait(&memory_stick->sem_respuesta);
     t_paquete* respuesta = memory_stick->respuesta_pendiente;
