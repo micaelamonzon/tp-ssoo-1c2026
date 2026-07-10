@@ -178,11 +178,7 @@ void* atender_memory_stick(void* args){
             list_remove_element(lista_data_memory_sticks, memory_stick);
             pthread_mutex_unlock(&mutex_lista_memory_sticks);
 
-            pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
             close(memory_stick->socket);
-            free(memory_stick->ip);
-            free(memory_stick->puerto);
-            free(memory_stick);
             return NULL;
         }
         liberar_paquete(paquete);
