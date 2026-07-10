@@ -110,7 +110,6 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
 
         //Envía la request al stick y espera la respuesta
         t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, seg->memory_stick);
-        liberar_paquete(paquete);
 
         //Verifica que la respuesta sea válida según la operación realizada
         if(!respuesta_es_valida(op, respuesta)) {
