@@ -10,6 +10,7 @@ int main(int argc, char* argv[]) {
     obtenerConfig(argv[1]);
 
     logger = log_create("swap.log", "SWAP", true, log_level);
+    iniciar_archivo();
     conexion_kernel_memory();
 
     pthread_create(&hilo_kernel_memory, NULL, atender_kernel_memory,NULL);
@@ -24,6 +25,9 @@ void obtenerConfig(){
     puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
     ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
+    file_path = config_get_string_value(config, "SWAP_FILE_PATH");
+    file_size = config_get_int_value(config, "SWAP_FILE_SIZE");
+    file_block_size = config_get_int_value(config, "BLOCK_SIZE");
 }
 
 void conexion_kernel_memory() {

@@ -1,0 +1,13 @@
+#ifndef MANEJO_ARCHIVO_H
+#define MANEJO_ARCHIVO_H
+
+#include <stdio.h>
+#include <commons/log.h>
+#include "globales.h"
+
+
+void iniciar_archivo();
+void escribir_archivo(char* contenido);
+void leer_archivo();
+
+#endif
