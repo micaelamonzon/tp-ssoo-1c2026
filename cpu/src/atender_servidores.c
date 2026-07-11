@@ -110,6 +110,14 @@ void* atender_kernel_memory(void* args){
             sem_post(&sem_contexto);
             break;
         }
+        case ACTUALIZAR_CONTEXTO_OK: {
+            /*El Kernel Memory confirma que ya guardó el contexto actualizado.
+            Recién acá es seguro avisarle al Kernel Scheduler que el proceso quedó libre,
+            para evitar que lo redespache y otra CPU pida un contexto desactualizado*/
+            liberar_paquete(paquete);
+            sem_post(&sem_contexto_actualizado);
+            break;
+        }
         case SIG_INSTRUCCION: {
             char* nueva = extraer_buffer(paquete->buffer);
             liberar_paquete(paquete);

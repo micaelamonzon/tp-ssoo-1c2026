@@ -38,3 +38,4 @@ sem_t sem_cpu_libre;
 sem_t sem_fetch;
 sem_t sem_contexto;
 sem_t sem_tam_max;
+sem_t sem_contexto_actualizado;

@@ -88,13 +88,12 @@ char* leer_instruccion(FILE* codigo, int max_longitud_instruccion){
 
 void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* paquete){
     t_registros_cpu* registros_actualizados= malloc(tamano_buffer_registros());
+    leer_paquete_registros(paquete, registros_actualizados);
 
     pthread_mutex_lock(&mutex_lista_procesos);
     free(proceso->registros);
-    pthread_mutex_unlock(&mutex_lista_procesos);
-    
-    leer_paquete_registros(paquete, registros_actualizados);
     proceso->registros = registros_actualizados;
+    pthread_mutex_unlock(&mutex_lista_procesos);
 }
 
 int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso){

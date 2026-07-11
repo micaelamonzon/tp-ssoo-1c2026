@@ -154,7 +154,14 @@ void *atender_cpu(void *arg)
 
             actualizar_contexto(proceso, paquete);
             log_info(logger, "[KERNEL MEMORY] Se actualizo el contexto del proceso %u",pid);
-            //TODO PRUEBA
+
+            /*Se confirma a la CPU que el contexto ya quedó guardado. Si no se confirmara,
+            la CPU podría avisarle al Kernel Scheduler que el proceso está libre (por otro
+            socket, sin relación de orden con este) y el Scheduler podría redespacharlo a
+            otra CPU que pida el contexto (SOLICITAR_CONTEXTO) antes de que este mensaje
+            se haya procesado, recibiendo registros desactualizados*/
+            t_paquete *ack = crear_paquete_con_pid(ACTUALIZAR_CONTEXTO_OK, pid);
+            enviar_paquete(ack, socket_cpu);
             break;
         }
         case FETCH_INSTRUCCION:

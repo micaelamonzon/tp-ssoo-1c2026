@@ -96,6 +96,14 @@ void* ciclo_de_instruccion(void* args) {
 
     //Devolver contexto actualizado al Kernel Memory
     contexto_actualizar_en_memoria(&contexto);
+
+    /*Se espera la confirmación del Kernel Memory (ACTUALIZAR_CONTEXTO_OK) antes de avisarle
+    al Kernel Scheduler que el proceso quedó libre. El aviso al KS viaja por otro socket, sin
+    relación de orden con el socket del KM: si no se esperara, el KS podría redespachar el
+    proceso a otra CPU que pida su contexto (SOLICITAR_CONTEXTO) antes de que el KM haya
+    terminado de procesar esta actualización, devolviendo registros desactualizados*/
+    sem_wait(&sem_contexto_actualizado);
+
     //Devolver contexto actualizado al Kernel Scheduler
     if(error_fetch) {
         contexto_enviar(&contexto, EXIT);
