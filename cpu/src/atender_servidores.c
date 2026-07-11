@@ -201,6 +201,7 @@ void* atender_memory_stick(void* args) {
         switch (paquete->codigo_operacion) {
             case LEER_MEM_OK:
             case ESCRIBIR_MEM_OK:
+            case ACCESO_MEM_ERROR:
                 //Dispatch: dejar el paquete para quien lo está esperando
                 memory_stick->respuesta_pendiente = paquete;
                 sem_post(&memory_stick->sem_respuesta);

@@ -21,6 +21,7 @@ typedef enum {
 typedef enum {
     // MEMORY STICKS
     RECIBIR_MEM,
+    ACCESO_MEM_ERROR,
     //Ciclo de instrucción
     SOLICITAR_CONTEXTO,
     FETCH_INSTRUCCION,

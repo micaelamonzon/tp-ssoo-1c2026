@@ -3,7 +3,7 @@
 //Lógica común de acceso a memoria, compartida entre Kernel Memory y CPU
 
 static void enviar_error(int socket_destino){
-    t_paquete* error = crear_paquete(ERROR);
+    t_paquete* error = crear_paquete(ACCESO_MEM_ERROR);
     error->buffer = crear_buffer(0);
     enviar_paquete(error, socket_destino);
 }
