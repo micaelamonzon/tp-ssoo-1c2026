@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include <semaphore.h>
+#include <time.h> 
 #include <utils/cliente.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
@@ -29,9 +30,12 @@ char* preemption_str;
 bool queue_preemption;
 char** algoritmos_por_cola;
 int cantidad_colas;
+int suspension_timeout;
 
 int socket_servidor_ks;
+int socket_kernel_memory_notif; 
 int socket_kernel_memory;
+pthread_mutex_t mutex_socket_km; 
 
 uint32_t siguiente_pid;
 
@@ -48,6 +52,10 @@ t_list* cola_susp_ready;
 t_list* cola_susp_block;
 t_list* cola_exit;
 
+pthread_mutex_t mutex_cola_susp_ready;
+pthread_mutex_t mutex_cola_susp_block; 
+sem_t sem_memoria_disponible;  
+
 //-----
 typedef struct{
     uint32_t pid; // ID
@@ -56,6 +64,7 @@ typedef struct{
     t_registros_cpu registros;
     char* path_instrucciones; 
     t_estado estado;
+    struct timespec momento_suspension;
 }t_pcb;
 typedef struct {
     int32_t id_cpu;
@@ -68,6 +77,15 @@ typedef struct {
     t_pcb* pcb;
     t_cpu* cpu;
 } t_args_timer; // QUANTUM
+
+typedef struct {
+    t_pcb* pcb;
+} t_args_susp; 
+
+typedef enum { 
+    DESBLOQUEO_A_READY,
+    DESBLOQUEO_A_SUSP_READY
+} t_resultado_desbloqueo;
 
 t_list* lista_cpus;       // todas las CPUs conectadas
 t_list* lista_cpus_libres;
@@ -164,4 +182,16 @@ void* esperar_fin_io_stdin(void* arg);
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio);
 
 void handshake(int socket);
+void handshake_notif(int socket);
+
+// ----- PLANIFICACION DE MEDIANO PLAZO 
+void iniciar_timer_suspension(t_pcb* pcb);
+void* timer_suspension(void* arg);
+t_resultado_desbloqueo desbloquear_proceso(t_pcb* pcb);
+void* planificador_mediano_plazo(void* arg);
+void intentar_desuspender_procesos();
+bool comparar_por_prioridad_y_antiguedad(void* p1, void* p2);
+bool solicitar_suspension_a_memoria(t_pcb* pcb);
+bool solicitar_desuspension_a_memoria(t_pcb* pcb);
+
 #endif

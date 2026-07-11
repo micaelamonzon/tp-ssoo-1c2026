@@ -26,7 +26,15 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     handshake(socket_kernel_memory);
-    
+
+    // nuevo canal para q el KM empuje notificaciones q no son respuesta a ningun pedido del KS
+    socket_kernel_memory_notif = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    if(socket_kernel_memory_notif == -1) {
+        log_error(logger, "No se pudo abrir el canal de notificaciones con Kernel Memory");
+        exit(EXIT_FAILURE);
+    }
+    handshake_notif(socket_kernel_memory_notif);
+
     // Para BSOD y compactacion, escucha eventos asincroncios del KM
     pthread_t h_kernel_memory; 
     pthread_create(&h_kernel_memory,NULL,escuchar_kernel_memory,NULL); // chequear hilo (?)
@@ -50,10 +58,13 @@ int main(int argc, char* argv[]) {
     //hilos planificadores
     pthread_t h_largo_plazo;
     pthread_t h_corto_plazo;
+    pthread_t h_mediano_plazo; 
     pthread_create(&h_largo_plazo,NULL,planificador_largo_plazo,NULL);
     pthread_detach(h_largo_plazo);
     pthread_create(&h_corto_plazo,NULL,planificador_corto_plazo,NULL);
     pthread_detach(h_corto_plazo);
+    pthread_create(&h_mediano_plazo,NULL,planificador_mediano_plazo,NULL); 
+    pthread_detach(h_mediano_plazo);
 
 
     // Aceptar conexiones tanto CPU como IO en loop
@@ -83,6 +94,7 @@ void obtenerConfig(char* path) {
     while (algoritmos_por_cola[cantidad_colas] != NULL) {
         cantidad_colas++;
     }
+    suspension_timeout = config_get_int_value(config, "SUSPENSION_TIMEOUT");
 }
 
 
@@ -122,7 +134,7 @@ void* atender_conexion(void* arg) {
 
     return NULL;
 }
-// TO BE CONTINUED
+
 void atender_cpu(int socket, int32_t id_cpu) {
     // acá va a ir el loop de syscalls
     log_info(logger, "Esperando mensajes de CPU %d", id_cpu);
@@ -191,6 +203,10 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 // la CPU queda libre
                 cpu->ocupado = false;
                 cpu->proceso_actual = NULL;
+                sem_post(&sem_cpus_libres);
+
+                pcb->estado = READY;
+                log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
                  // si hay una compactación esperando confirmaciones, avisamos que esta CPU ya desalojó.
                 pthread_mutex_lock(&mutex_desalojo_confirmado);
                 if (compactacion_en_curso) {
@@ -198,25 +214,16 @@ void atender_cpu(int socket, int32_t id_cpu) {
                     list_add_in_index(cola_ready, 0, pcb);
                     pthread_mutex_unlock(&mutex_cola_ready);
                     sem_post(&sem_procesos_en_ready);
+
+                    cpus_desalojadas_confirmadas++;
+                    if (cpus_desalojadas_confirmadas >= cpus_ocupadas_al_compactar) {
+                        pthread_cond_broadcast(&cond_desalojo_confirmado); 
+                    }
+
                 } else {
                     agregar_a_ready(pcb);
                 }
                 pthread_mutex_unlock(&mutex_desalojo_confirmado);
- 
-                sem_post(&sem_cpus_libres);
- 
-                pcb->estado = READY;
-                log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb->pid);
- 
-            
-                pthread_mutex_lock(&mutex_cola_ready);
-                if (compactacion_en_curso) {
-                    list_add_in_index(cola_ready, 0, pcb);
-                } else {
-                    agregar_a_ready(pcb);
-                }
-                pthread_mutex_unlock(&mutex_cola_ready);
-                sem_post(&sem_procesos_en_ready);
                 break;
             }
 
@@ -376,14 +383,25 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
     anadir_a_buffer(paquete->buffer, &largo,    sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, path,      largo);
 
+    pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(paquete, socket_kernel_memory);
     liberar_paquete(paquete);
+    pthread_mutex_unlock(&mutex_socket_km);
 }
 
 void destruir_cpu(t_cpu* cpu) {
     pthread_mutex_lock(&mutex_lista_cpus);
     list_remove_element(lista_cpus, cpu);
     pthread_mutex_unlock(&mutex_lista_cpus);
+     if (cpu->proceso_actual != NULL) { 
+        t_pcb* pcb = cpu->proceso_actual;
+        log_error(logger, "(%d) CPU %d se desconectó durante su ejecución, el proceso vuelve a READY", pcb->pid, cpu->id_cpu);
+        pcb->estado = READY;
+        log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
+        agregar_a_ready(pcb);
+        cpu->proceso_actual = NULL;
+    }
+
     close(cpu->socket);
     free(cpu);
 }
@@ -424,10 +442,12 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
         anadir_a_buffer(pedido->buffer, &pcb->pid,    sizeof(uint32_t));
         anadir_a_buffer(pedido->buffer, &id_segmento, sizeof(uint32_t));
         anadir_a_buffer(pedido->buffer, &tamano,       sizeof(uint32_t));
+        
+        pthread_mutex_lock(&mutex_socket_km);
         enviar_paquete(pedido, socket_kernel_memory);
-        liberar_paquete(pedido);
- 
         t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
+        pthread_mutex_unlock(&mutex_socket_km);
+
         if (respuesta == NULL) {
             log_error(logger, "KM se desconectó durante MEM_ALLOC");
             ejecutar_BSOD();
@@ -465,13 +485,17 @@ void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento) {
     pedido->buffer = crear_buffer(sizeof(uint32_t) * 2);
     anadir_a_buffer(pedido->buffer, &pcb->pid,    sizeof(uint32_t));
     anadir_a_buffer(pedido->buffer, &id_segmento, sizeof(uint32_t));
-    enviar_paquete(pedido, socket_kernel_memory);
-    liberar_paquete(pedido);
 
+    pthread_mutex_lock(&mutex_socket_km);
+    enviar_paquete(pedido, socket_kernel_memory);
     t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
-    if (respuesta) liberar_paquete(respuesta);
+    pthread_mutex_unlock(&mutex_socket_km);
+
+    if (respuesta != NULL) liberar_paquete(respuesta); 
 
     despachar_proceso(pcb, cpu);
+
+    sem_post(&sem_memoria_disponible);
 }
 
 // ----------------------------- PLANIFICADOR ----------------------------------
@@ -482,8 +506,8 @@ void inicializar_planificador() {
     cola_ready = list_create();
     cola_exec = list_create();
     cola_block = list_create();
-//    cola_susp_ready = list_create();
-//    cola_susp_block = list_create();
+    cola_susp_ready = list_create();
+    cola_susp_block = list_create();
     cola_exit = list_create();
 
     lista_mutex = list_create();
@@ -493,6 +517,7 @@ void inicializar_planificador() {
     sem_init(&sem_procesos_en_new,   0, 0); // semaforo egoista
     sem_init(&sem_procesos_en_ready, 0, 0);
     sem_init(&sem_cpus_libres,       0, 0);
+    sem_init(&sem_memoria_disponible, 0, 0); 
 
     pthread_mutex_init(&mutex_cola_new, NULL);
     pthread_mutex_init(&mutex_cola_ready, NULL);
@@ -500,6 +525,9 @@ void inicializar_planificador() {
     pthread_mutex_init(&mutex_cola_block, NULL);
     pthread_mutex_init(&mutex_lista_cpus, NULL);
     pthread_mutex_init(&mutex_lista_ios, NULL);
+    pthread_mutex_init(&mutex_cola_susp_ready, NULL); 
+    pthread_mutex_init(&mutex_cola_susp_block, NULL); 
+    pthread_mutex_init(&mutex_socket_km, NULL);  
 
     colas_ready_multinivel = malloc(sizeof(t_list*) * cantidad_colas);
     for (int i = 0; i < cantidad_colas; i++) {
@@ -763,7 +791,151 @@ char* estado_to_string(t_estado estado) {
         default:          return "DESCONOCIDO";
     }
 }
+//  MEDIANO PLAZO
 
+void iniciar_timer_suspension(t_pcb* pcb) {
+    t_args_susp* args = malloc(sizeof(t_args_susp));
+    args->pcb = pcb;
+    pthread_t hilo;
+    pthread_create(&hilo, NULL, timer_suspension, args);
+    pthread_detach(hilo);
+}
+
+void* timer_suspension(void* arg) {
+    t_args_susp* args = (t_args_susp*) arg;
+    t_pcb* pcb = args->pcb;
+    free(args);
+
+    usleep(suspension_timeout * 1000);
+
+    pthread_mutex_lock(&mutex_cola_block);
+    if (pcb->estado != BLOCK) {
+        // la IO ya terminó (o consiguió el mutex) antes de que venciera el timeout: no hacemos nada
+        pthread_mutex_unlock(&mutex_cola_block);
+        return NULL;
+    }
+    list_remove_element(cola_block, pcb);
+    pcb->estado = SUSP_BLOCK;
+    log_info(logger, "(%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
+    clock_gettime(CLOCK_MONOTONIC, &pcb->momento_suspension);
+
+    solicitar_suspension_a_memoria(pcb); // KM mueve los segmentos del proceso a SWAP (bloqueante)
+
+    pthread_mutex_lock(&mutex_cola_susp_block);
+    list_add(cola_susp_block, pcb);
+    pthread_mutex_unlock(&mutex_cola_susp_block);
+
+    pthread_mutex_unlock(&mutex_cola_block);
+    return NULL;
+}
+
+t_resultado_desbloqueo desbloquear_proceso(t_pcb* pcb) {
+    pthread_mutex_lock(&mutex_cola_block);
+    if (pcb->estado == BLOCK) {
+        list_remove_element(cola_block, pcb);
+        pcb->estado = READY;
+        pthread_mutex_unlock(&mutex_cola_block);
+        agregar_a_ready(pcb);
+        return DESBLOQUEO_A_READY;
+    }
+    pthread_mutex_unlock(&mutex_cola_block);
+
+    // ya estaba SUSP_BLOCK
+    pthread_mutex_lock(&mutex_cola_susp_block);
+    list_remove_element(cola_susp_block, pcb);
+    pthread_mutex_unlock(&mutex_cola_susp_block);
+
+    pcb->estado = SUSP_READY;
+
+    pthread_mutex_lock(&mutex_cola_susp_ready);
+    list_add(cola_susp_ready, pcb);
+    pthread_mutex_unlock(&mutex_cola_susp_ready);
+
+    sem_post(&sem_memoria_disponible); // por si ya hay lugar para des-suspenderlo de una
+    return DESBLOQUEO_A_SUSP_READY;
+}
+
+void* planificador_mediano_plazo(void* arg) {
+    while (1) {
+        sem_wait(&sem_memoria_disponible);
+        intentar_desuspender_procesos();
+    }
+    return NULL;
+}
+
+bool comparar_por_prioridad_y_antiguedad(void* p1, void* p2) {
+    t_pcb* a = (t_pcb*) p1;
+    t_pcb* b = (t_pcb*) p2;
+    if (a->prioridad != b->prioridad) return a->prioridad < b->prioridad;
+    if (a->momento_suspension.tv_sec != b->momento_suspension.tv_sec)
+        return a->momento_suspension.tv_sec < b->momento_suspension.tv_sec;
+    return a->momento_suspension.tv_nsec < b->momento_suspension.tv_nsec;
+}
+
+void intentar_desuspender_procesos() {
+    pthread_mutex_lock(&mutex_cola_susp_ready);
+
+    list_sort(cola_susp_ready, (void*) comparar_por_prioridad_y_antiguedad);
+
+    int i = 0;
+    while (i < list_size(cola_susp_ready)) {
+        t_pcb* pcb = list_get(cola_susp_ready, i);
+
+        if (solicitar_desuspension_a_memoria(pcb)) {
+            list_remove(cola_susp_ready, i); // no incrementamos i: la lista se corrió un lugar
+            pcb->estado = READY;
+            log_info(logger, "(%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
+            agregar_a_ready(pcb);
+        } else {
+            // este no entró; probamos el siguiente, puede tener segmentos más chicos y sí entrar
+            i++;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_cola_susp_ready);
+}
+
+bool solicitar_suspension_a_memoria(t_pcb* pcb) {
+    t_paquete* pedido = crear_paquete(SUSP_PROCESO);
+    pedido->buffer = crear_buffer(sizeof(uint32_t));
+    anadir_a_buffer(pedido->buffer, &pcb->pid, sizeof(uint32_t));
+
+    pthread_mutex_lock(&mutex_socket_km);
+    enviar_paquete(pedido, socket_kernel_memory);
+    t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
+    pthread_mutex_unlock(&mutex_socket_km);
+
+    if (respuesta == NULL) {
+        log_error(logger, "KM se desconectó durante SUSP_PROCESO");
+        ejecutar_BSOD();
+        return false;
+    }
+    bool ok = (respuesta->codigo_operacion == OK);
+    liberar_paquete(respuesta);
+    return ok;
+}
+
+bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
+    t_paquete* pedido = crear_paquete(DESUSP_PROCESO);
+    pedido->buffer = crear_buffer(sizeof(uint32_t));
+    anadir_a_buffer(pedido->buffer, &pcb->pid, sizeof(uint32_t));
+
+    pthread_mutex_lock(&mutex_socket_km);
+    enviar_paquete(pedido, socket_kernel_memory);
+    t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
+    pthread_mutex_unlock(&mutex_socket_km);
+
+    if (respuesta == NULL) {
+        log_error(logger, "KM se desconectó durante DESUSP_PROCESO");
+        ejecutar_BSOD();
+        return false;
+    }
+    bool ok = (respuesta->codigo_operacion == OK);
+    liberar_paquete(respuesta);
+    return ok;
+}
+
+// Fin mediano plazo
 // -----------------------------MUTEX ¡CON HERENCIA! :D-----------------------------------
 
 void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
@@ -809,6 +981,8 @@ void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
         cpu->ocupado = false;
         cpu->proceso_actual = NULL;
         sem_post(&sem_cpus_libres);
+
+        iniciar_timer_suspension(pcb);
     }
 }
 
@@ -848,13 +1022,12 @@ void ejecutar_mutex_unlock(t_pcb* pcb, char* nombre) {
             }
         }
  
-        pthread_mutex_lock(&mutex_cola_block);
-        list_remove_element(cola_block, proximo);
-        pthread_mutex_unlock(&mutex_cola_block);
- 
-        proximo->estado = READY;
-        log_info(logger, "(%d) Pasa del estado BLOCK al estado READY", proximo->pid);
-        agregar_a_ready(proximo);
+        t_resultado_desbloqueo resultado = desbloquear_proceso(proximo);
+        if (resultado == DESBLOQUEO_A_READY) {
+            log_info(logger, "(%d) Pasa del estado BLOCK al estado READY", proximo->pid);
+        } else {
+            log_info(logger, "(%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", proximo->pid);
+        }
     } else {
         mutex->ocupado   = false;
         mutex->owner_pid = -1;
@@ -920,13 +1093,13 @@ void liberar_mutexes_de_proceso(t_pcb* pcb) {
  
             pthread_mutex_unlock(&mutex_lista_mutex); // soltamos antes de tomar otros locks
  
-            pthread_mutex_lock(&mutex_cola_block);
-            list_remove_element(cola_block, proximo);
-            pthread_mutex_unlock(&mutex_cola_block);
- 
-            proximo->estado = READY;
-            log_info(logger, "(%d) Pasa del estado BLOCK al estado READY", proximo->pid);
-            agregar_a_ready(proximo);
+             t_resultado_desbloqueo resultado = desbloquear_proceso(proximo);
+            if (resultado == DESBLOQUEO_A_READY) {
+                log_info(logger, "(%d) Pasa del estado BLOCK al estado READY", proximo->pid);
+            } else {
+                log_info(logger, "(%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", proximo->pid);
+            }
+
  
             pthread_mutex_lock(&mutex_lista_mutex); // retomamos para seguir iterando
         } else {
@@ -976,17 +1149,37 @@ t_pcb* buscar_pcb_por_pid(uint32_t pid) {
             return pcb;
         }
     }
-    pthread_mutex_unlock(&mutex_lista_cpus);
+    pthread_mutex_lock(&mutex_cola_susp_ready);
+    for (int i = 0; i < list_size(cola_susp_ready); i++) {
+        t_pcb* pcb = list_get(cola_susp_ready, i);
+        if (pcb->pid == pid) {
+            pthread_mutex_unlock(&mutex_cola_susp_ready);
+            return pcb;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cola_susp_ready);
+
+    pthread_mutex_lock(&mutex_cola_susp_block);
+    for (int i = 0; i < list_size(cola_susp_block); i++) {
+        t_pcb* pcb = list_get(cola_susp_block, i);
+        if (pcb->pid == pid) {
+            pthread_mutex_unlock(&mutex_cola_susp_block);
+            return pcb;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cola_susp_block);
+
 
     return NULL;
 }
+// ----------------------------- MUTEX -CON HERENCIA :D- ----------------------------------
 
 
 // ------------------------------- BSOD -----------------------------
 void* escuchar_kernel_memory(void* arg) {
     while (1) {
         // espera mensajes del Kernel Memory y se bloquea acá hasta que llegue algo
-        t_paquete* paquete = recibir_paquete(socket_kernel_memory);
+        t_paquete* paquete = recibir_paquete(socket_kernel_memory_notif);
 
         if (paquete == NULL) {
             // socket cerró -> Kernel Memory se cayó -> eso también es un BSOD
@@ -999,6 +1192,11 @@ void* escuchar_kernel_memory(void* arg) {
             case MEM_CORRUPT:
                 // el Kernel Memory detectó corrupción (Memory Stick desconectado)
                 ejecutar_BSOD();
+                break;
+
+            case MEMORIA_DISPONIBLE: 
+                log_info(logger, "Kernel Memory notificó más memoria disponible, se reintenta des-suspender procesos");
+                sem_post(&sem_memoria_disponible);
                 break;
 
             default:
@@ -1042,23 +1240,24 @@ void gestionar_compactacion() {
         pthread_mutex_unlock(&mutex_desalojo_confirmado);
     }
 
-    // km: podes compactar
-    t_paquete* ok = crear_paquete(OK);
-    ok->buffer = crear_buffer(0);
-    enviar_paquete(ok, socket_kernel_memory);
-    liberar_paquete(ok);
+    pthread_mutex_lock(&mutex_socket_km);
+    t_paquete* disparo_compactacion = crear_paquete(COMPACTAR);
+    disparo_compactacion->buffer = crear_buffer(0);
+    enviar_paquete(disparo_compactacion, socket_kernel_memory);
 
-    // km avisame q terminaste
     t_paquete* fin = recibir_paquete(socket_kernel_memory);
-    liberar_paquete(fin);
+    pthread_mutex_unlock(&mutex_socket_km);
 
-    log_info(logger, "## Fin de compactación");
+    if (fin != NULL) liberar_paquete(fin);
 
-    // replanifico
+    log_info(logger, "Fin de compactación");
+
     pthread_mutex_lock(&mutex_compactacion);
     compactacion_en_curso = false;
     pthread_cond_broadcast(&cond_compactacion);
     pthread_mutex_unlock(&mutex_compactacion);
+
+    sem_post(&sem_memoria_disponible);
 }
 
 void ejecutar_BSOD(){
@@ -1090,11 +1289,17 @@ void finalizar_procesos() {
     pthread_mutex_lock(&mutex_cola_new);
     pthread_mutex_lock(&mutex_cola_ready);
     pthread_mutex_lock(&mutex_cola_block);
+    pthread_mutex_lock(&mutex_cola_susp_ready); 
+    pthread_mutex_lock(&mutex_cola_susp_block);
 
     list_destroy_and_destroy_elements(cola_new,   finalizar_pcb_bsod);
     list_destroy_and_destroy_elements(cola_ready, finalizar_pcb_bsod);
     list_destroy_and_destroy_elements(cola_block, finalizar_pcb_bsod);
+    list_destroy_and_destroy_elements(cola_susp_ready, finalizar_pcb_bsod);
+    list_destroy_and_destroy_elements(cola_susp_block, finalizar_pcb_bsod);
 
+    pthread_mutex_unlock(&mutex_cola_susp_block); 
+    pthread_mutex_unlock(&mutex_cola_susp_ready);
     pthread_mutex_unlock(&mutex_cola_new);
     pthread_mutex_unlock(&mutex_cola_ready);
     pthread_mutex_unlock(&mutex_cola_block);
@@ -1182,23 +1387,21 @@ void* esperar_fin_io(void* arg) {
 
     // espero q IO diga que terminó
     t_paquete* respuesta = recibir_paquete(io->socket);
-    liberar_paquete(respuesta);
+    if (respuesta != NULL) liberar_paquete(respuesta);
 
     log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid); // LOG OBLIGATORIO
 
-    // sacar de BLOCK y poner en READY
-    pthread_mutex_lock(&mutex_cola_block);
-    list_remove_element(cola_block, pcb);
-    pthread_mutex_unlock(&mutex_cola_block);
-
-    pcb->estado = READY;
-    log_info(logger, " (%d) Pasa del estado BLOCK al estado READY", pcb->pid);
+    t_resultado_desbloqueo resultado = desbloquear_proceso(pcb);
+    if (resultado == DESBLOQUEO_A_READY) {
+        log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid); // LOG OBLIGATORIO
+    } else {
+        log_info(logger, " (%d) finalizó IO y pasa a SUSP. READY", pcb->pid); // LOG OBLIGATORIO
+    }
 
     io->ocupada = false;
 
-    agregar_a_ready(pcb);
-
     return NULL;
+
 }
 
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano) {
@@ -1261,27 +1464,25 @@ void* esperar_fin_io_stdin(void* arg) {
     anadir_a_buffer(escritura->buffer, &dir, sizeof(uint32_t));
     anadir_a_buffer(escritura->buffer, &tam, sizeof(uint32_t));
     anadir_a_buffer(escritura->buffer, contenido, tam);
+    
+    pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(escritura, socket_kernel_memory);
-    liberar_paquete(escritura);
+    t_paquete* ok = recibir_paquete(socket_kernel_memory); 
+    pthread_mutex_unlock(&mutex_socket_km);
     free(contenido);
+    if (ok != NULL) liberar_paquete(ok); 
 
-    // esperar OK de KM para pasar el proceso a READY por ende a CPU
-    t_paquete* ok = recibir_paquete(socket_kernel_memory);
-    liberar_paquete(ok);
-
-    log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid);
-
-    pthread_mutex_lock(&mutex_cola_block);
-    list_remove_element(cola_block, pcb);
-    pthread_mutex_unlock(&mutex_cola_block);
-
-    pcb->estado = READY;
-    log_info(logger, " (%d) Pasa del estado BLOCK al estado READY", pcb->pid);
+    t_resultado_desbloqueo resultado = desbloquear_proceso(pcb);
+    if (resultado == DESBLOQUEO_A_READY) {
+        log_info(logger, " (%d) finalizó IO y pasa a READY", pcb->pid);
+    } else {
+        log_info(logger, " (%d) finalizó IO y pasa a SUSP. READY", pcb->pid);
+    }
 
     io->ocupada = false;
-    agregar_a_ready(pcb);
 
     return NULL;
+
 }
 
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio) {
@@ -1296,6 +1497,7 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     cpu->proceso_actual = NULL;
     sem_post(&sem_cpus_libres);
 
+    pthread_mutex_lock(&mutex_socket_km);
     t_paquete* pedido = crear_paquete(LEER_MEM); // pido bytes a KM
     pedido->buffer = crear_buffer(sizeof(uint32_t) * 3);
     anadir_a_buffer(pedido->buffer, &pcb->pid,  sizeof(uint32_t));
@@ -1305,6 +1507,7 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     liberar_paquete(pedido);
 
     t_paquete* respuesta_km = recibir_paquete(socket_kernel_memory);
+    pthread_mutex_unlock(&mutex_socket_km);
 
     t_io* io = buscar_io_libre(IO_STDOUT); // busco io stdout libre y mando byts
     if (io == NULL) {
@@ -1339,4 +1542,16 @@ void handshake(int socket) {
     liberar_paquete(paquete);
 
     log_info(logger, "Conectado a Kernel Memory.");
+}
+
+void handshake_notif(int socket) {
+    t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
+    uint8_t ok = OK;
+    uint8_t es_notif = 1;
+    paquete->buffer = crear_buffer(sizeof(uint8_t) * 2);
+    anadir_a_buffer(paquete->buffer, &ok, sizeof(uint8_t));
+    anadir_a_buffer(paquete->buffer, &es_notif, sizeof(uint8_t));
+    enviar_paquete(paquete, socket);
+
+    log_debug(logger, "Canal de notificaciones con Kernel Memory establecido.");
 }
