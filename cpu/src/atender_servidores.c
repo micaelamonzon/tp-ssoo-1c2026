@@ -65,6 +65,9 @@ void* atender_kernel_memory(void* args){
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
             liberar_paquete(paquete);
+            /*Recién acá es seguro empezar a traducir direcciones (mmu_traducir divide por tam_max_segmento).
+            Se avisa a main() para que no habilite la conexión con el Kernel Scheduler antes de esto*/
+            sem_post(&sem_tam_max);
             break;
         }
         case ENVIO_MEMORY_STICK:{

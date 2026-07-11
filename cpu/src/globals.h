@@ -50,5 +50,6 @@ extern pthread_mutex_t mutex_instruccion;
 extern sem_t sem_cpu_libre;
 extern sem_t sem_fetch;
 extern sem_t sem_contexto;  //Señaliza que el contexto fue recibido del KM
+extern sem_t sem_tam_max;   //Señaliza que se recibió ENVIO_TAM_MAX del Kernel Memory
 
 #endif
