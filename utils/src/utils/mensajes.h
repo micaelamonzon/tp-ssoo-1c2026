@@ -53,6 +53,9 @@ typedef enum {
     DESALOJAR_PROCESOS,
     MEM_CORRUPT,
     COMPACTAR,
+    // SWAP
+    LEER_SWAR,
+    ESCRIBIR_SWAP,
 
     // syscalls
     SLEEP,

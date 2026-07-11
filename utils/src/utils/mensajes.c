@@ -37,7 +37,9 @@ void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
 void leer_buffer_string(t_buffer *buffer, char *cadena){
     uint32_t longitud;
     leer_buffer(buffer, &longitud, sizeof(uint32_t));
+    cadena = malloc(longitud);
     leer_buffer(buffer, cadena, longitud);
+    buffer->offset += ( sizeof(uint32_t) + longitud );
 };
 
 // Crea un paquete indicando su código de operación SIN crear el buffer

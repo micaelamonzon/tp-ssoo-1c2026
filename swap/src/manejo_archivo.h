@@ -7,7 +7,7 @@
 
 
 void iniciar_archivo();
-void escribir_archivo(char* contenido);
-void leer_archivo();
+bool escribir_archivo(int nro_bloque, char* contenido)
+void* leer_archivo(int nro_bloque);
 
 #endif

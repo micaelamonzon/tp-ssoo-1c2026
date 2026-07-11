@@ -4,14 +4,14 @@ void iniciar_archivo(){
     archivo = fopen(file_path, "wb+");
     void* bloque_vacio = calloc(1, file_block_size);
     
-    // Inicializo el archivo vacío
-    for(int i = 0; i < file_size/file_block_size ; i++){
-        fwrite(bloque_vacio,file_block_size, 1, archivo);
-    }
-
     // Chequeo de que abrió bien el archivo
     if(archivo == NULL){
         log_error(logger, "Falló la apertura del archivo");
+    }   
+
+    // Inicializo el archivo vacío
+    for(int i = 0; i < file_size/file_block_size ; i++){
+        fwrite(bloque_vacio,file_block_size, 1, archivo);
     }
 
     free(bloque_vacio);
@@ -40,12 +40,11 @@ void* leer_archivo(int nro_bloque){
 
 }
 
-void escribir_archivo(int nro_contenido, char* contenido){
+bool escribir_archivo(int nro_bloque, char* contenido){
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
     fwrite(contenido, file_block_size, 1 , archivo);
 
     log_info(logger, "Bloque %d escrito")
-
 
 }
