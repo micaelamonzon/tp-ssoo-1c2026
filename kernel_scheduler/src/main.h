@@ -14,6 +14,7 @@ sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
 pthread_mutex_t mutex_cola_block;
 pthread_mutex_t mutex_lista_cpus;
+pthread_mutex_t mutex_siguiente_pid;
 sem_t sem_cpus_libres;
 
 
