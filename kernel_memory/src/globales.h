@@ -49,4 +49,8 @@ extern pthread_t hilo_clientes;
 extern t_list* lista_data_memory_sticks;
 extern t_list* lista_data_cpus;
 
+// Chequeo de sistema
+extern bool sistema_finalizado;
+extern bool sistema_listo;
+
 #endif

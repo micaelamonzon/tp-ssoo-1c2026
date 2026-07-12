@@ -2,7 +2,7 @@
 
 void *identificar_clientes(void *args)
 {
-    while (1)
+    while (!sistema_finalizado)
     {
         int socket_cliente = esperar_cliente(socket_kernel_memory);
         if (socket_cliente == -1)
@@ -102,6 +102,10 @@ void *identificar_clientes(void *args)
 
         liberar_paquete(paquete);
     }
+
+    // TODO: sincronizar
+
+    pthread_exit(NULL);
 }
 
 void *atender_cpu(void *arg)
@@ -110,7 +114,7 @@ void *atender_cpu(void *arg)
     int socket_cpu = cpu->socket;
     int id_cpu = cpu->id;
 
-    while (1)
+    while (!sistema_finalizado)
     {
         t_paquete *paquete = recibir_paquete(socket_cpu);
         
@@ -191,13 +195,15 @@ void *atender_cpu(void *arg)
             return;
         }
     }
+
+    pthread_exit(NULL);
 }
 
 void *atender_memory_stick(void *arg)
 {
 
     t_data_memory_stick *data = (t_data_memory_stick *)arg;
-    while (1)
+    while (!sistema_finalizado)
     {
         t_paquete *paquete = recibir_paquete(data->socket);
         if (paquete == NULL)
@@ -224,11 +230,12 @@ void *atender_memory_stick(void *arg)
             liberar_paquete(paquete);
         }
     }
+    pthread_exit(NULL);
 }
 
 void *atender_scheduler(void *arg)
 {
-    while (1)
+    while (!sistema_finalizado)
     {   
         //Varios casos utilizan estan mismas variables, así que las defino anteriormente
         uint32_t pid, id, dir, tamano_contenido, tamano;
@@ -345,12 +352,13 @@ void *atender_scheduler(void *arg)
         liberar_paquete(paquete);
         }
     }
+    pthread_exit(NULL);
 }
 
 
 void *atender_swap(void *arg)
 {
-    while (1)
+    while (!sistema_finalizado)
     {
         t_paquete *paquete = recibir_paquete(socket_swap);
         switch (paquete->codigo_operacion)
@@ -363,6 +371,7 @@ void *atender_swap(void *arg)
 
         liberar_paquete(paquete);
     }
+    pthread_exit(NULL);
 }
 
 void enviar_memory_sticks_iniciales(int socket)

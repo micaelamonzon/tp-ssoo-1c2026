@@ -31,3 +31,7 @@ pthread_t hilo_clientes;
 t_list* lista_procesos;
 t_list* lista_huecos;
 t_list* lista_mapa_segmento;
+
+// Chequeo de sistema
+bool sistema_finalizado;
+bool sistema_listo;
