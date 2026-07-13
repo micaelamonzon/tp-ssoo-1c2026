@@ -6,8 +6,8 @@ FILE* archivo;
 //Config
 t_config* config;
 char* file_path;
-int file_size;
-int file_block_size;
+uint32_t file_size;
+uint32_t file_block_size;
 
 // Logger
 t_log* logger;

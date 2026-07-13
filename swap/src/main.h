@@ -5,7 +5,7 @@
 #include <utils/mensajes.h>
 #include <stdlib.h>
 #include <pthread.h>
-
+#include "globales.h"
 
 void obtenerConfig();
 void conexion_kernel_memory();

@@ -50,7 +50,10 @@ void* atender_kernel_memory(void* args){
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(SWAP_HANDSHAKE);
     paquete->buffer = crear_buffer(sizeof(uint8_t));
-    uint8_t ok = OK;
-    anadir_a_buffer(paquete->buffer, &ok, sizeof(uint8_t));
+
+    uint32_t cantidad_bloques = file_size / file_block_size ;
+
+    anadir_a_buffer(paquete->buffer, &file_block_size, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &cantidad_bloques, sizeof(uint32_t));
     enviar_paquete(paquete, socket);
 }
