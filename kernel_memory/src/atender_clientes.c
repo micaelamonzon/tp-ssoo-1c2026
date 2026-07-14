@@ -366,7 +366,19 @@ void *atender_swap(void *arg)
         t_paquete *paquete = recibir_paquete(socket_swap);
         switch (paquete->codigo_operacion)
         {
-        case OK:
+        case RESP_LEER_SWAP:
+            char* contenido;
+            leer_buffer_string(paquete->buffer, contenido);
+            break;
+
+        case ERROR_LEER_SWAP:
+            log_error(logger, "Hubo un error al tratar de leer un Bloque SWAP");
+            break;
+        case RESP_ESCRIBIR_SWAP_OK:
+            log_info(logger, "Se escribió correctamente en SWAP");
+            break;
+        case RESP_ESCRIBIR_SWAP_ERROR:
+            log_error(logger, "Hubo un error y no se escribió correctamente en SWAP");
             break;
         default:
             break;

@@ -18,8 +18,8 @@ void iniciar_archivo(){
 
 }
 
-// Se le pasa un n+umero de Bloque a Modificar y una variable longitud dónde guardará la longitud de la cadena
-void* leer_archivo(int nro_bloque, uint32_t* longitud){
+// Se le pasa un número de Bloque a Modificar y se recibe el contenido con el centinela final
+void* leer_archivo(int nro_bloque){
     char* contenido_aux = malloc(file_block_size+1);
 
     contenido_aux[file_block_size] = '\0';
@@ -31,13 +31,14 @@ void* leer_archivo(int nro_bloque, uint32_t* longitud){
         return NULL;
     }
 
-    char* contenido = realloc(contenido_aux, strlen(contenido_aux));
+    int longitud = strlen(contenido_aux);
+    char* contenido = realloc(contenido_aux, longitud+1);
+
     if(contenido == NULL){
         free(contenido_aux);
         return NULL;
     }
-    *longitud = (uint32_t) strlen(contenido);
-    
+    *(contenido+longitud) = '\0';
     return contenido ;
 
 }

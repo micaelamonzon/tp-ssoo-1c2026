@@ -28,10 +28,12 @@ void* atender_kernel_memory(void* args){
             case LEER_SWAP:
 
                 leer_buffer(paquete->buffer, &nro_bloque, sizeof(uint32_t));
-                
-                if(leer_archivo(nro_bloque, &tamano_contenido)){
+                contenido = leer_archivo(nro_bloque);
+                tamano_contenido = strlen(contenido) +1;// Se le suma el 1 por el centinela final
+                if(contenido){
                     a_enviar = crear_paquete(RESP_LEER_SWAP);
-                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)+tamano_contenido);
+                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)
+                                                    + tamano_contenido); 
                     anadir_a_buffer(a_enviar->buffer, &tamano_contenido , sizeof(uint32_t));
                     anadir_a_buffer(a_enviar->buffer, contenido, tamano_contenido);
 
