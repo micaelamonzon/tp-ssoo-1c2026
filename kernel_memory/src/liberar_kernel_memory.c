@@ -8,23 +8,38 @@ void liberar_data_cpu(t_data_cpu* cpu){
     pthread_mutex_unlock(&mutex_lista_cpus);
     
     free(cpu);
+    
 
 };
 
 void liberar_lista_cpu(){
-    list_destroy_and_destroy_elements(lista_data_cpus,free);    
+    list_destroy_and_destroy_elements(lista_data_cpus,free);
+    pthread_mutex_destroy(&mutex_lista_cpus);    
 }
 
 void liberar_lista_memory_stick(){
     list_destroy_and_destroy_elements(lista_data_memory_sticks, free);
+    pthread_mutex_destroy(&lista_data_memory_sticks);
 }
 
-void liberar
+// TODO
+void liberar_procesos(){
+
+    pthread_mutex_destroy(&mutex_lista_procesos);
+}
+
+// TODO
+void liberar_estructuras_memoria(){
+    
+
+}
 
 //TODO
 void finalizar_programa(){
-    sistema_finalizado = true;
     liberar_lista_cpu();
     liberar_lista_memory_stick();
-
+    // DUDA free(allocation_strategy);
+    sem_destroy(finalizar);
+    pthread_mutex_destroy(&mutex_contador_clientes);
+    
 }

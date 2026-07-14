@@ -2,6 +2,9 @@
 
 void *identificar_clientes(void *args)
 {
+
+    pthread_mutex_init(mutex_contador_clientes,NULL);
+
     while (!sistema_finalizado)
     {
         int socket_cliente = esperar_cliente(socket_kernel_memory);
@@ -25,6 +28,10 @@ void *identificar_clientes(void *args)
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
             pthread_detach(&hilo_scheduler);
 
+            pthread_mutex_lock(mutex_contador_clientes);
+            contador_clientes+=1;
+            pthread_mutex_unlock(mutex_contador_clientes);
+
             break;
 
         case SWAP_HANDSHAKE:
@@ -33,7 +40,11 @@ void *identificar_clientes(void *args)
             //TODO: inicializar estructuras de manejo de swap
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             pthread_detach(&hilo_swap);
-
+            
+            pthread_mutex_lock(mutex_contador_clientes);
+            contador_clientes+=1;
+            pthread_mutex_unlock(mutex_contador_clientes);
+            
             break;
 
         case MEMORY_STICK_HANDSHAKE:
@@ -68,7 +79,11 @@ void *identificar_clientes(void *args)
 
             pthread_create(&(nuevo_m_s->hilo_memory_stick), NULL, atender_memory_stick, nuevo_m_s);
             pthread_detach(&(nuevo_m_s->hilo_memory_stick));
-
+            
+            pthread_mutex_lock(mutex_contador_clientes);
+            contador_clientes+=1;
+            pthread_mutex_unlock(mutex_contador_clientes);
+            
             break;
         case CPU_HANDSHAKE:
 
@@ -91,8 +106,13 @@ void *identificar_clientes(void *args)
 
             pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
             pthread_detach(&(nueva_cpu->hilo_cpu));
+            
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);
             
+            pthread_mutex_lock(mutex_contador_clientes);
+            contador_clientes+=1;
+            pthread_mutex_unlock(mutex_contador_clientes);            
+
             break;
 
         default:
@@ -104,8 +124,11 @@ void *identificar_clientes(void *args)
     }
 
     // TODO: sincronizar
+    for(int i = 0; i < contador_clientes){
+        sem_wait(finalizar);
+    }
 
-    pthread_exit(NULL);
+    finalizar_kernel_memory();
 }
 
 void *atender_cpu(void *arg)
@@ -190,13 +213,21 @@ void *atender_cpu(void *arg)
         liberar_paquete(paquete);
 
         } else {
-            log_error(logger, "CPU [%d] desconectada.", id_cpu);
+            log_info(logger, "CPU [%d] desconectada.", id_cpu);
             liberar_data_cpu(cpu);
+
+            pthread_mutex_lock(mutex_contador_clientes);
+            contador_clientes-=1;
+            pthread_mutex_unlock(mutex_contador_clientes);
+
             return;
         }
     }
+    
+    // Antes de Liberar el Atendedor de Clientes, se libera toda la memoria
 
-    pthread_exit(NULL);
+    sem_post(finalizar);
+    return;
 }
 
 void *atender_memory_stick(void *arg)
@@ -214,8 +245,9 @@ void *atender_memory_stick(void *arg)
             anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
 
             enviar_paquete(autodestruccion, socket_kernel_scheduler);
+            
+            sistema_finalizado = true;
 
-            finalizar_programa();
         }
         else
         {
@@ -230,7 +262,9 @@ void *atender_memory_stick(void *arg)
             liberar_paquete(paquete);
         }
     }
-    pthread_exit(NULL);
+
+    sem_post(finalizar);
+    return;
 }
 
 void *atender_scheduler(void *arg)
@@ -352,7 +386,8 @@ void *atender_scheduler(void *arg)
         liberar_paquete(paquete);
         }
     }
-    pthread_exit(NULL);
+    sem_post(finalizar);
+    return;
 }
 
 
@@ -371,8 +406,8 @@ void *atender_swap(void *arg)
 
         liberar_paquete(paquete);
     }
-    pthread_exit(NULL);
-}
+    sem_post(finalizar);
+    return;}
 
 void enviar_memory_sticks_iniciales(int socket)
 {

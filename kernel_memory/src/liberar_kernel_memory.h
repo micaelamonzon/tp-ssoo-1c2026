@@ -2,6 +2,7 @@
 #define LIBERAR_KERNEL_MEMORY_
 
 #include <pthread.h>
+#include <semaphore.h>
 #include "globales.h"
 
 

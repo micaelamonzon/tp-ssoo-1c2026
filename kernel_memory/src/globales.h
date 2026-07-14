@@ -21,6 +21,11 @@ typedef struct {
 extern char* allocation_strategy;
 extern uint16_t segment_max_size;
 
+//Semáforos
+extern sem_t finalizar;
+extern int contador_clientes;
+extern pthread_mutex_t mutex_contador_clientes;
+
 //Mutex
 extern pthread_mutex_t mutex_lista_cpus;
 extern pthread_mutex_t mutex_lista_memory_sticks;
@@ -29,7 +34,6 @@ extern pthread_mutex_t mutex_mapa_segmentos;
 
 //Memoria
 extern t_list* lista_huecos;
-extern t_list* lista_memory_sticks;
 extern t_list* lista_procesos;
 extern t_list* lista_mapa_segmento;
 
@@ -40,7 +44,6 @@ extern int socket_kernel_scheduler;
 extern int socket_swap;
 
 //Hilos
-extern t_list* lista_hilos_memory_sticks;
 extern pthread_t hilo_scheduler;
 extern pthread_t hilo_swap;
 extern pthread_t hilo_clientes;
