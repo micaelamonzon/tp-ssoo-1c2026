@@ -3,6 +3,8 @@
 
 #include <stdio.h>
 #include <commons/log.h>
+#include <stdlib.h>
+#include <string.h>
 #include "globales.h"
 
 

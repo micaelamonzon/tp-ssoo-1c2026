@@ -18,29 +18,31 @@ void iniciar_archivo(){
 
 }
 
-void* leer_archivo(int nro_bloque){
-    char* contenido = malloc(file_block_size);
+void* leer_archivo(int nro_bloque, uint32_t* longitud){
+    char* contenido_aux = malloc(file_block_size+1);
+
+    contenido_aux[file_block_size] = '\0';
+    
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
-    int i = 0;
-
-    while(fread(contenido+i , 1, 1,  archivo) && i < file_block_size){
-        i++;
-        if(contenido[i]== '0/'){
-            break;
-        }
+    if(fread(contenido_aux, 1, file_block_size, archivo)==0){
+        log_error(logger, "Falló la lectura del archivo");
+        return NULL;
     }
 
-    if (ferror(archivo)) {
-        log_error(logger, "Error en la lectura de datos");
-
+    char* contenido = realloc(contenido_aux, strlen(contenido_aux));
+    if(contenido == NULL){
+        free(contenido_aux);
+        return NULL;
     }
-
+    *longitud = (uint32_t) strlen(contenido);
+    
     return contenido ;
 
 }
 
-bool escribir_archivo(int nro_bloque, char* contenido){
+// La longitud es necesaria para chequear que le escritura haya sido exitosa
+bool escribir_archivo(int nro_bloque, char* contenido, uint32_t longitud){
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
     fwrite(contenido, file_block_size, 1 , archivo);

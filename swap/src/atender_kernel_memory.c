@@ -23,9 +23,18 @@ void atender_kernel_memory(){
 
                 leer_buffer(paquete->buffer, &nro_bloque, sizeof(uint32_t));
 
-                leer_archivo(nro_bloque);
+                if(leer_archivo(nro_bloque, &tamano_contenido)){
+                    t_paquete* a_enviar = crear_paquete(RESP_LEER_SWAP);
+                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)+longitud);
 
-                t_paquete* a_enviar = crear_paquete(RESP_LEER_SWAP);
+                    enviar_paquete(socket_kernel_memory);
+
+                }else {
+                    t_paquete* a_enviar = crear_paquete(ERROR_LEER_SWAP);
+                    enviar_paquete(socket_kernel_memory);
+                }
+
+                
 
                 break;
             case ESCRIBIR_SWAP:
@@ -35,13 +44,21 @@ void atender_kernel_memory(){
                 char* contenido;
 
                 leer_buffer(paquete->buffer, &nro_bloque, sizeof(uint32_t));
-                leer_buffer_string(paquete->buffer,contenido);   
 
-                
-                escribir_archivo(nro_bloque, contenido);
+                uint32_t longitud;
+                leer_buffer(buffer, &longitud, sizeof(uint32_t));
+                contenido = malloc(longitud);
+                leer_buffer(buffer, cadena, longitud);
+                buffer->offset += (sizeof(uint32_t) + longitud);
+                            
+                escribir_archivo(nro_bloque, contenido, longitud);
 
 
                 t_paquete* a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP);
+
+                
+
+
 
                 break;
             default:
