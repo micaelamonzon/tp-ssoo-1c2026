@@ -18,6 +18,7 @@ void iniciar_archivo(){
 
 }
 
+// Se le pasa un n+umero de Bloque a Modificar y una variable longitud dónde guardará la longitud de la cadena
 void* leer_archivo(int nro_bloque, uint32_t* longitud){
     char* contenido_aux = malloc(file_block_size+1);
 

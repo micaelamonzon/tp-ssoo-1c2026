@@ -31,14 +31,13 @@ void *identificar_clientes(void *args)
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
 
-            uint32_t tamano_bloque_swap;
             uint32_t cantidad_bloques_swap;
 
             leer_buffer(paquete->buffer, &tamano_bloque_swap, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &cantidad_bloques_swap, sizeof(uint32_t));
 
             //TODO: inicializar estructuras de manejo de swap
-            inicializar_manejo_swap(cantidad_bloques_swap, tamano_bloque_swap);
+            inicializar_manejo_swap(cantidad_bloques_swap);
 
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             pthread_detach(&hilo_swap);

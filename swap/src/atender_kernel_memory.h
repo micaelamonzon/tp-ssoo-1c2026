@@ -9,5 +9,6 @@
 
 
 void* atender_kernel_memory(void*);
+void prueba();
 
 #endif
