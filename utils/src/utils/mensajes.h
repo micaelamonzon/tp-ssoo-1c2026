@@ -54,8 +54,12 @@ typedef enum {
     MEM_CORRUPT,
     COMPACTAR,
     // SWAP
-    LEER_SWAR,
+    LEER_SWAP,
     ESCRIBIR_SWAP,
+    RESP_LEER_SWAP,
+    ERROR_LEER_SWAP,
+    RESP_ESCRIBIR_SWAP_OK,
+    RESP_ESCRIBIR_SWAP_ERROR,
 
     // syscalls
     SLEEP,

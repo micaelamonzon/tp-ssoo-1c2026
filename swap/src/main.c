@@ -40,16 +40,9 @@ void conexion_kernel_memory() {
     log_info(logger, "Conectado a Kernel Memory");
 }
 
-void* atender_kernel_memory(void* args){
-    while(1){
-        recibir_paquete(socket_kernel_memory);
-        printf("Me llegó un mensaje!");
-    }
-}
-
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(SWAP_HANDSHAKE);
-    paquete->buffer = crear_buffer(sizeof(uint8_t));
+    paquete->buffer = crear_buffer(sizeof(uint32_t)*2);
 
     uint32_t cantidad_bloques = file_size / file_block_size ;
 

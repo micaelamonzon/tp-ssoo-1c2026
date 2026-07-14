@@ -2,12 +2,16 @@
 #define GLOBALES_H
 
 #include <stdint.h>
+#include <stdio.h> 
+#include <commons/log.h>
+#include <commons/config.h>
+#include <pthread.h>
 
 // Archivo .bin
 extern FILE* archivo;
 
 //Config
-t_config* config;
+extern t_config* config;
 extern char* file_path;
 extern uint32_t file_size;
 extern uint32_t file_block_size;

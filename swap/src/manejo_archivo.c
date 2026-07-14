@@ -42,7 +42,7 @@ void* leer_archivo(int nro_bloque, uint32_t* longitud){
 }
 
 // La longitud es necesaria para chequear que le escritura haya sido exitosa
-bool escribir_archivo(int nro_bloque, char* contenido, uint32_t longitud){
+int escribir_archivo(int nro_bloque, char* contenido, uint32_t longitud){
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
     if (fwrite(contenido, file_block_size, 1 , archivo)>longitud){

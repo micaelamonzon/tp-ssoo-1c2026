@@ -7,4 +7,7 @@
 #include <pthread.h>
 #include "manejo_archivo.h"
 
+
+void* atender_kernel_memory(void*);
+
 #endif

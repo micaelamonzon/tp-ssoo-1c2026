@@ -9,7 +9,7 @@
 
 
 void iniciar_archivo();
-bool escribir_archivo(int nro_bloque, char* contenido)
-void* leer_archivo(int nro_bloque);
+int escribir_archivo(int nro_bloque, char* contenido, uint32_t longitud);
+void* leer_archivo(int nro_bloque, uint32_t* longitud);
 
 #endif

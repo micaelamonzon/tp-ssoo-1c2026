@@ -5,11 +5,11 @@
 #include <utils/mensajes.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include "globales.h"
+#include "atender_kernel_memory.h"
 
 void obtenerConfig();
 void conexion_kernel_memory();
 void handshake(int);
-void* atender_kernel_memory(void*);
+
 
 #endif
