@@ -45,8 +45,12 @@ void* leer_archivo(int nro_bloque, uint32_t* longitud){
 bool escribir_archivo(int nro_bloque, char* contenido, uint32_t longitud){
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
-    fwrite(contenido, file_block_size, 1 , archivo);
+    if (fwrite(contenido, file_block_size, 1 , archivo)>longitud){
+        log_error(logger, "Hubo un error al escribir el archivo");
+        return 0;
+    } 
 
-    log_info(logger, "Bloque %d escrito")
+    log_info(logger, "Bloque %d escrito correctamente", nro_bloque);
+    return 1;
 
 }

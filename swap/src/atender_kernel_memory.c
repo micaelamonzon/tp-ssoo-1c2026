@@ -51,14 +51,13 @@ void atender_kernel_memory(){
                 leer_buffer(buffer, cadena, longitud);
                 buffer->offset += (sizeof(uint32_t) + longitud);
                             
-                escribir_archivo(nro_bloque, contenido, longitud);
+                if(escribir_archivo(nro_bloque, contenido, longitud)) {
+                    t_paquete* a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_OK);
+                } else { 
+                    t_paquete* a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_ERROR);
+                }
 
-
-                t_paquete* a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP);
-
-                
-
-
+                enviar_paquete(socket_kernel_memory);      
 
                 break;
             default:
