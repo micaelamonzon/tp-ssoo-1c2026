@@ -108,7 +108,7 @@ void* atender_conexion(void* arg) {
         close(socket_cliente);
         return NULL;       
     }    
-    switch(paquete->codigo_operacion) {
+      switch(paquete->codigo_operacion) {
         case CPU_HANDSHAKE: {
             uint32_t id_cpu;
             leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
@@ -332,7 +332,6 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
                 log_info(logger, " (%d) - Solicitó syscall: MUTEX_UNLOCK", pid);
 
-                t_pcb* pcb = cpu->proceso_actual;
                 ejecutar_mutex_unlock(pcb, nombre);
                 free(nombre);
                 despachar_proceso(pcb, cpu);
