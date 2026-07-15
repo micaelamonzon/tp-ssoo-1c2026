@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
     inicializar_memoria();
     inicializar_lista_proceso();
     inicializar_mapa_segmentos();
-    sem_init(finalizar,0,0);
+    sem_init(&finalizar,0,0);
 
     // Thread que se encarga de las conexiones
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);

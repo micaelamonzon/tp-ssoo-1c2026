@@ -3,7 +3,7 @@
 void *identificar_clientes(void *args)
 {
 
-    pthread_mutex_init(mutex_contador_clientes,NULL);
+    pthread_mutex_init(&mutex_contador_clientes,NULL);
 
     while (!sistema_finalizado)
     {
@@ -26,11 +26,11 @@ void *identificar_clientes(void *args)
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
             
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
-            pthread_detach(&hilo_scheduler);
+            pthread_detach(hilo_scheduler);
 
-            pthread_mutex_lock(mutex_contador_clientes);
+            pthread_mutex_lock(&mutex_contador_clientes);
             contador_clientes+=1;
-            pthread_mutex_unlock(mutex_contador_clientes);
+            pthread_mutex_unlock(&mutex_contador_clientes);
 
             break;
 
@@ -39,11 +39,11 @@ void *identificar_clientes(void *args)
             log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
             //TODO: inicializar estructuras de manejo de swap
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
-            pthread_detach(&hilo_swap);
+            pthread_detach(hilo_swap);
             
-            pthread_mutex_lock(mutex_contador_clientes);
+            pthread_mutex_lock(&mutex_contador_clientes);
             contador_clientes+=1;
-            pthread_mutex_unlock(mutex_contador_clientes);
+            pthread_mutex_unlock(&mutex_contador_clientes);
             
             break;
 
@@ -77,12 +77,12 @@ void *identificar_clientes(void *args)
 
             enviar_nuevo_memory_stick(nuevo_m_s);
 
-            pthread_create(&(nuevo_m_s->hilo_memory_stick), NULL, atender_memory_stick, nuevo_m_s);
-            pthread_detach(&(nuevo_m_s->hilo_memory_stick));
+            pthread_create(&nuevo_m_s->hilo_memory_stick, NULL, atender_memory_stick, nuevo_m_s);
+            pthread_detach(nuevo_m_s->hilo_memory_stick);
             
-            pthread_mutex_lock(mutex_contador_clientes);
+            pthread_mutex_lock(&mutex_contador_clientes);
             contador_clientes+=1;
-            pthread_mutex_unlock(mutex_contador_clientes);
+            pthread_mutex_unlock(&mutex_contador_clientes);
             
             break;
         case CPU_HANDSHAKE:
@@ -104,14 +104,14 @@ void *identificar_clientes(void *args)
             list_add(lista_data_cpus, nueva_cpu);
             pthread_mutex_unlock(&mutex_lista_cpus);
 
-            pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
-            pthread_detach(&(nueva_cpu->hilo_cpu));
+            pthread_create(&nueva_cpu->hilo_cpu, NULL, atender_cpu, nueva_cpu);
+            pthread_detach(nueva_cpu->hilo_cpu);
             
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);
             
-            pthread_mutex_lock(mutex_contador_clientes);
+            pthread_mutex_lock(&mutex_contador_clientes);
             contador_clientes+=1;
-            pthread_mutex_unlock(mutex_contador_clientes);            
+            pthread_mutex_unlock(&mutex_contador_clientes);            
 
             break;
 
@@ -124,11 +124,12 @@ void *identificar_clientes(void *args)
     }
 
     // TODO: sincronizar
-    for(int i = 0; i < contador_clientes){
-        sem_wait(finalizar);
+    for(int i = 0; i < contador_clientes; i++){
+        sem_wait(&finalizar);
     }
 
-    finalizar_kernel_memory();
+    finalizar_programa();
+    return NULL;
 }
 
 void *atender_cpu(void *arg)
@@ -216,18 +217,18 @@ void *atender_cpu(void *arg)
             log_info(logger, "CPU [%d] desconectada.", id_cpu);
             liberar_data_cpu(cpu);
 
-            pthread_mutex_lock(mutex_contador_clientes);
+            pthread_mutex_lock(&mutex_contador_clientes);
             contador_clientes-=1;
-            pthread_mutex_unlock(mutex_contador_clientes);
+            pthread_mutex_unlock(&mutex_contador_clientes);
 
-            return;
+            return NULL;
         }
     }
     
     // Antes de Liberar el Atendedor de Clientes, se libera toda la memoria
 
-    sem_post(finalizar);
-    return;
+    sem_post(&finalizar);
+    return NULL;
 }
 
 void *atender_memory_stick(void *arg)
@@ -263,8 +264,8 @@ void *atender_memory_stick(void *arg)
         }
     }
 
-    sem_post(finalizar);
-    return;
+    sem_post(&finalizar);
+    return NULL;
 }
 
 void *atender_scheduler(void *arg)
@@ -386,8 +387,8 @@ void *atender_scheduler(void *arg)
         liberar_paquete(paquete);
         }
     }
-    sem_post(finalizar);
-    return;
+    sem_post(&finalizar);
+    return NULL;
 }
 
 
@@ -406,8 +407,9 @@ void *atender_swap(void *arg)
 
         liberar_paquete(paquete);
     }
-    sem_post(finalizar);
-    return;}
+    sem_post(&finalizar);
+    return NULL;
+}
 
 void enviar_memory_sticks_iniciales(int socket)
 {

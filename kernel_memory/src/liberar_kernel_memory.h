@@ -9,6 +9,9 @@
 void liberar_data_cpu(t_data_cpu*);
 void liberar_lista_cpu();
 void liberar_lista_memory_stick();
+void finalizar_programa();
+void liberar_estructuras_memoria();
+void liberar_procesos();
 
 
 

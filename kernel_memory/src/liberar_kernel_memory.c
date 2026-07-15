@@ -19,7 +19,7 @@ void liberar_lista_cpu(){
 
 void liberar_lista_memory_stick(){
     list_destroy_and_destroy_elements(lista_data_memory_sticks, free);
-    pthread_mutex_destroy(&lista_data_memory_sticks);
+    pthread_mutex_destroy(&mutex_lista_memory_sticks);
 }
 
 // TODO
@@ -39,7 +39,7 @@ void finalizar_programa(){
     liberar_lista_cpu();
     liberar_lista_memory_stick();
     // DUDA free(allocation_strategy);
-    sem_destroy(finalizar);
+    sem_destroy(&finalizar);
     pthread_mutex_destroy(&mutex_contador_clientes);
     
 }

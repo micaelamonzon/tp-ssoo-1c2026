@@ -4,6 +4,8 @@
 #include <commons/collections/list.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <semaphore.h>
+#include <utils/acceso_memoria.h>
 
 // t_data de cpu y memory
 typedef struct{
