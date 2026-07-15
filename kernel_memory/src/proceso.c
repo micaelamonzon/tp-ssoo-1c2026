@@ -198,3 +198,8 @@ void escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
     aniadir_paquete_string(a_enviar, contenido);
     enviar_paquete(a_enviar, socket_swap);
 }
+
+void enviar_solicitud_desuspension(){
+    t_paquete* a_enviar = crear_paquete(DESUSP_PROCESO);
+    enviar_paquete(a_enviar, socket_kernel_scheduler);
+}

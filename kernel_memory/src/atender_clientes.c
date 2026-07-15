@@ -77,6 +77,8 @@ void *identificar_clientes(void *args)
             pthread_create(&(nuevo_m_s->hilo_memory_stick), NULL, atender_memory_stick, nuevo_m_s);
             pthread_detach(nuevo_m_s->hilo_memory_stick);
 
+            enviar_solicitud_desuspension();
+
             break;
         case CPU_HANDSHAKE:
 
@@ -280,6 +282,7 @@ void *atender_scheduler(void *arg)
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
                 log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
                 
+                enviar_solicitud_desuspension();
                 break;
             }
 
@@ -354,7 +357,7 @@ void *atender_scheduler(void *arg)
             suspender_proceso(pid);
 
             break;
-        }                 
+        }
         case OK:
             break;
         default:
