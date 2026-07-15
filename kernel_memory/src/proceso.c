@@ -110,7 +110,8 @@ void suspender_proceso(int pid){
             enviar_escritura_swap(segmento);
         }
 
-        obtener_contenido_segmento();
+        list_iterator_destroy(iterador);
+        log_info(logger, "Se suspendió el proceso correctamente");
     }
 }
 void restaurar_proceso(int pid){
@@ -119,7 +120,7 @@ void restaurar_proceso(int pid){
 
 void enviar_escritura_swap(t_segmento* segmento){
     if(segmento->ubicacion == MEMORIA){
-        char* contenido = leer_de_memoria(segmento->base, segmento->tamano, lista_data_memory_sticks, mutex_lista_memory_sticks);
+        char* contenido = leer_de_memoria(segmento->base, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
         // Cuántos bloques necesito
         int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
 
@@ -130,12 +131,14 @@ void enviar_escritura_swap(t_segmento* segmento){
         uint32_t confirmacion_bloque; 
         t_paquete* confirmacion;
 
+        int bloque_resto = 0;
+
         for(int i = 0 ; i < bloques_necesarios; i++){
             cadena_aux = tomar_seccion_cadena(tamano_bloque_swap*i, (tamano_bloque_swap*(i+1)),contenido);
             escribir_bloque_swap(nro_bloque + i , cadena_aux);
+            bloque_resto++;
 
-            uint32_t confirmacion_bloque; 
-            t_paquete* confirmacion = recibir_paquete(socket_swap);
+            confirmacion = recibir_paquete(socket_swap);
             leer_buffer(confirmacion->buffer, &confirmacion_bloque, sizeof(uint32_t));
             if(nro_bloque == confirmacion_bloque){
 
@@ -152,11 +155,10 @@ void enviar_escritura_swap(t_segmento* segmento){
         }
         
         if( segmento->tamano % tamano_bloque_swap ){ // Si el resto no es cero se escribe un bloque más 
-            i++;
-            cadena_aux = tomar_seccion_cadena(tamano_bloque_swap*(i), (tamano_bloque_swap*(i+1)),contenido);
-            escribir_bloque_swap(nro_bloque + i , cadena_aux);
+            bloque_resto++;
+            cadena_aux = tomar_seccion_cadena(tamano_bloque_swap*(bloque_resto), (segmento->base + segmento->tamano - 1),contenido);
+            escribir_bloque_swap(nro_bloque + bloque_resto , cadena_aux);
             
-            confirmacion_bloque; 
             confirmacion = recibir_paquete(socket_swap);
             leer_buffer(confirmacion->buffer, &confirmacion_bloque, sizeof(uint32_t));
             if(nro_bloque == confirmacion_bloque){
@@ -189,10 +191,10 @@ char* tomar_seccion_cadena(int inicio, int final, char* cadena){
 }
 
 // Envia a SWAP para escribir un bloque
-uint32_t escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
+void escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
     t_paquete* a_enviar = crear_paquete(ESCRIBIR_SWAP);
     a_enviar->buffer= crear_buffer(sizeof(uint32_t)*2 + sizeof(char)*(strlen(contenido)+1)); // Nro bloque, tamaño cadena, cadena
     anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
-    aniadir_paquete_string(a_enviar->buffer, contenido);
+    aniadir_paquete_string(a_enviar, contenido);
     enviar_paquete(a_enviar, socket_swap);
 }

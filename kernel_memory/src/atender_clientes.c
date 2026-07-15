@@ -23,7 +23,7 @@ void *identificar_clientes(void *args)
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
             
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
-            pthread_detach(&hilo_scheduler);
+            pthread_detach(hilo_scheduler);
 
             break;
 
@@ -40,7 +40,7 @@ void *identificar_clientes(void *args)
             inicializar_manejo_swap(cantidad_bloques_swap);
 
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
-            pthread_detach(&hilo_swap);
+            pthread_detach(hilo_swap);
 
             break;
 
@@ -75,7 +75,7 @@ void *identificar_clientes(void *args)
             enviar_nuevo_memory_stick(nuevo_m_s);
 
             pthread_create(&(nuevo_m_s->hilo_memory_stick), NULL, atender_memory_stick, nuevo_m_s);
-            pthread_detach(&(nuevo_m_s->hilo_memory_stick));
+            pthread_detach(nuevo_m_s->hilo_memory_stick);
 
             break;
         case CPU_HANDSHAKE:
@@ -98,7 +98,7 @@ void *identificar_clientes(void *args)
             pthread_mutex_unlock(&mutex_lista_cpus);
 
             pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
-            pthread_detach(&(nueva_cpu->hilo_cpu));
+            pthread_detach(nueva_cpu->hilo_cpu);
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);
             
             break;
@@ -374,8 +374,8 @@ void *atender_swap(void *arg)
         switch (paquete->codigo_operacion)
         {
         case RESP_LEER_SWAP:
-            char* contenido;
-            leer_buffer_string(paquete->buffer, contenido);
+            /*char* contenido;
+            leer_buffer_string(paquete->buffer, contenido);*/ //TODO: sacar
             break;
 
         case ERROR_LEER_SWAP:

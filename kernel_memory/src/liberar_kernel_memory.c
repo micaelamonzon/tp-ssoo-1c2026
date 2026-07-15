@@ -20,8 +20,6 @@ void liberar_lista_memory_stick(){
     list_destroy_and_destroy_elements(lista_data_memory_sticks, free);
 }
 
-void liberar
-
 //TODO
 void finalizar_programa(){
     liberar_lista_cpu();

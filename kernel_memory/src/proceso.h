@@ -35,11 +35,13 @@ void buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, char* instr
 
 char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);
 
-// INVOLUCRA AL SWAP
+// Funciones de Suspensión y SWAP
 void suspender_proceso(int pid);
 void restaurar_proceso(int pid);
-
 void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* buffer);
 int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso);
+void enviar_escritura_swap(t_segmento* segmento);
+char* tomar_seccion_cadena(int inicio, int final, char* cadena);
+void escribir_bloque_swap(uint32_t nro_bloque, char* contenido);
 
 #endif
