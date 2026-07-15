@@ -9,7 +9,6 @@ t_contexto_cpu obtener_contexto_inicial(uint32_t pid) {
     contexto_recibido.tabla_segmentos = NULL;
     pthread_mutex_unlock(&mutex_contexto);
 
-    registros_inicializar(contexto.registros, &(contexto.valores));
     contexto.pid = pid;
     return contexto;
 }

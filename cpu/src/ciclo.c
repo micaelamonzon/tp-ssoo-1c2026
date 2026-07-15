@@ -34,6 +34,7 @@ void* ciclo_de_instruccion(void* args) {
     t_params_io params_io = {0, 0};
 
     t_contexto_cpu contexto = obtener_contexto_inicial(pid);
+    registros_inicializar(contexto.registros, &(contexto.valores));
 
     while(continuar_ejecutando) {
         //FETCH
@@ -75,6 +76,7 @@ void* ciclo_de_instruccion(void* args) {
             //CHECK INTERRUPT O SYSCALL
             if(es_syscall(op_code)) {
                 log_info(logger, "Syscall detectada. Devolviendo contexto al Kernel Scheduler...");
+                hay_interrupcion(contexto.pid); //Descarta/limpia si había una pendiente para este PID
                 parametros_syscall = parametros; //Se guarda parametros para dsp enviarlos
                 parametros = NULL;
                 ultima_op = op_code;
@@ -94,6 +96,14 @@ void* ciclo_de_instruccion(void* args) {
 
     //Devolver contexto actualizado al Kernel Memory
     contexto_actualizar_en_memoria(&contexto);
+
+    /*Se espera la confirmación del Kernel Memory (ACTUALIZAR_CONTEXTO_OK) antes de avisarle
+    al Kernel Scheduler que el proceso quedó libre. El aviso al KS viaja por otro socket, sin
+    relación de orden con el socket del KM: si no se esperara, el KS podría redespachar el
+    proceso a otra CPU que pida su contexto (SOLICITAR_CONTEXTO) antes de que el KM haya
+    terminado de procesar esta actualización, devolviendo registros desactualizados*/
+    sem_wait(&sem_contexto_actualizado);
+
     //Devolver contexto actualizado al Kernel Scheduler
     if(error_fetch) {
         contexto_enviar(&contexto, EXIT);

@@ -86,16 +86,22 @@ void enviar_paquete(t_paquete* paquete, int socket) {
 t_paquete* recibir_paquete(int socket) {
     // Primero leemos el codigo de operacion
     uint8_t codigo;
-    recv(socket, &codigo, sizeof(uint8_t), MSG_WAITALL);
+    if (recv(socket, &codigo, sizeof(uint8_t), MSG_WAITALL) <= 0) {
+        return NULL;
+    }
 
     // Despues el tamaño del buffer
     uint32_t size;
-    recv(socket, &size, sizeof(uint32_t), MSG_WAITALL);
-
-    // Finalmente el contenido
+    if (recv(socket, &size, sizeof(uint32_t), MSG_WAITALL) <= 0) {
+        return NULL;
+    }
 
     t_buffer* buffer = crear_buffer(size);
-    recv(socket, buffer->stream, size, MSG_WAITALL);
+
+    if (size > 0 && recv(socket, buffer->stream, size, MSG_WAITALL) <= 0) {
+        destruir_buffer(buffer);
+        return NULL;
+    }
 
     t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
     paquete->buffer = buffer; 

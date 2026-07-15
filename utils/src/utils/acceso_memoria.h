@@ -7,6 +7,7 @@
 #include <string.h>
 #include <pthread.h>
 #include <commons/collections/list.h>
+#include <semaphore.h> 
 #include "mensajes.h"
 
 extern t_log* logger;
@@ -15,10 +16,13 @@ typedef struct {
     pthread_t hilo_memory_stick;
     int socket;
     uint32_t tamano;
-    uint32_t dir_inicio;  //Dirección física donde inicia el MS en el espacio total de memoria
+    uint32_t dir_inicio;
     char* ip;
     char* puerto;
     pthread_mutex_t mutex_acceso_memory_stick;
+    sem_t sem_respuesta;
+    t_paquete* respuesta_pendiente;
+    bool conectado;
 } t_data_memory_stick;
 
 typedef enum {

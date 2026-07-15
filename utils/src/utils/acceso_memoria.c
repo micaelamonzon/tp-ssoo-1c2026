@@ -12,8 +12,10 @@ void agregar_memory_stick(t_data_memory_stick* nuevo_ms, t_list* lista_data_memo
     }
     nuevo_ms->dir_inicio = dir_inicio;
 
-    //Inicializamos el mutex propio de este Memory Stick
     pthread_mutex_init(&(nuevo_ms->mutex_acceso_memory_stick), NULL);
+    sem_init(&(nuevo_ms->sem_respuesta), 0, 0);
+    nuevo_ms->respuesta_pendiente = NULL;
+    nuevo_ms->conectado = true;
 
     list_add(lista_data_memory_sticks, nuevo_ms);
 
@@ -61,10 +63,21 @@ static t_paquete* armar_paquete_acceso(t_op_memoria op, uint32_t dir_en_stick, u
 }
 
 static t_paquete* enviar_y_recibir_respuesta(t_paquete* paquete, t_data_memory_stick* memory_stick) {
-    pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
+    pthread_mutex_lock(&memory_stick->mutex_acceso_memory_stick);
+
+    if (!memory_stick->conectado) {
+        pthread_mutex_unlock(&memory_stick->mutex_acceso_memory_stick);
+        liberar_paquete(paquete);
+        return NULL;
+    }
+
     enviar_paquete(paquete, memory_stick->socket);
-    t_paquete* respuesta = recibir_paquete(memory_stick->socket);
-    pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
+
+    sem_wait(&memory_stick->sem_respuesta);
+    t_paquete* respuesta = memory_stick->respuesta_pendiente;
+    memory_stick->respuesta_pendiente = NULL;
+
+    pthread_mutex_unlock(&memory_stick->mutex_acceso_memory_stick);
     return respuesta;
 }
 
@@ -97,7 +110,6 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
 
         //Envía la request al stick y espera la respuesta
         t_paquete* respuesta = enviar_y_recibir_respuesta(paquete, seg->memory_stick);
-        liberar_paquete(paquete);
 
         //Verifica que la respuesta sea válida según la operación realizada
         if(!respuesta_es_valida(op, respuesta)) {

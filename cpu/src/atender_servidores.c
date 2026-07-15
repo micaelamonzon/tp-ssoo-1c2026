@@ -1,5 +1,16 @@
 #include "atender_servidores.h"
 
+static void manejar_desconexion_memory_stick(t_data_memory_stick* memory_stick) {
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    list_remove_element(lista_data_memory_sticks, memory_stick);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    close(memory_stick->socket);
+    memory_stick->conectado = false;
+    memory_stick->respuesta_pendiente = NULL;
+    sem_post(&memory_stick->sem_respuesta);
+}
+
 void conexion_kernel_scheduler() {
     socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
     if (socket_kernel_scheduler == -1) {
@@ -54,6 +65,9 @@ void* atender_kernel_memory(void* args){
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
             liberar_paquete(paquete);
+            /*Recién acá es seguro empezar a traducir direcciones (mmu_traducir divide por tam_max_segmento).
+            Se avisa a main() para que no habilite la conexión con el Kernel Scheduler antes de esto*/
+            sem_post(&sem_tam_max);
             break;
         }
         case ENVIO_MEMORY_STICK:{
@@ -94,6 +108,14 @@ void* atender_kernel_memory(void* args){
 
             liberar_paquete(paquete);
             sem_post(&sem_contexto);
+            break;
+        }
+        case ACTUALIZAR_CONTEXTO_OK: {
+            /*El Kernel Memory confirma que ya guardó el contexto actualizado.
+            Recién acá es seguro avisarle al Kernel Scheduler que el proceso quedó libre,
+            para evitar que lo redespache y otra CPU pida un contexto desactualizado*/
+            liberar_paquete(paquete);
+            sem_post(&sem_contexto_actualizado);
             break;
         }
         case SIG_INSTRUCCION: {
@@ -165,17 +187,30 @@ void* atender_kernel_scheduler(void* args){
     }
 }
 
-//TODO no sé si falta algo más aca
-void* atender_memory_stick(void* args){
-    t_data_memory_stick* memory_stick = (t_data_memory_stick*)args;
-    //Solo para detectar desconexión del stick
-    while(1){
+void* atender_memory_stick(void* args) {
+    t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
+
+    while (1) {
         t_paquete* paquete = recibir_paquete(memory_stick->socket);
-        if(paquete == NULL) {
-            log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
-            pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
+
+        if (paquete == NULL) {
+            manejar_desconexion_memory_stick(memory_stick);
             return NULL;
         }
-        liberar_paquete(paquete);
+
+        switch (paquete->codigo_operacion) {
+            case LEER_MEM_OK:
+            case ESCRIBIR_MEM_OK:
+            case ACCESO_MEM_ERROR:
+                //Dispatch: dejar el paquete para quien lo está esperando
+                memory_stick->respuesta_pendiente = paquete;
+                sem_post(&memory_stick->sem_respuesta);
+                break;
+
+            default:
+                log_warning(logger, "Paquete inesperado del Memory Stick (op=%d)", paquete->codigo_operacion);
+                liberar_paquete(paquete);
+                break;
+        }
     }
 }
