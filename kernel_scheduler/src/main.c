@@ -238,37 +238,37 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
             case EXIT: {
                 // el proceso terminó normalmente
-                uint32_t pid;
-                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-
                 t_pcb* pcb = cpu->proceso_actual;
-                pcb->estado = EXIT_ESTADO;
 
-                liberar_mutexes_de_proceso(pcb); 
+                liberar_mutexes_de_proceso(pcb);
 
-                log_info(logger, " (%d) finalizó su ejecución con motivo de EXIT", pcb->pid);
+                log_info(logger, "(%d) finalizó su ejecución con motivo de EXIT", pcb->pid);
 
                 cpu->ocupado = false;
                 cpu->proceso_actual = NULL;
                 sem_post(&sem_cpus_libres);
 
-                //list_add(cola_exit, pcb);
-                destruir_pcb(pcb);
+                pcb->estado = EXIT_ESTADO;
+                list_add(cola_exit, pcb);
+
+                notificar_fin_proceso_a_km(pcb->pid);
                 break;
             }
              case SEG_FAULT: {
-                uint32_t pid;
-                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
- 
                 t_pcb* pcb = cpu->proceso_actual;
+
                 liberar_mutexes_de_proceso(pcb);
+
                 log_info(logger, "(%d) finalizó su ejecución con motivo de SEG_FAULT", pcb->pid);
- 
+
                 cpu->ocupado = false;
                 cpu->proceso_actual = NULL;
                 sem_post(&sem_cpus_libres);
- 
-                destruir_pcb(pcb);
+
+                pcb->estado = EXIT_ESTADO;
+                list_add(cola_exit, pcb);
+
+                notificar_fin_proceso_a_km(pcb->pid);
                 break;
             }
             // ------------------ SYSCALLS ------------------
@@ -401,14 +401,21 @@ void destruir_cpu(t_cpu* cpu) {
     pthread_mutex_lock(&mutex_lista_cpus);
     list_remove_element(lista_cpus, cpu);
     pthread_mutex_unlock(&mutex_lista_cpus);
-     if (cpu->proceso_actual != NULL) { 
+
+    if (cpu->proceso_actual != NULL) {
         t_pcb* pcb = cpu->proceso_actual;
-        log_error(logger, "(%d) CPU %d se desconectó durante su ejecución, el proceso vuelve a READY", pcb->pid, cpu->id_cpu);
-        pcb->estado = READY;
-        log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
-        agregar_a_ready(pcb);
+
+        log_error(logger, "(%d) finalizó su ejecución con motivo de CPU_DESCONECTADA",pcb->pid);
+
+        notificar_fin_proceso_a_km(pcb->pid);
+        liberar_mutexes_de_proceso(pcb);
+
+        pcb->estado = EXIT_ESTADO;
+        list_add(cola_exit, pcb);
         cpu->proceso_actual = NULL;
     }
+
+    notificar_muerte_cpu_a_km(cpu->id_cpu);
 
     close(cpu->socket);
     free(cpu);
@@ -1206,6 +1213,60 @@ void* escuchar_kernel_memory(void* arg) {
                 sem_post(&sem_memoria_disponible);
                 break;
 
+            case DESUSP_PROCESO: {
+                pthread_mutex_lock(&mutex_cola_susp_block);
+                list_sort(cola_susp_block, (void*)comparar_prioridad);
+                uint32_t cantidad = list_size(cola_susp_block);
+
+                 t_paquete* respuesta = crear_paquete(DESUSP_PROCESO);
+                 respuesta->buffer = crear_buffer(
+                    sizeof(uint32_t) +               
+                    sizeof(uint32_t) * cantidad    
+                );
+
+                anadir_a_buffer(respuesta->buffer, &cantidad, sizeof(uint32_t));
+
+                for (int i = 0; i < cantidad; i++) {
+                t_pcb* pcb = list_get(cola_susp_block, i);
+                anadir_a_buffer(respuesta->buffer, &pcb->pid, sizeof(uint32_t));
+                }
+
+                pthread_mutex_unlock(&mutex_cola_susp_block);
+
+                pthread_mutex_lock(&mutex_socket_km);
+                enviar_paquete(respuesta, socket_kernel_memory);
+                pthread_mutex_unlock(&mutex_socket_km);
+
+                liberar_paquete(respuesta);
+                break;
+            }
+            case OK:{
+                uint32_t cantidad;
+                leer_buffer(paquete->buffer, &cantidad, sizeof(uint32_t));
+
+                for (int i = 0; i < cantidad; i++) {
+                    uint32_t pid;
+                    leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+
+                    pthread_mutex_lock(&mutex_cola_susp_block);
+                    t_pcb* pcb = NULL;
+                    for (int j = 0; j < list_size(cola_susp_block); j++) {
+                        t_pcb* p = list_get(cola_susp_block, j);
+                        if (p->pid == pid) {
+                            pcb = list_remove(cola_susp_block, j);
+                            break;
+                        }
+                    }
+                    pthread_mutex_unlock(&mutex_cola_susp_block);
+
+                    if (pcb != NULL) {
+                        pcb->estado = READY;
+                        log_info(logger, "(%d) Pasa del estado SUSP_BLOCK al estado READY",pcb->pid);
+                        agregar_a_ready(pcb);
+                    }
+                }
+                break;
+            }
             default:
                 log_error(logger, "Mensaje desconocido del Kernel Memory");
                 break;
@@ -1214,6 +1275,12 @@ void* escuchar_kernel_memory(void* arg) {
         liberar_paquete(paquete);
     }
     return NULL;
+}
+
+bool comparar_prioridad(void* a, void* b) {
+    t_pcb* pcb_a = (t_pcb*)a;
+    t_pcb* pcb_b = (t_pcb*)b;
+    return pcb_a->prioridad < pcb_b->prioridad;
 }
 
 void gestionar_compactacion() {
@@ -1280,16 +1347,18 @@ void ejecutar_BSOD(){
 }
 
 void destruir_pcb(void* elemento) {
-    t_pcb* pcb = (t_pcb*)elemento;  //  acá convertís elemento a pcb
+    t_pcb* pcb = (t_pcb*)elemento; 
     free(pcb->path_instrucciones);
     free(pcb);
 }
 
 void finalizar_pcb_bsod(void* elemento) {
-    t_pcb* pcb = (t_pcb*)elemento;  // acá convertís elemento a pcb
-    log_info(logger, "(%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
-    destruir_pcb(pcb);
-}
+        t_pcb* pcb = (t_pcb*)elemento;
+        log_info(logger, "(%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
+        notificar_fin_proceso_a_km(pcb->pid); 
+        free(pcb->path_instrucciones);
+        free(pcb);
+    }
 
 void finalizar_procesos() {
     pthread_mutex_lock(&mutex_cola_new);
@@ -1557,4 +1626,30 @@ void handshake_notif(int socket) {
     enviar_paquete(paquete, socket);
 
     log_debug(logger, "Canal de notificaciones con Kernel Memory establecido.");
+}
+
+void notificar_fin_proceso_a_km(uint32_t pid) {
+    t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+
+    pthread_mutex_lock(&mutex_socket_km);
+    enviar_paquete(paquete, socket_kernel_memory);
+    pthread_mutex_unlock(&mutex_socket_km);
+
+    liberar_paquete(paquete);
+
+    sem_post(&sem_memoria_disponible);
+}
+
+void notificar_muerte_cpu_a_km(int32_t id_cpu) {
+    t_paquete* paquete = crear_paquete(CPU_DESCONECTADA);
+    paquete->buffer = crear_buffer(sizeof(int32_t));
+    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
+
+    pthread_mutex_lock(&mutex_socket_km);
+    enviar_paquete(paquete, socket_kernel_memory);
+    pthread_mutex_unlock(&mutex_socket_km);
+
+    liberar_paquete(paquete);
 }

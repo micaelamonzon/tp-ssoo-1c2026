@@ -155,7 +155,9 @@ void agregar_a_ready(t_pcb* pcb);
 void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo);
 t_pcb* seleccionar_proceso_cmn();
 
-
+void notificar_fin_proceso_a_km(uint32_t pid);
+bool comparar_prioridad(void* a, void* b);
+void notificar_muerte_cpu_a_km(int32_t id_cpu);
 //------- BSOD --------
 void* escuchar_kernel_memory(void* arg);
 void ejecutar_BSOD();
