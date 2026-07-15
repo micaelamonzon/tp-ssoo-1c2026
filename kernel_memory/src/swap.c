@@ -3,10 +3,42 @@
 
 t_bitarray* espacio_swap;
 int tamano_swap;
+uint32_t siguiente_bloque_libre;
 
 inicializar_manejo_swap(uint32_t cantidad_bloques_swap){
     void* puntero_a_bits = calloc(cantidad_bloques_swap/BYTE); 
-    bitarray_create_with_mode(puntero_a_bits, cantidad_bloques_swap/BYTE,  LSB_FIRST);
+    espacio_swap = bitarray_create_with_mode(puntero_a_bits, cantidad_bloques_swap/BYTE,  LSB_FIRST);
     tamano_swap = (int) (cantidad_bloques_swap * tamano_bloque_swap);
+    siguiente_bloque_libre = 0; // TODO : sacarlo
+    cantidad_total_bloques_swap = (int) cantidad_bloques_swap
 
 }
+
+//A partir del tamaño solicitado, se le retorna un número de bloque que asegura que los siguientes bloques están libres para ser usados también
+uint32_t obtener_nro_bloque_libre_swap(uint32_t tamano){
+    int cantidad_necesaria = tamano / tamano_bloque_swap ; 
+    if( tamano % tamano_bloque_swap ) // Si el resto no es cero se le suma un bloque más
+            cantidad_necesaria++;
+    
+    uint32_t bloque_evaluado = 0;
+    while(bloque_evaluado < cantidad_total_bloques_swap){
+        int encontrados;
+        for(int i = 0; i < cantidad_necesaria ; i++){
+            if(!(bitarray_test_bit(espacio_swap,bloque_evaluado+1))) // 1 ocupado, 0 libre
+            {
+                encontrados++;
+            } else{
+                break;
+            }
+        }
+        if(cantidad_necesaria != encontrados){
+            bloque_evaluado+= cantidad_necesaria;
+        } else {
+            return bloque_evaluado;
+        }
+    }
+    //Llega acá si no encontró nada
+    return NULL;
+
+}
+

@@ -4,13 +4,16 @@
 #include <utils/server.h> 
 #include <utils/contexto.h>
 #include <utils/mensajes.h>
+#include <utils/acceso_memoria.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 #include <commons/string.h>
 #include <commons/collections/list.h>
+#include "swap.h"
 #include "globales.h"
+
 
 typedef struct{
     uint32_t pid;

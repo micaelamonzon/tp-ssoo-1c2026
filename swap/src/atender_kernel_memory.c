@@ -57,6 +57,9 @@ void* atender_kernel_memory(void* args){
                             
                 if(escribir_archivo(nro_bloque, contenido, longitud)) {
                     a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_OK);
+                    a_enviar->buffer = crear_buffer(sizeof(uint32_t));
+                    anadir_a_buffer(a_enviar-> buffer, &nro_bloque, sizeof(uint32_t));
+                    enviar_paquete(a_enviar, socket_kernel_memory);
                 } else { 
                     a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_ERROR);
                 }

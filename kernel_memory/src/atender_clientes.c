@@ -348,6 +348,13 @@ void *atender_scheduler(void *arg)
             enviar_paquete(paquete_stdout, socket_kernel_scheduler);
             break;
         }
+        case SUSP_PROCESO: {
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+
+            suspender_proceso(pid);
+
+            break;
+        }                 
         case OK:
             break;
         default:
@@ -375,6 +382,7 @@ void *atender_swap(void *arg)
             log_error(logger, "Hubo un error al tratar de leer un Bloque SWAP");
             break;
         case RESP_ESCRIBIR_SWAP_OK:
+            
             log_info(logger, "Se escribió correctamente en SWAP");
             break;
         case RESP_ESCRIBIR_SWAP_ERROR:

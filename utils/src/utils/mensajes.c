@@ -22,6 +22,7 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
+// Añade un char* al paquete y calcula por sí mismo su largo
 void aniadir_paquete_string(t_paquete *paquete, char *s){
     uint32_t longitud = string_length(s) + 1;
     anadir_a_buffer(paquete->buffer, &longitud , sizeof(uint32_t));
