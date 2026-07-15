@@ -11,7 +11,6 @@ int main(int argc, char* argv[]) {
 
     logger = log_create("memorystick.log", "MEMORY_STICK", true, log_level);
 
-    //Me fijo por las dudas que no sea negativo o cero la memoria que se me ingreso por argumento
     tamanio_memoria = atoi(argv[2]);
     if(tamanio_memoria <= 0) {
         log_error(logger, "El tamaño de memoria debe ser un entero positivo");
@@ -19,7 +18,6 @@ int main(int argc, char* argv[]) {
     }
 
     inicializar_memoria();
-
     log_info(logger, "Memoria de %d bytes reservada", tamanio_memoria);
 
     int socket_servidor = iniciar_servidor(ip_memory_stick, puerto_memory_stick);
@@ -28,15 +26,13 @@ int main(int argc, char* argv[]) {
     if(socket_kernel_memory == -1) {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         close(socket_servidor);
-        free(espacio_reservado);
+        liberar_memoria();
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "paso crear_conexion"); //para probar
+
     handshake_memory(socket_kernel_memory);
-    
     log_info(logger, "Conectado a Kernel Memory");
 
-    //Hilo dedicado para atender al KM
     pthread_t hilo_km;
     pthread_create(&hilo_km, NULL, atender_kernel_memory, &socket_kernel_memory);
     pthread_detach(hilo_km);
@@ -47,6 +43,11 @@ int main(int argc, char* argv[]) {
         int socket_cpu = esperar_cliente(socket_servidor); //No es global porque en realidad son dif cpus
         if(socket_cpu != -1) {
             int* socket_para_hilo = malloc(sizeof(int));
+            if(socket_para_hilo == NULL) {
+                log_error(logger, "No se pudo reservar memoria para atender la CPU");
+                close(socket_cpu);
+                continue;
+            }
             *socket_para_hilo = socket_cpu;
             pthread_t hilo_cpu;
 
@@ -60,7 +61,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    free(espacio_reservado);
+    close(socket_servidor);
+    liberar_memoria();
     return 0;
 }
 

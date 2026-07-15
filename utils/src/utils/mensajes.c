@@ -12,8 +12,11 @@ t_buffer *crear_buffer(uint32_t size){
 
 // Libera la memoria asociada al buffer
 void destruir_buffer(t_buffer *buffer){
-    free(buffer->stream);
-    free(buffer);
+    if(buffer){
+        free(buffer->stream);
+        free(buffer);
+    }
+
 };
 
 // Agrega un stream al buffer en la posición actual y avanza el offset
