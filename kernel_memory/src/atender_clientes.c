@@ -272,15 +272,16 @@ void *atender_cpu(void *arg)
 void* atender_memory_stick(void* args) {
     t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
 
-    t_data_memory_stick *data = (t_data_memory_stick *)args;
     while (!sistema_finalizado)
     {
-        t_paquete *paquete = recibir_paquete(data->socket);
+        t_paquete *paquete = recibir_paquete(memory_stick->socket);
         if (paquete == NULL)
         {
             // Corrupción de Memoria
             t_paquete *autodestruccion = crear_paquete(MEM_CORRUPT);
             uint8_t error = ERROR;
+
+            autodestruccion->buffer = crear_buffer(sizeof(uint8_t));
             anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
 
             enviar_paquete(autodestruccion, socket_kernel_scheduler);
@@ -288,7 +289,10 @@ void* atender_memory_stick(void* args) {
             log_error(logger, "Corrupción de Memoria. Finalizando Sistema.");
             sistema_finalizado = true;
 
-        }
+            sem_post(&finalizar);
+            return NULL;
+
+        } else {
 
         switch (paquete->codigo_operacion) {
             case LEER_MEM_OK:
@@ -301,6 +305,7 @@ void* atender_memory_stick(void* args) {
                 log_warning(logger, "Paquete inesperado del Memory Stick (op=%d)", paquete->codigo_operacion);
                 liberar_paquete(paquete);
                 break;
+        }
         }
     }
 

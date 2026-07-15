@@ -4,6 +4,7 @@ void inicializar_lista_proceso(){
     lista_procesos = list_create();
     pthread_mutex_init(&mutex_lista_procesos, NULL);
 }
+
 t_proceso_memoria* crear_proceso(t_paquete *paquete){
     t_proceso_memoria *nuevo_proceso= malloc(sizeof(t_proceso_memoria));
 
@@ -65,7 +66,7 @@ void buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, char* instr
     if(string_is_empty(instruccion)){
         //deberia pasarle una instruccion que indique que termino el codigo a ejecutar?
     }
-    // FALTA modificar pc de proceso 
+    // FALTA modificar pc de proceso: TODO sacar esto??????
     fclose(codigo);
 }
 
