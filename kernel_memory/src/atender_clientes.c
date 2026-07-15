@@ -37,7 +37,15 @@ void *identificar_clientes(void *args)
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
+
+            uint32_t cantidad_bloques_swap;
+
+            leer_buffer(paquete->buffer, &tamano_bloque_swap, sizeof(uint32_t));
+            leer_buffer(paquete->buffer, &cantidad_bloques_swap, sizeof(uint32_t));
+
             //TODO: inicializar estructuras de manejo de swap
+            inicializar_manejo_swap(cantidad_bloques_swap);
+
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
             pthread_detach(hilo_swap);
             
@@ -52,7 +60,7 @@ void *identificar_clientes(void *args)
 
             leer_buffer(paquete->buffer, &(nuevo_m_s->tamano), sizeof(uint32_t));
 
-            // Leer IP
+            // Leer IP TODO Corregir esto q la lecutra de string ya lo hace
             uint32_t tamano_ip;
             leer_buffer(paquete->buffer, &tamano_ip, sizeof(uint32_t));
             nuevo_m_s->ip = malloc(tamano_ip);
@@ -84,6 +92,8 @@ void *identificar_clientes(void *args)
             contador_clientes+=1;
             pthread_mutex_unlock(&mutex_contador_clientes);
             
+            enviar_solicitud_desuspension();
+            
             break;
         case CPU_HANDSHAKE:
 
@@ -104,7 +114,7 @@ void *identificar_clientes(void *args)
             list_add(lista_data_cpus, nueva_cpu);
             pthread_mutex_unlock(&mutex_lista_cpus);
 
-            pthread_create(&nueva_cpu->hilo_cpu, NULL, atender_cpu, nueva_cpu);
+            pthread_create(&(nueva_cpu->hilo_cpu), NULL, atender_cpu, nueva_cpu);
             pthread_detach(nueva_cpu->hilo_cpu);
             
             log_info(logger, "CPU %d Conectada", nueva_cpu->id);
@@ -121,6 +131,7 @@ void *identificar_clientes(void *args)
         }
 
         liberar_paquete(paquete);
+
     }
 
     // TODO: sincronizar
@@ -311,6 +322,7 @@ void *atender_scheduler(void *arg)
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
                 log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
                 
+                enviar_solicitud_desuspension();
                 break;
             }
 
@@ -379,7 +391,15 @@ void *atender_scheduler(void *arg)
             enviar_paquete(paquete_stdout, socket_kernel_scheduler);
             break;
         }
-        case OK:
+        case SUSP_PROCESO: {
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+
+            suspender_proceso(pid);
+
+            break;
+        }
+        case DESUSP_PROCESO: // TODO
+
             break;
         default:
             break;
@@ -399,7 +419,20 @@ void *atender_swap(void *arg)
         t_paquete *paquete = recibir_paquete(socket_swap);
         switch (paquete->codigo_operacion)
         {
-        case OK:
+        case RESP_LEER_SWAP:
+            /*char* contenido;
+            leer_buffer_string(paquete->buffer, contenido);*/ //TODO: sacar
+            break;
+
+        case ERROR_LEER_SWAP:
+            log_error(logger, "Hubo un error al tratar de leer un Bloque SWAP");
+            break;
+        case RESP_ESCRIBIR_SWAP_OK:
+            
+            log_info(logger, "Se escribió correctamente en SWAP");
+            break;
+        case RESP_ESCRIBIR_SWAP_ERROR:
+            log_error(logger, "Hubo un error y no se escribió correctamente en SWAP");
             break;
         default:
             break;

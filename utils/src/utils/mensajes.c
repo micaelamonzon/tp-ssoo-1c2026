@@ -22,6 +22,7 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
+// Añade un char* al paquete y calcula por sí mismo su largo
 void aniadir_paquete_string(t_paquete *paquete, char *s){
     uint32_t longitud = string_length(s) + 1;
     anadir_a_buffer(paquete->buffer, &longitud , sizeof(uint32_t));
@@ -37,7 +38,9 @@ void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
 void leer_buffer_string(t_buffer *buffer, char *cadena){
     uint32_t longitud;
     leer_buffer(buffer, &longitud, sizeof(uint32_t));
+    cadena = malloc(longitud);
     leer_buffer(buffer, cadena, longitud);
+    buffer->offset += (sizeof(uint32_t) + longitud);
 };
 
 // Crea un paquete indicando su código de operación SIN crear el buffer

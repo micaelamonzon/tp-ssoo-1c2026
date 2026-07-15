@@ -2,7 +2,7 @@
 #define ATENDER_CLIENTES_H
 
 #include "memoria.h"
-#include "liberar_kernel_memory.h"
+#include "liberar_kernel_memory.h"  
 
 void* atender_cpu(void * arg);
 void* atender_memory_stick(void* arg);

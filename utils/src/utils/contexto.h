@@ -13,6 +13,11 @@
 #include <commons/collections/list.h>
 
 typedef enum{
+    MEMORIA,
+    SWAP
+} t_ubicacion;
+
+typedef enum{
     NEW,
     READY,
     EXEC,
@@ -35,7 +40,8 @@ typedef struct {
 } t_registro;
 
 typedef struct {
-    uint8_t id;          
+    uint8_t id;
+    t_ubicacion ubicacion; // En dónde está, memoria o SWAP
     uint32_t base;         // direccion fisica donde empieza
     uint32_t tamano;       // tamaño maximo en bytes
 } t_segmento;

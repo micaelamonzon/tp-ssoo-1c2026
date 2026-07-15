@@ -41,8 +41,3 @@ t_list* lista_data_cpus;
 bool sistema_finalizado;
 bool sistema_listo;
 
-//Mutex
-pthread_mutex_t mutex_lista_cpus;
-pthread_mutex_t mutex_lista_memory_sticks;
-pthread_mutex_t mutex_lista_procesos;
-pthread_mutex_t mutex_mapa_segmentos;
