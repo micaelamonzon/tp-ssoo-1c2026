@@ -394,7 +394,6 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
 
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(paquete, socket_kernel_memory);
-    liberar_paquete(paquete);
     pthread_mutex_unlock(&mutex_socket_km);
 }
 
@@ -453,7 +452,6 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
         
         pthread_mutex_lock(&mutex_socket_km);
         enviar_paquete(pedido, socket_kernel_memory);
-        liberar_paquete(pedido);
         t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
         pthread_mutex_unlock(&mutex_socket_km);
 
@@ -717,7 +715,6 @@ void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
                 paquete->buffer = crear_buffer(sizeof(uint32_t));
                 anadir_a_buffer(paquete->buffer, &ejecutando->pid, sizeof(uint32_t));
                 enviar_paquete(paquete, cpu->socket);
-                liberar_paquete(paquete);
             }
         }
     }
@@ -748,7 +745,6 @@ void despachar_proceso(t_pcb* pcb, t_cpu* cpu) {
     paquete->buffer = crear_buffer(sizeof(uint32_t)); //PID
     anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
     enviar_paquete(paquete, cpu->socket);
-    liberar_paquete(paquete);
 }
 
 void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu) {
@@ -783,7 +779,6 @@ void* timer_quantum(void* arg) {
         paquete->buffer = crear_buffer(sizeof(uint32_t));
         anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
         enviar_paquete(paquete, cpu->socket);
-        liberar_paquete(paquete);
     }
     return NULL;
 }
@@ -1239,7 +1234,6 @@ void gestionar_compactacion() {
             paquete->buffer = crear_buffer(sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &cpu->proceso_actual->pid, sizeof(uint32_t));
             enviar_paquete(paquete, cpu->socket);
-            liberar_paquete(paquete);
         }
     }
     pthread_mutex_unlock(&mutex_lista_cpus);
@@ -1328,7 +1322,6 @@ void desconectar_cpus(void){
             paquete->buffer = crear_buffer(sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &cpu->proceso_actual->pid, sizeof(uint32_t));
             enviar_paquete(paquete, cpu->socket);
-            liberar_paquete(paquete);
         }
         close(cpu->socket);
     }
@@ -1364,7 +1357,6 @@ void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms) {
     anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &tiempo_ms, sizeof(uint32_t));
     enviar_paquete(paquete, io->socket);
-    liberar_paquete(paquete);
 
     // espero rta de IO en un hilo aparte
     t_args_io* args = malloc(sizeof(t_args_io));
@@ -1439,7 +1431,6 @@ void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tam
     anadir_a_buffer(paquete->buffer, &pcb->pid,sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &tamano,sizeof(uint32_t));
     enviar_paquete(paquete,io->socket);
-    liberar_paquete(paquete);
 
     t_args_io* args = malloc(sizeof(t_args_io));
     args->pcb = pcb;
@@ -1480,7 +1471,6 @@ void* esperar_fin_io_stdin(void* arg) {
     
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(escritura, socket_kernel_memory);
-    liberar_paquete(escritura);
     t_paquete* ok = recibir_paquete(socket_kernel_memory); 
     pthread_mutex_unlock(&mutex_socket_km);
     free(contenido);
@@ -1518,7 +1508,6 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     anadir_a_buffer(pedido->buffer, &direccion, sizeof(uint32_t));
     anadir_a_buffer(pedido->buffer, &tamanio,    sizeof(uint32_t));
     enviar_paquete(pedido, socket_kernel_memory);
-    liberar_paquete(pedido);
 
     t_paquete* respuesta_km = recibir_paquete(socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
@@ -1536,7 +1525,6 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     anadir_a_buffer(paquete_io->buffer, &tamanio, sizeof(uint32_t));
     anadir_a_buffer(paquete_io->buffer, respuesta_km->buffer->stream, tamanio);
     enviar_paquete(paquete_io, io->socket);
-    liberar_paquete(paquete_io);
     liberar_paquete(respuesta_km);
 
     t_args_io* args = malloc(sizeof(t_args_io));
@@ -1555,7 +1543,6 @@ void handshake(int socket) {
     paquete->buffer = crear_buffer(sizeof(uint8_t));
     anadir_a_buffer(paquete->buffer, &ok, sizeof(int8_t));
     enviar_paquete(paquete, socket);
-    liberar_paquete(paquete);
 
     log_info(logger, "Conectado a Kernel Memory.");
 }
