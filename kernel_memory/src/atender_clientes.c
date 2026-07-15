@@ -272,7 +272,7 @@ void *atender_cpu(void *arg)
 void* atender_memory_stick(void* args) {
     t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
 
-    t_data_memory_stick *data = (t_data_memory_stick *)arg;
+    t_data_memory_stick *data = (t_data_memory_stick *)args;
     while (!sistema_finalizado)
     {
         t_paquete *paquete = recibir_paquete(data->socket);

@@ -62,7 +62,11 @@ void liberar_paquete(t_paquete* paquete){
 
 //Devuelve el tamaño del paquete
 int tamano_paquete(t_paquete* paquete){
-    return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
+    if(paquete->buffer){
+      return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
+    } else {
+        return sizeof(uint8_t);
+    }
 }
 
 // Envía un PAQUETE al SOCKET indicado
@@ -85,7 +89,6 @@ void enviar_paquete(t_paquete* paquete, int socket) {
     }
 
     send(socket, a_enviar, total, 0);
-    free(a_enviar);
     liberar_paquete(paquete);
 }
 
