@@ -4,8 +4,8 @@
 
 #include <string.h>
 #include <semaphore.h>
+#include <time.h> 
 #include <utils/cliente.h>
-#include <utils/contexto.h>
 #include <utils/server.h>
 #include <utils/mensajes.h>
 #include <utils/contexto.h>
@@ -14,6 +14,7 @@ sem_t sem_procesos_en_new;
 sem_t sem_procesos_en_ready;
 pthread_mutex_t mutex_cola_block;
 pthread_mutex_t mutex_lista_cpus;
+pthread_mutex_t mutex_siguiente_pid;
 sem_t sem_cpus_libres;
 
 
@@ -30,9 +31,12 @@ char* preemption_str;
 bool queue_preemption;
 char** algoritmos_por_cola;
 int cantidad_colas;
+int suspension_timeout;
 
 int socket_servidor_ks;
+int socket_kernel_memory_notif; 
 int socket_kernel_memory;
+pthread_mutex_t mutex_socket_km; 
 
 uint32_t siguiente_pid;
 
@@ -40,7 +44,7 @@ pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
 
 t_list* cola_new;
-t_list* cola_ready;
+t_list* cola_ready; 
 // colas multinivel:
 t_list** colas_ready_multinivel;
 t_list* cola_exec;
@@ -48,6 +52,10 @@ t_list* cola_block;
 t_list* cola_susp_ready;
 t_list* cola_susp_block;
 t_list* cola_exit;
+
+pthread_mutex_t mutex_cola_susp_ready;
+pthread_mutex_t mutex_cola_susp_block; 
+sem_t sem_memoria_disponible;  
 
 //-----
 typedef struct{
@@ -57,6 +65,7 @@ typedef struct{
     t_registros_cpu registros;
     char* path_instrucciones; 
     t_estado estado;
+    struct timespec momento_suspension;
 }t_pcb;
 typedef struct {
     int32_t id_cpu;
@@ -69,6 +78,15 @@ typedef struct {
     t_pcb* pcb;
     t_cpu* cpu;
 } t_args_timer; // QUANTUM
+
+typedef struct {
+    t_pcb* pcb;
+} t_args_susp; 
+
+typedef enum { 
+    DESBLOQUEO_A_READY,
+    DESBLOQUEO_A_SUSP_READY
+} t_resultado_desbloqueo;
 
 t_list* lista_cpus;       // todas las CPUs conectadas
 t_list* lista_cpus_libres;
@@ -98,6 +116,7 @@ pthread_mutex_t mutex_lista_ios;
 
 t_list* lista_mutex;
 pthread_mutex_t mutex_lista_mutex;
+
 // COMPACTACION -------------
 bool compactacion_en_curso;
 pthread_mutex_t mutex_compactacion;
@@ -122,6 +141,7 @@ void gestionar_compactacion();
 void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano);
 void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento);
 
+
 void* planificador_corto_plazo(void* arg);
 t_pcb* seleccionar_proceso();
 char* estado_to_string(t_estado estado);
@@ -135,6 +155,9 @@ void agregar_a_ready(t_pcb* pcb);
 void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo);
 t_pcb* seleccionar_proceso_cmn();
 
+void notificar_fin_proceso_a_km(uint32_t pid);
+bool comparar_prioridad(void* a, void* b);
+void notificar_muerte_cpu_a_km(int32_t id_cpu);
 //------- BSOD --------
 void* escuchar_kernel_memory(void* arg);
 void ejecutar_BSOD();
@@ -162,4 +185,16 @@ void* esperar_fin_io_stdin(void* arg);
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio);
 
 void handshake(int socket);
+void handshake_notif(int socket);
+
+// ----- PLANIFICACION DE MEDIANO PLAZO 
+void iniciar_timer_suspension(t_pcb* pcb);
+void* timer_suspension(void* arg);
+t_resultado_desbloqueo desbloquear_proceso(t_pcb* pcb);
+void* planificador_mediano_plazo(void* arg);
+void intentar_desuspender_procesos();
+bool comparar_por_prioridad_y_antiguedad(void* p1, void* p2);
+bool solicitar_suspension_a_memoria(t_pcb* pcb);
+bool solicitar_desuspension_a_memoria(t_pcb* pcb);
+
 #endif

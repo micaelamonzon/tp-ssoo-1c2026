@@ -81,6 +81,6 @@ void* atender_kernel_memory(void* args){
 void prueba(){
     uint32_t longitud;
     escribir_archivo(2, "A neverending midnaight suuuuun", 31);
-    char* contenido = leer_archivo(2,&longitud);
+    char* contenido = leer_archivo(2);
     printf("%s",  contenido);
 }

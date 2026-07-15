@@ -130,7 +130,7 @@ void *identificar_clientes(void *args)
             break;
         }
 
-        liberar_paquete(paquete);
+        
 
     }
 
@@ -222,7 +222,7 @@ void *atender_cpu(void *arg)
             break;
         }
 
-        liberar_paquete(paquete);
+        
 
         } else {
             log_info(logger, "CPU [%d] desconectada.", id_cpu);
@@ -258,6 +258,7 @@ void *atender_memory_stick(void *arg)
 
             enviar_paquete(autodestruccion, socket_kernel_scheduler);
             
+            log_error(logger, "Corrupción de Memoria. Finalizando Sistema.");
             sistema_finalizado = true;
 
         }
@@ -271,7 +272,7 @@ void *atender_memory_stick(void *arg)
                 break;
             }
 
-            liberar_paquete(paquete);
+            
         }
     }
 
@@ -337,7 +338,7 @@ void *atender_scheduler(void *arg)
 
             break;
         }
-        case ELIMINAR_SEGMENTO: {
+        case ELIMINAR_SEGMENTO: 
             // Paquete con: PID, ID segmento
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
@@ -353,7 +354,7 @@ void *atender_scheduler(void *arg)
             eliminar_segmento(proc_aux, seg_aux);
             
             break;
-        
+
         case COMPACTAR:
             //TODO sincronizacion
             compactar();
@@ -380,7 +381,6 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
 
-            contenido = malloc(tamano_contenido);
             contenido = leer_de_memoria(dir, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);            
 
             //Arma paquete para mandarle a KS
@@ -389,6 +389,7 @@ void *atender_scheduler(void *arg)
             anadir_a_buffer(paquete_stdout->buffer, contenido, tamano_contenido);
 
             enviar_paquete(paquete_stdout, socket_kernel_scheduler);
+            free(contenido);
             break;
         }
         case SUSP_PROCESO: {
@@ -404,12 +405,13 @@ void *atender_scheduler(void *arg)
         default:
             break;
         }
-        liberar_paquete(paquete);
+        
         }
-    }
     sem_post(&finalizar);
     return NULL;
 }
+
+
 
 
 void *atender_swap(void *arg)
@@ -438,7 +440,7 @@ void *atender_swap(void *arg)
             break;
         }
 
-        liberar_paquete(paquete);
+        
     }
     sem_post(&finalizar);
     return NULL;
