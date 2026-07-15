@@ -147,8 +147,7 @@ void *atender_cpu(void *arg)
             t_proceso_memoria *proceso = buscar_proceso(pid);
             if (proceso != NULL)
             {
-                char *instruccion = string_new(); // TODO: cambiar
-                buscar_sig_instruccion(proceso, pc, instruccion, 30);
+                char *instruccion = buscar_sig_instruccion(proceso, pc, 30);
 
                 if (instruccion == NULL)
                 {
@@ -161,16 +160,19 @@ void *atender_cpu(void *arg)
                     enviar_paquete(paquete_aux, socket_cpu);
 
                     free(instruccion);
+                    log_info(logger, " [KERNEL MEMORY] PID: <%u> - NO Obtuvo instrucción con Path: <%s>",pid, proceso->path_instrucciones);
                     break;
                 }
                 t_paquete *paquete_aux = crear_paquete(SIG_INSTRUCCION);
                 paquete_aux->buffer = crear_buffer(sizeof(uint32_t) + strlen(instruccion) );
-                aniadir_buffer_string(paquete_aux, instruccion);
-
+                aniadir_buffer_string(paquete_aux->buffer, instruccion);
+                log_info(logger, " [KERNEL MEMORY] PID: <%u> - Obtuvo instrucción: <%u> - Instrucción: <%s> Path:<%s>",pid, pc , instruccion, proceso->path_instrucciones);
                 enviar_paquete(paquete_aux, socket_cpu);
 
                 free(instruccion);
+                break;
             }
+            log_info(logger, " [KERNEL MEMORY] NO Obtuvo Proceso PID: <%u>",pid);
             break;
         }
         default:
