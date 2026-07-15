@@ -1,5 +1,25 @@
 #include "atender_clientes.h"
 
+static void notificar_corrupcion_memoria(t_data_memory_stick* memory_stick) {
+    log_error(logger, "Memory Stick desconectado - Memoria corrupta");
+
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    list_remove_element(lista_data_memory_sticks, memory_stick);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    t_paquete* aviso = crear_paquete(MEM_CORRUPT);
+    aviso->buffer = crear_buffer(sizeof(uint8_t));
+    uint8_t error = ERROR;
+    anadir_a_buffer(aviso->buffer, &error, sizeof(uint8_t));
+    enviar_paquete(aviso, socket_kernel_scheduler);
+    liberar_paquete(aviso);
+
+    close(memory_stick->socket);
+    free(memory_stick);
+
+    finalizar_programa();
+}
+
 void *identificar_clientes(void *args)
 {
 
@@ -164,8 +184,8 @@ void *atender_cpu(void *arg)
             
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso));
-            aniadir_paquete_registros(paquete_aux, proceso->registros);
-            aniadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
+            anadir_paquete_registros(paquete_aux, proceso->registros);
+            anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             enviar_paquete(paquete_aux, socket_cpu);
 
             log_info(logger, "[KERNEL MEMORY] Se envio el contexto del proceso %u",pid);
@@ -179,7 +199,14 @@ void *atender_cpu(void *arg)
 
             actualizar_contexto(proceso, paquete);
             log_info(logger, "[KERNEL MEMORY] Se actualizo el contexto del proceso %u",pid);
-            //TODO PRUEBA
+
+            /*Se confirma a la CPU que el contexto ya quedó guardado. Si no se confirmara,
+            la CPU podría avisarle al Kernel Scheduler que el proceso está libre (por otro
+            socket, sin relación de orden con este) y el Scheduler podría redespacharlo a
+            otra CPU que pida el contexto (SOLICITAR_CONTEXTO) antes de que este mensaje
+            se haya procesado, recibiendo registros desactualizados*/
+            t_paquete *ack = crear_paquete_con_pid(ACTUALIZAR_CONTEXTO_OK, pid);
+            enviar_paquete(ack, socket_cpu);
             break;
         }
         case FETCH_INSTRUCCION:
@@ -236,14 +263,14 @@ void *atender_cpu(void *arg)
         }
     }
     
-    // Antes de Liberar el Atendedor de Clientes, se libera toda la memoria
+    // Antes d}e Liberar el Atendedor de Clientes, se libera toda la memoria
 
     sem_post(&finalizar);
     return NULL;
 }
 
-void *atender_memory_stick(void *arg)
-{
+void* atender_memory_stick(void* args) {
+    t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
 
     t_data_memory_stick *data = (t_data_memory_stick *)arg;
     while (!sistema_finalizado)
@@ -262,17 +289,18 @@ void *atender_memory_stick(void *arg)
             sistema_finalizado = true;
 
         }
-        else
-        {
-            switch (paquete->codigo_operacion)
-            {
-            case OK:
+
+        switch (paquete->codigo_operacion) {
+            case LEER_MEM_OK:
+            case ESCRIBIR_MEM_OK:
+            case ACCESO_MEM_ERROR:
+                memory_stick->respuesta_pendiente = paquete;
+                sem_post(&memory_stick->sem_respuesta);
                 break;
             default:
+                log_warning(logger, "Paquete inesperado del Memory Stick (op=%d)", paquete->codigo_operacion);
+                liberar_paquete(paquete);
                 break;
-            }
-
-            
         }
     }
 

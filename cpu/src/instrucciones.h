@@ -10,8 +10,6 @@
 #include "mmu.h"
 #include <utils/acceso_memoria.h>
 
-extern t_log* logger;
-
 typedef struct t_contexto_cpu t_contexto_cpu; 
 
 typedef struct t_params_io {

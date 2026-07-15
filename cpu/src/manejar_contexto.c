@@ -1,41 +1,25 @@
 #include "manejar_contexto.h"
 
-t_contexto_cpu contexto_solicitar(uint32_t pid) {
-    t_contexto_cpu contexto;
+t_contexto_cpu obtener_contexto_inicial(uint32_t pid) {
+    contexto_solicitar(pid);
+    sem_wait(&sem_contexto);
+
+    pthread_mutex_lock(&mutex_contexto);
+    t_contexto_cpu contexto = contexto_recibido;
+    contexto_recibido.tabla_segmentos = NULL;
+    pthread_mutex_unlock(&mutex_contexto);
+
     contexto.pid = pid;
-    contexto.tabla_segmentos = NULL;
-    contexto.seg_fault = false;
-
-    //Pedimos el contexto a Kernel Memory
-    t_paquete* paquete = crear_paquete(SOLICITAR_CONTEXTO);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-    enviar_paquete(paquete, socket_kernel_memory);
-
-    //Se reciben los registros y la tabla de segmentos
-    t_paquete* paquete_recibido = recibir_paquete(socket_kernel_memory);
-    leer_paquete_registros(paquete_recibido, &(contexto.valores));
-    contexto.tabla_segmentos = leer_paquete_tabla_segmentos(paquete_recibido);
-
-    liberar_paquete(paquete_recibido);
-
     return contexto;
 }
 
-//Se libera tabla de segmentos sino en cada ciclo de instrucción acumula un leak en el heap
-void liberar_tabla_segmentos(t_contexto_cpu* contexto) {
-    if(contexto->tabla_segmentos != NULL) {
-        list_destroy_and_destroy_elements(contexto->tabla_segmentos, free);
-        contexto->tabla_segmentos = NULL;
-    }
+void contexto_solicitar(uint32_t pid) {
+    t_paquete* paquete = crear_paquete_con_pid(SOLICITAR_CONTEXTO, pid);
+    enviar_paquete(paquete, socket_kernel_memory);
 }
 
 void contexto_enviar(t_contexto_cpu* contexto, t_codigo_operacion motivo) {
-    t_paquete* paquete = crear_paquete(motivo);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
-
-    anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-
+    t_paquete* paquete = crear_paquete_con_pid(motivo, contexto->pid);
     enviar_paquete(paquete, socket_kernel_scheduler);
 }
 
@@ -134,7 +118,7 @@ void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
-    aniadir_paquete_registros(paquete, &(contexto->valores));
+    anadir_paquete_registros(paquete, &(contexto->valores));
     
     enviar_paquete(paquete, socket_kernel_memory);
 }

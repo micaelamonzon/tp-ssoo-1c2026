@@ -1,5 +1,16 @@
 #include "atender_servidores.h"
 
+static void manejar_desconexion_memory_stick(t_data_memory_stick* memory_stick) {
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
+    list_remove_element(lista_data_memory_sticks, memory_stick);
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
+    close(memory_stick->socket);
+    memory_stick->conectado = false;
+    memory_stick->respuesta_pendiente = NULL;
+    sem_post(&memory_stick->sem_respuesta);
+}
+
 void conexion_kernel_scheduler() {
     socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
     if (socket_kernel_scheduler == -1) {
@@ -49,10 +60,14 @@ void* atender_kernel_memory(void* args){
         }
 
         switch (paquete->codigo_operacion)
-        {  //TODO chequear sino hay condición de carrera
+        {  
         case ENVIO_TAM_MAX: {
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
+            liberar_paquete(paquete);
+            /*Recién acá es seguro empezar a traducir direcciones (mmu_traducir divide por tam_max_segmento).
+            Se avisa a main() para que no habilite la conexión con el Kernel Scheduler antes de esto*/
+            sem_post(&sem_tam_max);
             break;
         }
         case ENVIO_MEMORY_STICK:{
@@ -80,13 +95,55 @@ void* atender_kernel_memory(void* args){
 
             pthread_create(&(nuevo_ms->hilo_memory_stick), NULL, atender_memory_stick, nuevo_ms);
             pthread_detach(nuevo_ms->hilo_memory_stick);
+            liberar_paquete(paquete);
+            break;
+        }
+        case ENVIAR_CONTEXTO: {
+            pthread_mutex_lock(&mutex_contexto);
+            leer_paquete_registros(paquete, &(contexto_recibido.valores));
+            liberar_tabla_segmentos(&contexto_recibido.tabla_segmentos);
+            contexto_recibido.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);
+            contexto_recibido.seg_fault = false;
+            pthread_mutex_unlock(&mutex_contexto);
+
+            liberar_paquete(paquete);
+            sem_post(&sem_contexto);
+            break;
+        }
+        case ACTUALIZAR_CONTEXTO_OK: {
+            /*El Kernel Memory confirma que ya guardó el contexto actualizado.
+            Recién acá es seguro avisarle al Kernel Scheduler que el proceso quedó libre,
+            para evitar que lo redespache y otra CPU pida un contexto desactualizado*/
+            liberar_paquete(paquete);
+            sem_post(&sem_contexto_actualizado);
+            break;
+        }
+        case SIG_INSTRUCCION: {
+            char* nueva = extraer_buffer(paquete->buffer);
+            liberar_paquete(paquete);
+
+            pthread_mutex_lock(&mutex_instruccion);
+            instruccion_recibida = nueva;
+            pthread_mutex_unlock(&mutex_instruccion);
+
+            sem_post(&sem_fetch);
+             break;
+        }
+        case SIN_INSTRUCCION: {
+            leer_pid_de_paquete(paquete); //TODO borrar si lo sacan del otro lado, osea del KM
+
+            pthread_mutex_lock(&mutex_instruccion);
+            instruccion_recibida = NULL;   //Señal de "no hay instrucción"
+            pthread_mutex_unlock(&mutex_instruccion);
+
+            sem_post(&sem_fetch);
             break;
         }
         default:
             log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
-            break;
+            liberar_paquete(paquete);
+            exit(EXIT_FAILURE);
         }
-        liberar_paquete(paquete);
     }
 }
 
@@ -100,9 +157,8 @@ void* atender_kernel_scheduler(void* args){
         switch (paquete->codigo_operacion) {
             case DESPACHAR_PROCESO: {
                 uint32_t* pid = malloc(sizeof(uint32_t));
-                leer_buffer(paquete->buffer, pid, sizeof(uint32_t));
-                liberar_paquete(paquete);
-                
+                *pid = leer_pid_de_paquete(paquete);
+
                 /*Creamos un hilo independiente para el ciclo de instrucción para poder
                 atender interrupciones del Kernel Scheduler de forma asíncrona.
                 Si llamáramos ciclo_de_instruccion() directamente, este hilo quedaría
@@ -115,9 +171,7 @@ void* atender_kernel_scheduler(void* args){
                 break;
             }
             case INTERRUMPIR_PROCESO: {
-                uint32_t pid;
-                leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-                liberar_paquete(paquete);
+                uint32_t pid = leer_pid_de_paquete(paquete);
 
                 pthread_mutex_lock(&mutex_interrupcion);
                 pid_interrumpido = pid;
@@ -125,30 +179,38 @@ void* atender_kernel_scheduler(void* args){
                 pthread_mutex_unlock(&mutex_interrupcion);
                 break;
             }
-            case RECIBIR_CONTEXTO: {
-                //TODO
-            }
             default:
                 log_error(logger, "Llegó un mensaje desconocido del Kernel Scheduler.");
                 liberar_paquete(paquete);
-                break;
+                exit(EXIT_FAILURE);
         }
     }
 }
 
-//TODO no sé si falta algo más aca
-void* atender_memory_stick(void* args){
-    t_data_memory_stick* memory_stick = (t_data_memory_stick*)args;
-    
-    //Solo para detectar desconexión del stick
-    t_paquete* paquete = recibir_paquete(memory_stick->socket);
-    if(paquete == NULL) {
-        log_error(logger, "Memory Stick desconectado - IP: %s Puerto: %s", memory_stick->ip, memory_stick->puerto);
-        pthread_mutex_destroy(&(memory_stick->mutex_acceso_memory_stick));
-    } 
-    else {
-        liberar_paquete(paquete);
+void* atender_memory_stick(void* args) {
+    t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
+
+    while (1) {
+        t_paquete* paquete = recibir_paquete(memory_stick->socket);
+
+        if (paquete == NULL) {
+            manejar_desconexion_memory_stick(memory_stick);
+            return NULL;
+        }
+
+        switch (paquete->codigo_operacion) {
+            case LEER_MEM_OK:
+            case ESCRIBIR_MEM_OK:
+            case ACCESO_MEM_ERROR:
+                //Dispatch: dejar el paquete para quien lo está esperando
+                memory_stick->respuesta_pendiente = paquete;
+                sem_post(&memory_stick->sem_respuesta);
+                break;
+
+            default:
+                log_warning(logger, "Paquete inesperado del Memory Stick (op=%d)", paquete->codigo_operacion);
+                liberar_paquete(paquete);
+                break;
+        }
     }
-    
-    return NULL;
 }
