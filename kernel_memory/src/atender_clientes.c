@@ -358,7 +358,8 @@ void *atender_scheduler(void *arg)
 
             break;
         }
-        case OK:
+        case DESUSP_PROCESO: // TODO
+
             break;
         default:
             break;
