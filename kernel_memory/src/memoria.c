@@ -131,10 +131,6 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     return encontrado;
 }
 
-void finalizar_programa(){
-    log_error(logger, "Memoria corrupta - Finalizando Kernel Memory con motivo BSOD");
-    exit(EXIT_FAILURE);
-}
 
 void compactar(){
     //Chequear q no este compactado ya 
