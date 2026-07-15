@@ -1,0 +1,40 @@
+#ifndef MEMORY_H_
+#define MEMORY_H_
+
+#include "segmento.h"
+#include <utils/acceso_memoria.h>
+#include "mapa_segmentos.h"
+ 
+typedef struct{
+    uint32_t pid;
+    //t_direccion_fisica direccion_fisica;
+    //uint32_t bytes_a_l;
+} t_mensaje_memoria;
+
+typedef struct {
+    uint32_t base;      // direccion donde empieza el hueco
+    uint32_t tamanio;   // cuantos bytes libres hay
+} t_hueco;
+
+typedef struct {
+    uint32_t id; //nro de id del stick
+    uint32_t tamanio;   // tamaño en bytes
+} t_memory_stick;
+
+typedef bool (*f_comparador)(t_hueco*, t_hueco*);
+
+int total_memoria(t_list* lista_memoria);
+int total_memoria_disponible();
+void inicializar_memoria();
+
+void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano);
+t_hueco* seleccionar_hueco(uint32_t tamano);
+t_hueco* buscar_hueco(t_list* lista_huecos, uint32_t tamano, f_comparador es_mejor);
+t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion);
+void crear_hueco(uint32_t base, uint32_t limite);
+void finalizar_programa();
+void compactar();
+bool memoria_esta_compactada();
+
+
+#endif

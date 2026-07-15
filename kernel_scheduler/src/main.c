@@ -429,21 +429,20 @@ void atender_io(int socket, t_tipo_io tipo) {
                    (tipo == IO_STDIN) ? "STDIN" : "STDOUT";
     log_info(logger, " IO tipo %s lista", nombre);
 
-    char buffer_peek;
-    while (1) { // hilo q detecta desconexion de la IO
-        ssize_t leido = recv(socket, &buffer_peek, 1, MSG_PEEK);
-        if (leido <= 0) {
-            log_error(logger, "IO tipo %s se desconectó", nombre);
-            pthread_mutex_lock(&mutex_lista_ios);
-            list_remove_element(lista_ios, io);
-            pthread_mutex_unlock(&mutex_lista_ios);
-            close(socket);
-            free(io);
-            break;
-        }
-        usleep(100000); 
-    }
+    // Bloqueamos esperando cualquier mensaje
+    // Si la IO se desconecta, recibir_paquete devuelve NULL
+    t_paquete* paquete = recibir_paquete(socket);
+    // paquete == NULL significa desconexión
+    log_error(logger, "IO tipo %s se desconectó", nombre);
+
+    pthread_mutex_lock(&mutex_lista_ios);
+    list_remove_element(lista_ios, io);
+    pthread_mutex_unlock(&mutex_lista_ios);
+
+    close(socket);
+    free(io);
 }
+
 void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano) {
     while (1) {
         t_paquete* pedido = crear_paquete(CREAR_SEGMENTO);
@@ -454,6 +453,7 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
         
         pthread_mutex_lock(&mutex_socket_km);
         enviar_paquete(pedido, socket_kernel_memory);
+        liberar_paquete(pedido);
         t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
         pthread_mutex_unlock(&mutex_socket_km);
 
@@ -836,8 +836,6 @@ void* timer_suspension(void* arg) {
     pthread_mutex_lock(&mutex_cola_susp_block);
     list_add(cola_susp_block, pcb);
     pthread_mutex_unlock(&mutex_cola_susp_block);
-
-    pthread_mutex_unlock(&mutex_cola_block);
     return NULL;
 }
 
@@ -1473,7 +1471,7 @@ void* esperar_fin_io_stdin(void* arg) {
     liberar_paquete(respuesta_io);
 
     // se pasa a  KM: PID + dirección física + tamaño + contenido
-    t_paquete* escritura = crear_paquete(ESCRIBIR_MEM);
+    t_paquete* escritura = crear_paquete(STDIN);
     escritura->buffer = crear_buffer(sizeof(uint32_t)*3 + tam);
     anadir_a_buffer(escritura->buffer, &pid, sizeof(uint32_t));
     anadir_a_buffer(escritura->buffer, &dir, sizeof(uint32_t));
@@ -1482,6 +1480,7 @@ void* esperar_fin_io_stdin(void* arg) {
     
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(escritura, socket_kernel_memory);
+    liberar_paquete(escritura);
     t_paquete* ok = recibir_paquete(socket_kernel_memory); 
     pthread_mutex_unlock(&mutex_socket_km);
     free(contenido);
@@ -1513,7 +1512,7 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     sem_post(&sem_cpus_libres);
 
     pthread_mutex_lock(&mutex_socket_km);
-    t_paquete* pedido = crear_paquete(LEER_MEM); // pido bytes a KM
+    t_paquete* pedido = crear_paquete(STDOUT); // pido bytes a KM
     pedido->buffer = crear_buffer(sizeof(uint32_t) * 3);
     anadir_a_buffer(pedido->buffer, &pcb->pid,  sizeof(uint32_t));
     anadir_a_buffer(pedido->buffer, &direccion, sizeof(uint32_t));

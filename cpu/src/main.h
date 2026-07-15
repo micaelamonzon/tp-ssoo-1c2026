@@ -6,7 +6,6 @@
 #include <utils/mensajes.h>
 #include <stdlib.h>
 
-
 //Configs
 t_config* config;
 t_log_level log_level;

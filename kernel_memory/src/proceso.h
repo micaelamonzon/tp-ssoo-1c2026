@@ -4,24 +4,39 @@
 #include <utils/server.h> 
 #include <utils/contexto.h>
 #include <utils/mensajes.h>
-#include "atender_clientes.h"
+#include <pthread.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <string.h>
+#include <commons/string.h>
+#include <commons/collections/list.h>
+#include "globales.h"
 
 typedef struct{
     uint32_t pid;
     char* path_instrucciones;
-    uint32_t tamanio;
-} t_proceso_kernel_memory;
+    t_registros_cpu* registros;
+    t_list* tabla_de_segmentos;
+} t_proceso_memoria;
 
-// TODO void enviar_sig_instruccion(t_ins);
-void enviar_contexto_cpu(int socket_cpu);
+void inicializar_lista_proceso();
+t_proceso_memoria* crear_proceso(t_paquete *paquete);
 
-/*
-t_proceso_kernel_memory* crear_proceso(t_paquete *paquete);
-void agregar_proceso_lista();
+void inicializar_registros(t_proceso_memoria* proceso);
+
+void agregar_proceso_lista(t_proceso_memoria* proceso);
+
+t_proceso_memoria* buscar_proceso(int pid);
+
+void buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, char* instruccion, int max_longitud_instruccion);
+
+char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);
+
+// INVOLUCRA AL SWAP
 void suspender_proceso(int pid);
 void restaurar_proceso(int pid);
 
-t_proceso_kernel_memory* buscar_proceso(int pid);
-void buscar_sig_instruccion(t_proceso_kernel_memory* proceso, uint32_t pc, char* instruccion); */
+void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* buffer);
+int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso);
 
 #endif
