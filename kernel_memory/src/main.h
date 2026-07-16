@@ -12,6 +12,7 @@ uint compaction_delay;
 char* script_basepath;
 
 
+
 void obtenerConfig();
 void identificar_cliente(int);
 
