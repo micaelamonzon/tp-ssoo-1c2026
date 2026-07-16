@@ -66,10 +66,14 @@ void finalizar_proceso(uint32_t pid){
     free(proceso->registros);
 
     //Libero proceso en si
-    //TODO mutex????
+    
+    pthread_mutex_lock(&mutex_lista_procesos);
     list_remove_element(lista_procesos,proceso);
+    pthread_mutex_unlock(&mutex_lista_procesos);
     free(proceso);
 
     log_info(logger, "Finalizó el proceso %u.", pid);
 } //TODO probar
+
+
 

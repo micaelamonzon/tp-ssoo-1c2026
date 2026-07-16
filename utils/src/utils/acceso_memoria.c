@@ -145,6 +145,7 @@ void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamano, t_list* lista, pthre
     return resultado;
 }
 
+// Se necesita uint32_t dir_fisica, void* datos, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista
 bool escribir_en_memoria(uint32_t dir_fisica, void* datos, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista) {
     if(!procesar_acceso_memoria(MEM_ESCRIBIR, dir_fisica, datos, tamano, lista, mutex_lista)) {
         return false;

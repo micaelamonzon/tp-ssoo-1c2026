@@ -28,6 +28,8 @@ int main(int argc, char *argv[])
     inicializar_memoria();
     inicializar_lista_proceso();
     inicializar_mapa_segmentos();
+    sem_init(&finalizar,0,0);
+    sem_init(&esperar_ks,0,0);
 
     // Thread que se encarga de las conexiones
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
@@ -49,4 +51,5 @@ void obtenerConfig(char *path){
     instruction_delay= config_get_int_value(config, "INSTRUCTION_DELAY");
     compaction_delay= config_get_int_value(config, "COMPACTION_DELAY");
     script_basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");
+    path_instrucciones = config_get_string_value(config, "PATH_INSTRUCCIONES");
 }

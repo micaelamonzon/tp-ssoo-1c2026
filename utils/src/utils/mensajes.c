@@ -12,8 +12,11 @@ t_buffer *crear_buffer(uint32_t size){
 
 // Libera la memoria asociada al buffer
 void destruir_buffer(t_buffer *buffer){
-    free(buffer->stream);
-    free(buffer);
+    if(buffer){
+        free(buffer->stream);
+        free(buffer);
+    }
+
 };
 
 // Agrega un stream al buffer en la posición actual y avanza el offset
@@ -22,12 +25,8 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
-// Guarda size bytes del principio del buffer en la dirección data y avanza el offset
-void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
-    memcpy(data, buffer->stream + buffer->offset, size);
-    buffer->offset += size;
-};
-
+// TODO REvisar esto
+// Lee la longitud del string, reserva memoria y copia esos bytes a un string allocado 
 char* leer_buffer_string(t_buffer *buffer){
     uint32_t longitud;
     leer_buffer(buffer, &longitud, sizeof(uint32_t));
@@ -36,11 +35,19 @@ char* leer_buffer_string(t_buffer *buffer){
     cadena[longitud] = '\0';
     return cadena;
 };
+
+// Añade un char* al buffer y calcula por sí mismo su largo
 void aniadir_buffer_string(t_buffer* buffer, char* cadena){
     uint32_t longitud= strlen(cadena);
     anadir_a_buffer(buffer, &longitud, sizeof(uint32_t));
     anadir_a_buffer(buffer, cadena, longitud);
     free(cadena);
+};
+
+// Guarda size bytes del principio del buffer en la dirección data y avanza el offset
+void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
+    memcpy(data, buffer->stream + buffer->offset, size);
+    buffer->offset += size;
 };
 
 // Crea un paquete indicando su código de operación SIN crear el buffer
@@ -59,7 +66,11 @@ void liberar_paquete(t_paquete* paquete){
 
 //Devuelve el tamaño del paquete
 int tamano_paquete(t_paquete* paquete){
-    return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
+    if(paquete->buffer){
+      return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
+    } else {
+        return sizeof(uint8_t);
+    }
 }
 
 // Envía un PAQUETE al SOCKET indicado

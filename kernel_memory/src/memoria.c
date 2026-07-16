@@ -131,10 +131,6 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     return encontrado;
 }
 
-void finalizar_programa(){
-    log_error(logger, "Memoria corrupta - Finalizando Kernel Memory con motivo BSOD");
-    exit(EXIT_FAILURE);
-}
 
 void compactar(){
     //Chequear q no este compactado ya 
@@ -189,3 +185,86 @@ bool memoria_esta_compactada(){
     return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamanio == total_memoria(lista_data_memory_sticks)); 
 }
 
+void restaurar_proceso(int pid){
+    t_proceso_memoria* proceso_desusp = buscar_proceso(pid);
+    if(proceso_desusp){
+        t_list_iterator* iterador = list_iterator_create(proceso_desusp->tabla_de_segmentos);
+        while (list_iterator_has_next(iterador)){
+            t_segmento* segmento = list_iterator_next(iterador);
+            restaurar_de_swap(pid, segmento);
+        }
+
+        list_iterator_destroy(iterador);
+        log_info(logger, "Se suspendió el proceso correctamente"); 
+    }
+
+}
+
+void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
+    if(segmento->ubicacion == SWAP){
+        char* contenido = malloc(segmento->tamano + 1);
+        // Cuántos bloques voy a leer
+        int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
+
+        if( segmento->tamano % tamano_bloque_swap ){ // Si el resto no es cero se escribe un bloque más 
+            bloques_necesarios++;
+        }
+
+        char* contenido_aux; 
+        for(int i = 0 ; i < bloques_necesarios; i++){
+            contenido_aux = leer_bloque_swap(segmento->base + i); // para poder liberarlo despues
+            contenido = strcpy( (contenido + (tamano_bloque_swap*i)) , contenido_aux);
+            free(contenido_aux);
+            
+        }
+
+        liberar_bit_map(segmento->base, bloques_necesarios);
+
+        // Ahora si lo puedo alocar porque no necesito saber más en qué bloque están las cosas porque ya lo tengo
+        alocar_segmento(pid , segmento);
+
+        escribir_en_memoria(segmento->base, contenido, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+
+        free(contenido);
+    }
+}
+
+void alocar_segmento(uint32_t pid, t_segmento* segmento){
+    t_hueco* hueco_disponible = seleccionar_hueco(segmento->tamano);
+
+    if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
+        t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
+        enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+        log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
+        
+        enviar_solicitud_desuspension();
+        return;
+        //TODO: ver que hacer
+    }
+
+    //Lo ocupa si hay
+    ocupar_hueco(hueco_disponible, segmento->tamano);
+    segmento->ubicacion = MEMORIA;
+    segmento->base = hueco_disponible->base;
+
+    //mod mapa segmentos
+    agregar_mapa_segmentos(pid, segmento->id, segmento->tamano, hueco_disponible->base);
+
+    log_info(logger, "PID: %u - Segmento Restaurado %u - Tamaño: %u", pid, segmento->id, segmento->tamano);
+
+}
+
+char* leer_bloque_swap(uint32_t nro_bloque){
+    t_paquete* a_enviar = crear_paquete(LEER_SWAP);
+    a_enviar->buffer= crear_buffer(sizeof(uint32_t)); // Nro bloque
+    anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
+    enviar_paquete(a_enviar, socket_swap);
+
+    char* contenido; 
+    uint32_t nuevo_nro_bloque;
+    t_paquete* lectura = recibir_paquete(socket_swap);
+    leer_buffer(lectura->buffer, &nuevo_nro_bloque, sizeof(uint32_t));
+    leer_buffer_string(lectura->buffer, &contenido);
+
+    return contenido;
+}

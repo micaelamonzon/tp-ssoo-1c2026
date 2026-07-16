@@ -101,3 +101,106 @@ void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* paquete){
 int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso){
     return list_size(proceso->tabla_de_segmentos)*tamanio_segmento();
 }
+
+void suspender_proceso(int pid){
+    t_proceso_memoria* proceso_susp = buscar_proceso(pid);
+    if(proceso_susp){
+        t_list_iterator* iterador = list_iterator_create(proceso_susp->tabla_de_segmentos);
+        while (list_iterator_has_next(iterador)){
+            t_segmento* segmento = list_iterator_next(iterador);
+            enviar_escritura_swap(segmento);
+        }
+
+        list_iterator_destroy(iterador);
+        log_info(logger, "Se suspendió el proceso correctamente");
+    } else{
+        log_error(logger, "No existe tal proceso");
+    }
+}
+
+
+void enviar_escritura_swap(t_segmento* segmento){
+    if(segmento->ubicacion == MEMORIA){
+        char* contenido = leer_de_memoria(segmento->base, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+        // Cuántos bloques necesito
+        int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
+
+        uint32_t nro_bloque = obtener_nro_bloque_libre_swap(segmento->tamano);
+        char* cadena_aux;
+        uint32_t confirmacion_bloque; 
+        t_paquete* confirmacion;
+
+        int bloque_resto = 0;
+
+        for(int i = 0 ; i < bloques_necesarios; i++){
+            cadena_aux = tomar_seccion_cadena(tamano_bloque_swap*i, (tamano_bloque_swap*(i+1)),contenido);
+            escribir_bloque_swap(nro_bloque + i , cadena_aux);
+            bloque_resto++;
+
+            confirmacion = recibir_paquete(socket_swap);
+            leer_buffer(confirmacion->buffer, &confirmacion_bloque, sizeof(uint32_t));
+            if(nro_bloque == confirmacion_bloque){
+
+                if(segmento->ubicacion == MEMORIA){
+                    segmento->ubicacion = SWAP;
+                    segmento->base = confirmacion_bloque;
+                }
+
+            } else{
+                log_error(logger, "Falló la escritura en SWAP");
+                return;
+            }
+            
+        }
+        
+        if( segmento->tamano % tamano_bloque_swap ){ // Si el resto no es cero se escribe un bloque más 
+            bloque_resto++;
+            cadena_aux = tomar_seccion_cadena(tamano_bloque_swap*(bloque_resto), (segmento->base + segmento->tamano - 1),contenido);
+            escribir_bloque_swap(nro_bloque + bloque_resto , cadena_aux);
+            
+            confirmacion = recibir_paquete(socket_swap);
+            leer_buffer(confirmacion->buffer, &confirmacion_bloque, sizeof(uint32_t));
+            if(nro_bloque == confirmacion_bloque){
+
+                if(segmento->ubicacion == MEMORIA){
+                    segmento->ubicacion = SWAP;
+                    segmento->base = confirmacion_bloque;
+                }
+
+            } else{
+                log_error(logger, "Falló la escritura en SWAP");
+                return;
+            }
+        }
+        ocupar_bit_map(segmento->base, bloque_resto);
+        log_info(logger, "Escritura exitosa");    
+    }
+
+}
+
+char* tomar_seccion_cadena(int inicio, int final, char* cadena){
+    char* cadena_cortada = malloc(sizeof(char)*(final-inicio+1));
+    int i = inicio;
+    int j = 0;
+    while(i < final){
+        cadena_cortada[j] = cadena[i];
+        i++;
+        j++;
+    }
+    cadena_cortada[final-inicio] = '\0';
+    return cadena_cortada;
+}
+
+// Envia a SWAP para escribir un bloque
+void escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
+    t_paquete* a_enviar = crear_paquete(ESCRIBIR_SWAP);
+    a_enviar->buffer= crear_buffer(sizeof(uint32_t)*2 + sizeof(char)*(strlen(contenido)+1)); // Nro bloque, tamaño cadena, cadena
+    anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
+    aniadir_paquete_string(a_enviar, contenido);
+    enviar_paquete(a_enviar, socket_swap);
+}
+
+void enviar_solicitud_desuspension(){
+    t_paquete* a_enviar = crear_paquete(DESUSP_PROCESO);
+    enviar_paquete(a_enviar, socket_kernel_scheduler);
+}

@@ -4,13 +4,16 @@
 #include <utils/server.h> 
 #include <utils/contexto.h>
 #include <utils/mensajes.h>
+#include <utils/acceso_memoria.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 #include <commons/string.h>
 #include <commons/collections/list.h>
+#include "swap.h"
 #include "globales.h"
+
 
 typedef struct{
     uint32_t pid;
@@ -31,11 +34,14 @@ t_proceso_memoria* buscar_proceso(int pid);
 char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion);
 char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);
 
-// INVOLUCRA AL SWAP
+// Funciones de Suspensión y SWAP
 void suspender_proceso(int pid);
 void restaurar_proceso(int pid);
-
 void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* buffer);
 int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso);
+void enviar_escritura_swap(t_segmento* segmento);
+char* tomar_seccion_cadena(int inicio, int final, char* cadena);
+void escribir_bloque_swap(uint32_t nro_bloque, char* contenido);
+void enviar_solicitud_desuspension();
 
 #endif

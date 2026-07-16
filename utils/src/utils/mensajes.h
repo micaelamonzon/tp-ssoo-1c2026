@@ -55,6 +55,13 @@ typedef enum {
     DESALOJAR_PROCESOS,
     MEM_CORRUPT,
     COMPACTAR,
+    // SWAP
+    LEER_SWAP,
+    ESCRIBIR_SWAP,
+    RESP_LEER_SWAP,
+    ERROR_LEER_SWAP,
+    RESP_ESCRIBIR_SWAP_OK,
+    RESP_ESCRIBIR_SWAP_ERROR,
 
     // syscalls
     SLEEP,
@@ -77,7 +84,8 @@ typedef enum {
     CPU_DESCONECTADA,
 
     IO_EJECUTAR,
-    IO_FINALIZADA,
+    IO_FINALIZADA
+    
 } t_codigo_operacion;
 
 typedef enum {
