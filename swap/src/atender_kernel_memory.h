@@ -9,6 +9,7 @@
 
 
 void* atender_kernel_memory(void*);
-void prueba();
+void finalizar_swap();
+
 
 #endif

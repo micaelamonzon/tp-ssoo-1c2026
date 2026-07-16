@@ -10,7 +10,7 @@ void* atender_kernel_memory(void* args){
         if(paquete == NULL){
             log_error(logger, "Kernel Memory Desconectado. Se finaliza el proceso.");
 
-            fclose(archivo);
+            finalizar_swap();
 
             return NULL;
             break;
@@ -76,4 +76,11 @@ void* atender_kernel_memory(void* args){
             liberar_paquete(paquete);
         }
     }
+}
+
+
+void finalizar_swap(){
+    fclose(archivo);
+    config_destroy(config);
+    log_destroy(logger);
 }

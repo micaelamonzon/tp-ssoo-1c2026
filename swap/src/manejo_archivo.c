@@ -28,16 +28,18 @@ void* leer_archivo(int nro_bloque){
 
     if(fread(contenido_aux, 1, file_block_size, archivo)==0){
         log_error(logger, "Falló la lectura del archivo");
+        free(contenido_aux);
         return NULL;
     }
 
     int longitud = strlen(contenido_aux);
     char* contenido = realloc(contenido_aux, longitud+1);
-
+    
     if(contenido == NULL){
         free(contenido_aux);
         return NULL;
     }
+    
     *(contenido+longitud) = '\0';
     return contenido ;
 
