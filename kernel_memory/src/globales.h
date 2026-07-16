@@ -35,6 +35,7 @@ extern pthread_mutex_t mutex_lista_cpus;
 extern pthread_mutex_t mutex_lista_memory_sticks;
 extern pthread_mutex_t mutex_lista_procesos;
 extern pthread_mutex_t mutex_mapa_segmentos;
+extern pthread_mutex_t mutex_tabla_huecos;
 
 //Memoria
 extern t_list* lista_huecos;

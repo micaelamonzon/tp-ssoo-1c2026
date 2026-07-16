@@ -1,14 +1,10 @@
 #include "memoria.h"
 
-static pthread_mutex_t mutex_tabla_huecos;
-static pthread_mutex_t mutex_tabla_memory_stick;
-
 void inicializar_memoria(){
     lista_data_memory_sticks = list_create();
     lista_huecos = list_create();
     inicializar_lista_proceso();
     pthread_mutex_init(&mutex_tabla_huecos, NULL);
-    pthread_mutex_init(&mutex_tabla_memory_stick, NULL);
 }
 
 static int sumar_tamanios(t_list* lista) {
