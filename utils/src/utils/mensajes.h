@@ -100,10 +100,10 @@ t_buffer *crear_buffer(uint32_t size);
 void destruir_buffer(t_buffer *buffer);
 
 void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size);
-void aniadir_paquete_string(t_paquete*paquete, char* s);
+void aniadir_buffer_string(t_buffer *buffer, char* cadena);
 
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size);
-void leer_buffer_string(t_buffer *buffer, char *cadena);
+char* leer_buffer_string(t_buffer *buffer);
 
 t_paquete* crear_paquete(t_codigo_operacion codigo);
 void liberar_paquete(t_paquete* paquete);

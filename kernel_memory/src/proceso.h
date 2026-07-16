@@ -28,8 +28,7 @@ void agregar_proceso_lista(t_proceso_memoria* proceso);
 
 t_proceso_memoria* buscar_proceso(int pid);
 
-void buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, char* instruccion, int max_longitud_instruccion);
-
+char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion);
 char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);
 
 // INVOLUCRA AL SWAP
