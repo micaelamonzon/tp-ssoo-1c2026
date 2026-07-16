@@ -249,7 +249,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 sem_post(&sem_cpus_libres);
 
                 pcb->estado = EXIT_ESTADO;
-                list_add(cola_exit, pcb);
+                destruir_pcb(pcb); 
 
                 notificar_fin_proceso_a_km(pcb->pid);
                 break;
@@ -266,7 +266,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 sem_post(&sem_cpus_libres);
 
                 pcb->estado = EXIT_ESTADO;
-                list_add(cola_exit, pcb);
+                destruir_pcb(pcb); 
 
                 notificar_fin_proceso_a_km(pcb->pid);
                 break;
@@ -404,18 +404,16 @@ void destruir_cpu(t_cpu* cpu) {
 
     if (cpu->proceso_actual != NULL) {
         t_pcb* pcb = cpu->proceso_actual;
-
+        liberar_mutexes_de_proceso(pcb);
         log_error(logger, "(%d) finalizó su ejecución con motivo de CPU_DESCONECTADA",pcb->pid);
 
         notificar_fin_proceso_a_km(pcb->pid);
-        liberar_mutexes_de_proceso(pcb);
 
         pcb->estado = EXIT_ESTADO;
-        list_add(cola_exit, pcb);
+        destruir_pcb(pcb); 
+
         cpu->proceso_actual = NULL;
     }
-
-    notificar_muerte_cpu_a_km(cpu->id_cpu);
 
     close(cpu->socket);
     free(cpu);
@@ -537,6 +535,7 @@ void inicializar_planificador() {
     pthread_mutex_init(&mutex_cola_ready, NULL);
     pthread_mutex_init(&mutex_lista_mutex, NULL);
     pthread_mutex_init(&mutex_cola_block, NULL);
+    pthread_mutex_init(&mutex_cola_exit, NULL);
     pthread_mutex_init(&mutex_lista_cpus, NULL);
     pthread_mutex_init(&mutex_lista_ios, NULL);
     pthread_mutex_init(&mutex_cola_susp_ready, NULL); 
@@ -1640,16 +1639,4 @@ void notificar_fin_proceso_a_km(uint32_t pid) {
     liberar_paquete(paquete);
 
     sem_post(&sem_memoria_disponible);
-}
-
-void notificar_muerte_cpu_a_km(int32_t id_cpu) {
-    t_paquete* paquete = crear_paquete(CPU_DESCONECTADA);
-    paquete->buffer = crear_buffer(sizeof(int32_t));
-    anadir_a_buffer(paquete->buffer, &id_cpu, sizeof(int32_t));
-
-    pthread_mutex_lock(&mutex_socket_km);
-    enviar_paquete(paquete, socket_kernel_memory);
-    pthread_mutex_unlock(&mutex_socket_km);
-
-    liberar_paquete(paquete);
 }
