@@ -44,3 +44,16 @@ uint32_t obtener_nro_bloque_libre_swap(uint32_t tamano){
 
 }
 
+// Libera n cantidad de bits del bitarray
+void liberar_bit_map(uint32_t nro_bloque, uint32_t cantidad){
+    for(int i = 0; i < cantidad; i++){
+        bitarray_clean_bit(espacio_swap, nro_bloque + i);
+    }
+}
+
+// Ocupa n cantidad de bits del bitarray
+void ocupar_bit_map(uint32_t nro_bloque, uint32_t cantidad){
+    for(int i = 0; i < cantidad; i++){
+        bitarray_set_bit(espacio_swap, nro_bloque + i);
+    }
+}

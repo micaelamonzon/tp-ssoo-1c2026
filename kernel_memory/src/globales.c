@@ -13,6 +13,7 @@ pthread_mutex_t mutex_mapa_segmentos;
 
 //Semáforos
 sem_t finalizar;
+sem_t esperar_ks;
 int contador_clientes;
 pthread_mutex_t mutex_contador_clientes;
 

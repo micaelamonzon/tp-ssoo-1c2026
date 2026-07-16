@@ -290,6 +290,7 @@ void* atender_memory_stick(void* args) {
             sistema_finalizado = true;
 
             sem_post(&finalizar);
+            sem_wait(&esperar_ks);
             return NULL;
 
         } else {
@@ -324,8 +325,8 @@ void *atender_scheduler(void *arg)
 
         if(paquete==NULL){
             log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
-            exit(EXIT_FAILURE);
-        }
+            sem_post(&esperar_ks);
+        } else {
         switch (paquete->codigo_operacion)
         {
         case INIT_PROC: {
@@ -348,6 +349,7 @@ void *atender_scheduler(void *arg)
                 
                 break;
             }
+            
             
             // Selecionar hueco
             t_hueco* hueco_disponible = seleccionar_hueco(tamano);
@@ -433,12 +435,14 @@ void *atender_scheduler(void *arg)
             break;
         }
         case DESUSP_PROCESO: // TODO
-
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            restaurar_proceso(pid);
             break;
         default:
             break;
         }
         
+        }
         }
     sem_post(&finalizar);
     return NULL;

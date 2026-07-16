@@ -19,5 +19,7 @@ void inicializar_manejo_swap(uint32_t cantidad_bloques_swap);
 
 // Manejo de Bloques y Alocación
 uint32_t obtener_nro_bloque_libre_swap(uint32_t tamano);
+void liberar_bit_map(uint32_t nro_bloque, uint32_t tamano);
+void ocupar_bit_map(uint32_t nro_bloque, uint32_t cantidad);
 
 #endif 

@@ -75,3 +75,5 @@ void finalizar_proceso(uint32_t pid){
     log_info(logger, "Finalizó el proceso %u.", pid);
 } //TODO probar
 
+
+

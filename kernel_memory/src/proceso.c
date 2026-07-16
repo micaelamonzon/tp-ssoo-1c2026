@@ -112,19 +112,17 @@ void suspender_proceso(int pid){
 
         list_iterator_destroy(iterador);
         log_info(logger, "Se suspendió el proceso correctamente");
+    } else{
+        log_error(logger, "No existe tal proceso");
     }
 }
-void restaurar_proceso(int pid){
 
-}
 
 void enviar_escritura_swap(t_segmento* segmento){
     if(segmento->ubicacion == MEMORIA){
         char* contenido = leer_de_memoria(segmento->base, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
         // Cuántos bloques necesito
         int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
-
-        
 
         uint32_t nro_bloque = obtener_nro_bloque_libre_swap(segmento->tamano);
         char* cadena_aux;
@@ -151,7 +149,7 @@ void enviar_escritura_swap(t_segmento* segmento){
                 log_error(logger, "Falló la escritura en SWAP");
                 return;
             }
-
+            
         }
         
         if( segmento->tamano % tamano_bloque_swap ){ // Si el resto no es cero se escribe un bloque más 
@@ -172,9 +170,11 @@ void enviar_escritura_swap(t_segmento* segmento){
                 log_error(logger, "Falló la escritura en SWAP");
                 return;
             }
-        }    
+        }
+        ocupar_bit_map(segmento->base, bloque_resto);
+        log_info(logger, "Escritura exitosa");    
     }
-    log_info(logger, "Escritura exitosa");
+
 }
 
 char* tomar_seccion_cadena(int inicio, int final, char* cadena){
