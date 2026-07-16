@@ -13,6 +13,7 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     //Lee el tamaño del path y lo guardo en la estructura del nuevo proceso
     nuevo_proceso->path_instrucciones = string_new();
     leer_buffer_string(paquete->buffer, nuevo_proceso->path_instrucciones);
+    printf("\n este es el path del proceso %s",nuevo_proceso->path_instrucciones);
 
     // Ahora inicializamos los registros en 0
     inicializar_registros(nuevo_proceso);
@@ -66,7 +67,7 @@ void buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, char* instr
     if(string_is_empty(instruccion)){
         //deberia pasarle una instruccion que indique que termino el codigo a ejecutar?
     }
-    // FALTA modificar pc de proceso: TODO sacar esto??????
+
     fclose(codigo);
 }
 
