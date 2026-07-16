@@ -22,9 +22,11 @@ typedef struct {
 //Config
 extern char* allocation_strategy;
 extern uint16_t segment_max_size;
+extern char* path_instrucciones;
 
 //Semáforos
 extern sem_t finalizar;
+extern sem_t esperar_ks;
 extern int contador_clientes;
 extern pthread_mutex_t mutex_contador_clientes;
 

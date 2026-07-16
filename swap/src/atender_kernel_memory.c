@@ -3,14 +3,14 @@
 void* atender_kernel_memory(void* args){
 
     while(1){
-        prueba();
+        
 
         t_paquete *paquete = recibir_paquete(socket_kernel_memory);
 
         if(paquete == NULL){
             log_error(logger, "Kernel Memory Desconectado. Se finaliza el proceso.");
 
-            fclose(archivo);
+            finalizar_swap();
 
             return NULL;
             break;
@@ -78,9 +78,9 @@ void* atender_kernel_memory(void* args){
     }
 }
 
-void prueba(){
-    uint32_t longitud;
-    escribir_archivo(2, "A neverending midnaight suuuuun", 31);
-    char* contenido = leer_archivo(2);
-    printf("%s",  contenido);
+
+void finalizar_swap(){
+    fclose(archivo);
+    config_destroy(config);
+    log_destroy(logger);
 }

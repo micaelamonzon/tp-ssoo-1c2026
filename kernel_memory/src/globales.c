@@ -4,6 +4,7 @@
 //Config
 uint16_t segment_max_size;
 char* allocation_strategy;
+char* path_instrucciones;
 
 //Mutex
 pthread_mutex_t mutex_lista_cpus;
@@ -13,6 +14,7 @@ pthread_mutex_t mutex_mapa_segmentos;
 
 //Semáforos
 sem_t finalizar;
+sem_t esperar_ks;
 int contador_clientes;
 pthread_mutex_t mutex_contador_clientes;
 
