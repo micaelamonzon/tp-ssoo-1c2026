@@ -11,8 +11,17 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     leer_buffer(paquete->buffer, &nuevo_proceso->pid, sizeof(uint32_t));
 
     //Lee el tamaño del path y lo guardo en la estructura del nuevo proceso
-    nuevo_proceso->path_instrucciones = leer_buffer_string(paquete->buffer);
+    nuevo_proceso->path_instrucciones = string_new();
+
+    string_append(&(nuevo_proceso->path_instrucciones), path_instrucciones); // path instrucciones es una global de la carpeta donde stan las instrucciones
     
+    char* char_aux = leer_buffer_string(paquete->buffer); // Para poder liberarlo después
+
+    string_append(&(nuevo_proceso->path_instrucciones), char_aux);
+
+    if(char_aux){
+        free(char_aux);
+    }
 
     // Ahora inicializamos los registros en 0
     inicializar_registros(nuevo_proceso);
@@ -60,11 +69,17 @@ t_proceso_memoria* buscar_proceso(int pid) {
 
 char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion){
     
-    FILE* codigo =fopen(proceso->path_instrucciones , "r");
-    fseek(codigo, pc, SEEK_CUR);
-    char * instruccion = leer_instruccion(codigo, max_longitud_instruccion);
-    fclose(codigo);
-    return instruccion;
+    FILE* codigo = fopen(proceso->path_instrucciones , "r");
+    if(codigo){
+        fseek(codigo, pc, SEEK_CUR);
+        char * instruccion = leer_instruccion(codigo, max_longitud_instruccion);
+        fclose(codigo);
+        return instruccion;        
+    }
+
+    log_error(logger, "No se pudo abrir el archivo donde se encontraba el código." );
+    return NULL; 
+
 }
 
 char* leer_instruccion(FILE* codigo, int max_longitud_instruccion){
@@ -196,7 +211,7 @@ void escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
     t_paquete* a_enviar = crear_paquete(ESCRIBIR_SWAP);
     a_enviar->buffer= crear_buffer(sizeof(uint32_t)*2 + sizeof(char)*(strlen(contenido)+1)); // Nro bloque, tamaño cadena, cadena
     anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
-    aniadir_paquete_string(a_enviar, contenido);
+    aniadir_buffer_string(a_enviar->buffer, contenido);
     enviar_paquete(a_enviar, socket_swap);
 }
 

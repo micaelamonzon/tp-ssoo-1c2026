@@ -264,7 +264,7 @@ char* leer_bloque_swap(uint32_t nro_bloque){
     uint32_t nuevo_nro_bloque;
     t_paquete* lectura = recibir_paquete(socket_swap);
     leer_buffer(lectura->buffer, &nuevo_nro_bloque, sizeof(uint32_t));
-    leer_buffer_string(lectura->buffer, &contenido);
+    contenido = leer_buffer_string(lectura->buffer);
 
     return contenido;
 }

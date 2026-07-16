@@ -391,7 +391,6 @@ void *atender_scheduler(void *arg)
             eliminar_segmento(proc_aux, seg_aux);
             
             break;
-        }
         case COMPACTAR: {
             //TODO sincronizacion
             compactar();
@@ -456,6 +455,7 @@ void *atender_scheduler(void *arg)
     sem_post(&finalizar);
     return NULL;
 
+}
 }
 
 
