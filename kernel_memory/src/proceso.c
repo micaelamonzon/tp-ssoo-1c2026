@@ -76,7 +76,7 @@ char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_lo
         fclose(codigo);
         return instruccion;        
     }
-
+    
     log_error(logger, "No se pudo abrir el archivo donde se encontraba el código." );
     return NULL; 
 
@@ -157,8 +157,13 @@ void enviar_escritura_swap(t_segmento* segmento){
             if(nro_bloque == confirmacion_bloque){
 
                 if(segmento->ubicacion == MEMORIA){
+                    // Liberar espacio en memoria: TODO
+                    // liberar hueco memoria
+                    // liberar mapa de segmentos?
+
                     segmento->ubicacion = SWAP;
                     segmento->base = confirmacion_bloque;
+                    
                 }
 
             } else{
@@ -212,6 +217,7 @@ void escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
     a_enviar->buffer= crear_buffer(sizeof(uint32_t)*2 + sizeof(char)*(strlen(contenido)+1)); // Nro bloque, tamaño cadena, cadena
     anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
     aniadir_buffer_string(a_enviar->buffer, contenido);
+    free(contenido);
     enviar_paquete(a_enviar, socket_swap);
 }
 
