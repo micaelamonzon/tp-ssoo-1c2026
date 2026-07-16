@@ -22,22 +22,25 @@ void liberar_lista_memory_stick(){
     pthread_mutex_destroy(&mutex_lista_memory_sticks);
 }
 
-// TODO
 void liberar_procesos(){
-
+    for (int i=0; i<list_size(lista_procesos); i++){
+        t_proceso_memoria* aux= list_get(lista_procesos, i);
+        finalizar_proceso(aux->pid);
+    }
+    list_destroy_and_destroy_elements(lista_procesos, free);
     pthread_mutex_destroy(&mutex_lista_procesos);
 }
 
-// TODO
 void liberar_estructuras_memoria(){
-    
-
+    list_destroy_and_destroy_elements(lista_huecos, free);
+    list_destroy_and_destroy_elements(lista_mapa_segmento, free);
 }
 
-//TODO
 void finalizar_programa(){
     liberar_lista_cpu();
     liberar_lista_memory_stick();
+    liberar_procesos();
+    liberar_estructuras_memoria();
     // DUDA free(allocation_strategy);
     sem_destroy(&finalizar);
     pthread_mutex_destroy(&mutex_contador_clientes);

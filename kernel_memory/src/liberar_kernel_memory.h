@@ -4,6 +4,7 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include "globales.h"
+#include "memoria.h"
 
 
 void liberar_data_cpu(t_data_cpu*);
