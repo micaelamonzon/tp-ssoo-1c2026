@@ -25,29 +25,28 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
-// Añade un char* al paquete y calcula por sí mismo su largo
-void aniadir_paquete_string(t_paquete *paquete, char *s){
-    uint32_t longitud = string_length(s) + 1;
-    anadir_a_buffer(paquete->buffer, &longitud , sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, s, longitud);
+// Lee la longitud del string, reserva memoria y copia esos bytes a un string allocado 
+char* leer_buffer_string(t_buffer *buffer){
+    uint32_t longitud;
+    leer_buffer(buffer, &longitud, sizeof(uint32_t));
+    char *cadena = malloc(longitud + 1);
+    leer_buffer(buffer, cadena, longitud);
+    cadena[longitud] = '\0';
+    return cadena;
+};
+
+// Añade un char* al buffer y calcula por sí mismo su largo
+void aniadir_buffer_string(t_buffer* buffer, char* cadena){
+    uint32_t longitud= strlen(cadena);
+    anadir_a_buffer(buffer, &longitud, sizeof(uint32_t));
+    anadir_a_buffer(buffer, cadena, longitud);
+    free(cadena);
 };
 
 // Guarda size bytes del principio del buffer en la dirección data y avanza el offset
 void leer_buffer(t_buffer *buffer, void *data, uint32_t size){
     memcpy(data, buffer->stream + buffer->offset, size);
     buffer->offset += size;
-};
-
-void leer_buffer_string(t_buffer *buffer, char **cadena){
-    uint32_t longitud;
-    leer_buffer(buffer, &longitud, sizeof(uint32_t));
-    *cadena = malloc(longitud);
-
-    if (*cadena == NULL) {
-        return; // Control de seguridad por si falla el malloc
-    }
-
-    leer_buffer(buffer, *cadena, longitud);
 };
 
 // Crea un paquete indicando su código de operación SIN crear el buffer

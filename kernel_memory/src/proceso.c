@@ -11,17 +11,7 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     leer_buffer(paquete->buffer, &nuevo_proceso->pid, sizeof(uint32_t));
 
     //Lee el tamaño del path y lo guardo en la estructura del nuevo proceso
-    nuevo_proceso->path_instrucciones = string_new();
-    string_append(&(nuevo_proceso->path_instrucciones) , path_instrucciones);
-    char* char_aux ;
-    leer_buffer_string(paquete->buffer, &char_aux);
-
-
-    string_append(&(nuevo_proceso->path_instrucciones) , char_aux);
-    printf("\n este es el path del proceso %s y nombre del archivo %s",nuevo_proceso->path_instrucciones, char_aux);
-    free(char_aux);
-
-    
+    nuevo_proceso->path_instrucciones= leer_buffer_string(paquete->buffer);
 
     // Ahora inicializamos los registros en 0
     inicializar_registros(nuevo_proceso);
