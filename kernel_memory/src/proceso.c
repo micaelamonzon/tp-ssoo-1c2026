@@ -72,8 +72,25 @@ char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_lo
     FILE* codigo = fopen(proceso->path_instrucciones , "r");
     if(codigo){
         fseek(codigo, pc, SEEK_CUR);
-        char * instruccion = leer_instruccion(codigo, max_longitud_instruccion);
+
+        char* instruccion = malloc(max_longitud_instruccion);
+        if (instruccion == NULL) {
+            fclose(codigo);
+            return NULL;
+        }
+
+        for (int i = 0; i <= pc; i++) {
+        if (fgets(instruccion, max_longitud_instruccion, codigo) == NULL) {
+            // Si fgets devuelve NULL, llegamos al fin del archivo (EOF) antes del PC solicitado
+            free(instruccion);
+            fclose(codigo);
+            return NULL; 
+        }
+        }
+
         fclose(codigo);
+        string_trim(&instruccion);
+        
         return instruccion;        
     }
     
