@@ -25,6 +25,7 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
     buffer->offset += size;
 };
 
+// TODO REvisar esto
 // Lee la longitud del string, reserva memoria y copia esos bytes a un string allocado 
 char* leer_buffer_string(t_buffer *buffer){
     uint32_t longitud;

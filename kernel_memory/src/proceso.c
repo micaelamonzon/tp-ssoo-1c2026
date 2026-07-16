@@ -11,7 +11,8 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     leer_buffer(paquete->buffer, &nuevo_proceso->pid, sizeof(uint32_t));
 
     //Lee el tamaño del path y lo guardo en la estructura del nuevo proceso
-    nuevo_proceso->path_instrucciones= leer_buffer_string(paquete->buffer);
+    nuevo_proceso->path_instrucciones = leer_buffer_string(paquete->buffer);
+    
 
     // Ahora inicializamos los registros en 0
     inicializar_registros(nuevo_proceso);
@@ -57,16 +58,13 @@ t_proceso_memoria* buscar_proceso(int pid) {
     return proceso_encontrado;
 }
 
-void buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, char* instruccion, int max_longitud_instruccion){
+char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion){
     
     FILE* codigo =fopen(proceso->path_instrucciones , "r");
     fseek(codigo, pc, SEEK_CUR);
-    instruccion = leer_instruccion(codigo, max_longitud_instruccion);
-    if(string_is_empty(instruccion)){
-        //deberia pasarle una instruccion que indique que termino el codigo a ejecutar?
-    }
-
+    char * instruccion = leer_instruccion(codigo, max_longitud_instruccion);
     fclose(codigo);
+    return instruccion;
 }
 
 char* leer_instruccion(FILE* codigo, int max_longitud_instruccion){
@@ -83,6 +81,10 @@ char* leer_instruccion(FILE* codigo, int max_longitud_instruccion){
         i++;
     }
     buffer[i] = '\0';
+    char *ajustado = realloc(buffer, i + 1); //realocacion de memoria para que instruccion sea la longitud real que en archivo
+    if (ajustado != NULL)
+        buffer = ajustado; 
+
     return buffer;
 }
 

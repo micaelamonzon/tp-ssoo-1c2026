@@ -219,8 +219,7 @@ void *atender_cpu(void *arg)
             t_proceso_memoria *proceso = buscar_proceso(pid);
             if (proceso != NULL)
             {
-                char *instruccion = string_new();
-                buscar_sig_instruccion(proceso, pc, instruccion, 30);
+                char *instruccion = buscar_sig_instruccion(proceso, pc, 30);
 
                 if (instruccion == NULL)
                 {
@@ -233,16 +232,19 @@ void *atender_cpu(void *arg)
                     enviar_paquete(paquete_aux, socket_cpu);
 
                     free(instruccion);
+                    log_info(logger, " [KERNEL MEMORY] PID: <%u> - NO Obtuvo instrucción con Path: <%s>",pid, proceso->path_instrucciones);
                     break;
                 }
                 t_paquete *paquete_aux = crear_paquete(SIG_INSTRUCCION);
-                paquete_aux->buffer = crear_buffer(sizeof(char) * string_length(instruccion) + 1);
-                aniadir_paquete_string(paquete_aux, instruccion);
-
+                paquete_aux->buffer = crear_buffer(sizeof(uint32_t) + strlen(instruccion) );
+                aniadir_buffer_string(paquete_aux->buffer, instruccion);
+                log_info(logger, " [KERNEL MEMORY] PID: <%u> - Obtuvo instrucción: <%u> - Instrucción: <%s> Path:<%s>",pid, pc , instruccion, proceso->path_instrucciones);
                 enviar_paquete(paquete_aux, socket_cpu);
 
                 free(instruccion);
+                break;
             }
+            log_info(logger, " [KERNEL MEMORY] NO Obtuvo Proceso PID: <%u>",pid);
             break;
         }
         default:
@@ -389,12 +391,13 @@ void *atender_scheduler(void *arg)
             eliminar_segmento(proc_aux, seg_aux);
             
             break;
-
-        case COMPACTAR:
+        }
+        case COMPACTAR: {
             //TODO sincronizacion
             compactar();
 
             break;
+        }
         case STDIN: {
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
@@ -403,6 +406,9 @@ void *atender_scheduler(void *arg)
 
             escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
+            contenido = leer_buffer_string(paquete->buffer);
+            escribir_en_memoria(dir, contenido, strlen(contenido), lista_data_memory_sticks, &mutex_lista_memory_sticks);
+            
             //Le avisa al KS que ya está
 
             t_paquete* paquete_ok = crear_paquete(OK);
@@ -437,14 +443,19 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             restaurar_proceso(pid);
             break;
-        default:
+        
+        default:{
             break;
         }
-        
+
         }
+        liberar_paquete(paquete);
+        free(contenido);
+        
         }
     sem_post(&finalizar);
     return NULL;
+
 }
 
 

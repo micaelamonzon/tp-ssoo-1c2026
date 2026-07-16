@@ -42,6 +42,7 @@ uint32_t siguiente_pid;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
+pthread_mutex_t mutex_cola_exit;
 
 t_list* cola_new;
 t_list* cola_ready; 
@@ -157,7 +158,6 @@ t_pcb* seleccionar_proceso_cmn();
 
 void notificar_fin_proceso_a_km(uint32_t pid);
 bool comparar_prioridad(void* a, void* b);
-void notificar_muerte_cpu_a_km(int32_t id_cpu);
 //------- BSOD --------
 void* escuchar_kernel_memory(void* arg);
 void ejecutar_BSOD();
