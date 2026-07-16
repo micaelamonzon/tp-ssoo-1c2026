@@ -387,7 +387,7 @@ void *atender_scheduler(void *arg)
                 break;
             }
             crear_hueco(seg_aux->base,(seg_aux->base+seg_aux->tamano)-1);
-            eliminar_mapa_segmentos(pid, id, seg_aux->tamano, seg_aux->base);
+            eliminar_mapa_segmentos(seg_aux->base);
             eliminar_segmento(proc_aux, seg_aux);
             
             break;
@@ -435,6 +435,10 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
 
             suspender_proceso(pid);
+
+            //elimino referencia del segmento en huecos y mapa segmento
+            crear_hueco_proceso_suspendido(pid);
+            eliminar_mapa_segmentos_proceso(pid);
 
             break;
         }

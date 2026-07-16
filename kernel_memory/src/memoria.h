@@ -32,6 +32,7 @@ t_hueco* seleccionar_hueco(uint32_t tamano);
 t_hueco* buscar_hueco(t_list* lista_huecos, uint32_t tamano, f_comparador es_mejor);
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion);
 void crear_hueco(uint32_t base, uint32_t limite);
+void crear_hueco_proceso_suspendido(uint32_t pid);
 void finalizar_programa();
 void compactar();
 bool memoria_esta_compactada();

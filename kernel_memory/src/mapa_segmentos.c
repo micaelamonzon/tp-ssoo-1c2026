@@ -46,12 +46,28 @@ void agregar_mapa_segmentos(uint32_t pid, uint8_t id, uint32_t tamanio, uint32_t
     list_add_sorted(lista_mapa_segmento, seg, comparar_por_base);
     pthread_mutex_unlock(&mutex_mapa_segmentos);
 }
-void eliminar_mapa_segmentos(uint32_t pid, uint8_t id, uint32_t tamanio, uint32_t base){
+void eliminar_mapa_segmentos(uint32_t base){
     int index= buscar_mapa_segmento(base);
 
     pthread_mutex_lock(&mutex_mapa_segmentos);
     list_remove(lista_mapa_segmento, index);
     pthread_mutex_unlock(&mutex_mapa_segmentos);
+}
+
+void eliminar_mapa_segmentos_proceso(uint32_t pid){
+    t_list_iterator* iterador = list_iterator_create(lista_mapa_segmento);
+    t_mapa_segmento *seg=NULL;
+
+    pthread_mutex_lock(&mutex_mapa_segmentos);
+    while(list_iterator_has_next(iterador)){
+        seg = list_iterator_next(iterador);
+        if (seg->pid ==pid){
+            eliminar_mapa_segmentos(seg->base);
+        }
+    }
+    pthread_mutex_unlock(&mutex_mapa_segmentos);
+
+    list_iterator_destroy(iterador);
 }
 
 int buscar_pid_mapa_segmento(uint32_t base){
