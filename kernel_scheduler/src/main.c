@@ -237,25 +237,25 @@ void atender_cpu(int socket, int32_t id_cpu) {
             }
 
             case EXIT: {
-                // el proceso terminó normalmente
                 t_pcb* pcb = cpu->proceso_actual;
+                uint32_t pid = pcb->pid; 
 
                 liberar_mutexes_de_proceso(pcb);
-
-                log_info(logger, "(%d) finalizó su ejecución con motivo de EXIT", pcb->pid);
+                log_info(logger, "(%d) finalizó su ejecución con motivo de EXIT", pid); // usá la variable, no pcb->pid
 
                 cpu->ocupado = false;
                 cpu->proceso_actual = NULL;
                 sem_post(&sem_cpus_libres);
 
                 pcb->estado = EXIT_ESTADO;
-                destruir_pcb(pcb); 
+                destruir_pcb(pcb);
 
-                notificar_fin_proceso_a_km(pcb->pid);
+                notificar_fin_proceso_a_km(pid); 
                 break;
             }
              case SEG_FAULT: {
                 t_pcb* pcb = cpu->proceso_actual;
+                int32_t pid = pcb->pid; 
 
                 liberar_mutexes_de_proceso(pcb);
 
