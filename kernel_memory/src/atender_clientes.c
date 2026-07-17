@@ -238,7 +238,7 @@ void *atender_cpu(void *arg)
                 t_paquete *paquete_aux = crear_paquete(SIG_INSTRUCCION);
                 paquete_aux->buffer = crear_buffer(sizeof(uint32_t) + strlen(instruccion) + 1 );
                 aniadir_buffer_string(paquete_aux->buffer, instruccion);
-                log_info(logger, " [KERNEL MEMORY] PID: <%u> - Obtuvo instrucción: <%u> - Instrucción: <%s> Path:<%s>",pid, pc , instruccion, proceso->path_instrucciones);
+                log_info(logger, "PID: <%u> - Obtuvo instrucción: <%u> - Instrucción: <%s> Path:<%s>",pid, pc , instruccion, proceso->path_instrucciones);
                 free(instruccion);
                 enviar_paquete(paquete_aux, socket_cpu);
 
@@ -460,6 +460,7 @@ void *atender_scheduler(void *arg)
 }
     sem_post(&finalizar);
     return NULL;
+
 }
 
 
