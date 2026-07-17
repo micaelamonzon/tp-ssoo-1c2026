@@ -405,7 +405,7 @@ void *atender_scheduler(void *arg)
             }
             crear_hueco(seg_aux->base,(seg_aux->base+seg_aux->tamano)-1);
             eliminar_mapa_segmentos(seg_aux->base);
-            eliminar_segmento(proc_aux, seg_aux);
+            eliminar_segmento_individual(proc_aux, seg_aux);
             
             break;
         case COMPACTAR: {

@@ -166,8 +166,8 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     pthread_mutex_lock(&mutex_tabla_huecos);
     while(list_iterator_has_next(iterador) && encontrado ==NULL){
         t_hueco* aux = list_iterator_next(iterador);
-        
-        if(aux->base >= direccion && (aux->base + aux->tamanio -1)<=direccion){
+
+        if(aux->base <= direccion && (aux->base + aux->tamanio -1)>=direccion){
             encontrado = aux;
         }
     }

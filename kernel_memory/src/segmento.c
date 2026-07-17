@@ -13,15 +13,23 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
     return;
 }
 
-void eliminar_segmento(t_proceso_memoria* proceso, t_segmento* segmento){
+void eliminar_segmento(t_segmento* segmento){
+    int id = segmento->id;
+    free(segmento);
+
+    log_info(logger, "Segmento Eliminado %u ", id );
+
+}
+
+void eliminar_segmento_individual(t_proceso_memoria* proceso, t_segmento* segmento){
     int id = segmento->id;
     int pid = proceso->pid;
 
     free(segmento);
 
     log_info(logger, "PID: %u- Segmento Eliminado %u ", pid, id );
-
 }
+
 
 // Busca un segmento en una tabla dada según su id
 t_segmento* buscar_segmento (t_list* tabla, uint32_t id){
@@ -57,7 +65,7 @@ void finalizar_proceso(uint32_t pid){
     t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
     while(list_iterator_has_next(iterador)) {
         t_segmento* segmento= list_iterator_next(iterador);
-        eliminar_segmento(proceso, segmento);
+        eliminar_segmento(segmento);
     }
 
     list_iterator_destroy(iterador);
