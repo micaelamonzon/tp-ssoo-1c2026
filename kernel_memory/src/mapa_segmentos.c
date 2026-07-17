@@ -50,8 +50,9 @@ void eliminar_mapa_segmentos(uint32_t base){
     int index= buscar_mapa_segmento(base);
 
     pthread_mutex_lock(&mutex_mapa_segmentos);
-    list_remove(lista_mapa_segmento, index);
+    t_mapa_segmento *seg = list_remove(lista_mapa_segmento, index);
     pthread_mutex_unlock(&mutex_mapa_segmentos);
+    free(seg);
 }
 
 void eliminar_mapa_segmentos_proceso(uint32_t pid){
@@ -72,7 +73,9 @@ void eliminar_mapa_segmentos_proceso(uint32_t pid){
 
 int buscar_pid_mapa_segmento(uint32_t base){
     int index = buscar_mapa_segmento(base);
+    pthread_mutex_lock(&mutex_mapa_segmentos);
     t_mapa_segmento *seg = list_get(lista_mapa_segmento, index);
+    pthread_mutex_unlock(&mutex_mapa_segmentos);
     return seg->pid;
 }
 
