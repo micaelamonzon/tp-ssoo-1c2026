@@ -1615,9 +1615,10 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
     uint8_t es_notif = 0;
+    uint8_t codigo_ok = OK;
 
     paquete->buffer = crear_buffer(sizeof(uint8_t));
-    anadir_a_buffer(paquete->buffer, &ok, sizeof(int8_t));
+    anadir_a_buffer(paquete->buffer, &codigo_ok, sizeof(int8_t));
     enviar_paquete(paquete, socket);
 
     log_info(logger, "Conectado a Kernel Memory.");
