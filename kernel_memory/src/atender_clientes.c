@@ -12,7 +12,6 @@ static void notificar_corrupcion_memoria(t_data_memory_stick* memory_stick) {
     uint8_t error = ERROR;
     anadir_a_buffer(aviso->buffer, &error, sizeof(uint8_t));
     enviar_paquete(aviso, socket_kernel_scheduler);
-    liberar_paquete(aviso);
 
     close(memory_stick->socket);
     free(memory_stick);

@@ -42,7 +42,7 @@ void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano){
         pthread_mutex_lock(&mutex_tabla_huecos);
         hueco->tamanio -= seg_tamano;
         hueco->base += seg_tamano;
-        pthread_mutex_lock(&mutex_tabla_huecos);
+        pthread_mutex_unlock(&mutex_tabla_huecos);
     }   
 }
 
