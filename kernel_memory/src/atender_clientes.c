@@ -447,6 +447,10 @@ void *atender_scheduler(void *arg)
             restaurar_proceso(pid);
             break;
         
+        case FINALIZAR_PROCESO:
+            leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
+            finalizar_proceso(pid);
+            break;
         default:{
             break;
         }
