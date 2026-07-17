@@ -64,11 +64,11 @@ void liberar_paquete(t_paquete* paquete){
 };
 
 //Devuelve el tamaño del paquete
-int tamano_paquete(t_paquete* paquete){
+uint32_t tamano_paquete(t_paquete* paquete){
     if(paquete->buffer){
-      return sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
+      return (uint32_t) sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
     } else {
-        return sizeof(uint8_t);
+        return (uint32_t) sizeof(uint8_t);
     }
 }
 

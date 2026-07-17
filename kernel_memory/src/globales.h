@@ -47,9 +47,11 @@ extern t_list* lista_mapa_segmento;
 extern int socket_kernel_memory;
 extern int socket_kernel_scheduler;
 extern int socket_swap;
+extern int socket_kernel_scheduler_notif;
 
 //Hilos
 extern pthread_t hilo_scheduler;
+extern pthread_t hilo_scheduler_notif;
 extern pthread_t hilo_swap;
 extern pthread_t hilo_clientes;
 

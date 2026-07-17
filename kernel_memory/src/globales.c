@@ -30,9 +30,11 @@ t_list* lista_mapa_segmento;
 int socket_kernel_memory;
 int socket_kernel_scheduler;
 int socket_swap;
+int socket_kernel_scheduler_notif;
 
 //Hilos
 pthread_t hilo_scheduler;
+pthread_t hilo_scheduler_notif;
 pthread_t hilo_swap;
 pthread_t hilo_clientes;
 

@@ -62,6 +62,7 @@ void* atender_kernel_memory(void* args){
         switch (paquete->codigo_operacion)
         {  
         case ENVIO_TAM_MAX: {
+            log_debug(logger, "Se recibio [ENVIO_TAM_MAX]");
             leer_buffer(paquete->buffer, &tam_max_segmento, sizeof(uint16_t));
             log_info(logger, "Se recibió el tamaño máximo de segmento: %u", tam_max_segmento);
             liberar_paquete(paquete);
@@ -140,7 +141,7 @@ void* atender_kernel_memory(void* args){
             break;
         }
         default:
-            log_error(logger, "Llegó un mensaje desconocido del Kernel Memory.");
+            log_error(logger, "Llegó un mensaje desconocido del Kernel Memory. Mensaje: %d", paquete->codigo_operacion);
             liberar_paquete(paquete);
             exit(EXIT_FAILURE);
         }

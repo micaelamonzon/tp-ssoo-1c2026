@@ -448,6 +448,9 @@ void atender_io(int socket, t_tipo_io tipo) {
 }
 
 void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano) {
+    log_info(logger, "[MEM_ALLOC] Iniciando solicitud - PID: %d, Segmento ID: %u, Tamaño solicitado: %u bytes", 
+            pcb->pid, id_segmento, tamano);
+
     while (1) {
         t_paquete* pedido = crear_paquete(CREAR_SEGMENTO);
         pedido->buffer    = crear_buffer(sizeof(uint32_t) * 3);
@@ -456,7 +459,11 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
         anadir_a_buffer(pedido->buffer, &tamano,       sizeof(uint32_t));
         
         pthread_mutex_lock(&mutex_socket_km);
+
+        log_debug(logger, "[MEM_ALLOC] Enviando paquete CREAR_SEGMENTO a Kernel Memory para PID %d...", pcb->pid);
         enviar_paquete(pedido, socket_kernel_memory);
+        log_info(logger, "[MEM_ALLOC] Mensaje enviado exitosamente. Esperando respuesta de Kernel Memory...");
+
         t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
         pthread_mutex_unlock(&mutex_socket_km);
 
@@ -480,7 +487,7 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
  
             case DESALOJAR_PROCESOS:
                 liberar_paquete(respuesta);
-                log_info(logger, "## Inicio de compactación");
+                log_info(logger, "Inicio de compactación");
                 gestionar_compactacion();
                 break;
  
@@ -1607,7 +1614,8 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
 
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
-    uint8_t ok = OK;
+    uint8_t es_notif = 0;
+
     paquete->buffer = crear_buffer(sizeof(uint8_t));
     anadir_a_buffer(paquete->buffer, &ok, sizeof(int8_t));
     enviar_paquete(paquete, socket);
@@ -1617,10 +1625,10 @@ void handshake(int socket) {
 
 void handshake_notif(int socket) {
     t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
-    uint8_t ok = OK;
+
     uint8_t es_notif = 1;
-    paquete->buffer = crear_buffer(sizeof(uint8_t) * 2);
-    anadir_a_buffer(paquete->buffer, &ok, sizeof(uint8_t));
+    paquete->buffer = crear_buffer(sizeof(uint8_t) );
+
     anadir_a_buffer(paquete->buffer, &es_notif, sizeof(uint8_t));
     enviar_paquete(paquete, socket);
 

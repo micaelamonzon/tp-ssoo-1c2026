@@ -41,10 +41,18 @@ void *identificar_clientes(void *args)
         switch (paquete->codigo_operacion)
         {
         case KERNEL_SCHEDULER_HANDSHAKE:
-            socket_kernel_scheduler = socket_cliente;
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
-            
-            pthread_create(&hilo_scheduler, NULL, atender_scheduler, NULL);
+            uint8_t es_notif;
+            leer_buffer(paquete->buffer, &es_notif, sizeof(uint8_t));
+
+            if (es_notif) {
+                socket_kernel_scheduler_notif = socket_cliente;
+                break;
+            } else{
+                socket_kernel_scheduler = socket_cliente;
+            }
+
+            pthread_create(&hilo_scheduler, NULL, atender_scheduler, &socket_cliente);
             pthread_detach(hilo_scheduler);
 
             pthread_mutex_lock(&mutex_contador_clientes);
@@ -52,7 +60,6 @@ void *identificar_clientes(void *args)
             pthread_mutex_unlock(&mutex_contador_clientes);
 
             break;
-
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
@@ -250,7 +257,7 @@ void *atender_cpu(void *arg)
             break;
         }
 
-        
+        liberar_paquete(paquete);
 
         } else {
             log_info(logger, "CPU [%d] desconectada.", id_cpu);
@@ -264,7 +271,7 @@ void *atender_cpu(void *arg)
         }
     }
     
-    // Antes d}e Liberar el Atendedor de Clientes, se libera toda la memoria
+    // Antes de Liberar el Atendedor de Clientes, se libera toda la memoria
 
     sem_post(&finalizar);
     return NULL;
@@ -285,7 +292,7 @@ void* atender_memory_stick(void* args) {
             autodestruccion->buffer = crear_buffer(sizeof(uint8_t));
             anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
 
-            enviar_paquete(autodestruccion, socket_kernel_scheduler);
+            enviar_paquete(autodestruccion, socket_kernel_scheduler_notif);
             
             log_error(logger, "Corrupción de Memoria. Finalizando Sistema.");
             sistema_finalizado = true;
@@ -317,12 +324,13 @@ void* atender_memory_stick(void* args) {
 
 void *atender_scheduler(void *arg)
 {
+    int socket = *(int*) arg;
     while (!sistema_finalizado)
     {   
         //Varios casos utilizan estan mismas variables, así que las defino anteriormente
         uint32_t pid, id, dir, tamano_contenido, tamano;
         char* contenido;
-        t_paquete *paquete = recibir_paquete(socket_kernel_scheduler);
+        t_paquete *paquete = recibir_paquete(socket);
 
         if(paquete==NULL){
             log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
@@ -337,13 +345,15 @@ void *atender_scheduler(void *arg)
             break;
         }
         case CREAR_SEGMENTO: {
+            log_info(logger, "Me llegó solicitud para crear un segmento");
+
             // Paquete con: PID, ID segmento y tamaño
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
 
             //TODO: duda, les tengo que mandar la data denuevo?
-            if(tamano < total_memoria_disponible()){
+            if(tamano > total_memoria_disponible()){
                 t_paquete* nuevo_paquete = crear_paquete(MEMORIA_INSUFICIENTE);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
                 log_error(logger, "No hay memoria suficiente para crear segmento %u  del proceso %u", id, pid);
@@ -369,6 +379,9 @@ void *atender_scheduler(void *arg)
 
             //mod mapa segmentos
             agregar_mapa_segmentos(pid, id, tamano, hueco_disponible->base);
+
+            t_paquete* nuevo_paquete = crear_paquete(OK);
+            enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
 
             log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
 

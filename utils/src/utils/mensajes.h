@@ -33,6 +33,7 @@ typedef enum {
     IO_HANDSHAKE,
     MEMORY_STICK_HANDSHAKE,
     CPU_HANDSHAKE,
+    KERNEL_SCHEDULER_HANDSHAKE_NOTIF,
     //KernelMemory
     ENVIO_MEMORY_STICK,
     ENVIO_TAM_MAX,
@@ -115,7 +116,7 @@ char* leer_buffer_string(t_buffer *buffer);
 
 t_paquete* crear_paquete(t_codigo_operacion codigo);
 void liberar_paquete(t_paquete* paquete);
-int tamano_paquete(t_paquete* paquete);
+uint32_t tamano_paquete(t_paquete* paquete);
 void enviar_paquete(t_paquete* paquete, int socket);
 t_paquete* recibir_paquete(int socket);
 char* extraer_buffer(t_buffer* buffer);
