@@ -11,6 +11,7 @@ pthread_mutex_t mutex_lista_cpus;
 pthread_mutex_t mutex_lista_memory_sticks;
 pthread_mutex_t mutex_lista_procesos;
 pthread_mutex_t mutex_mapa_segmentos;
+pthread_mutex_t mutex_tabla_huecos;
 
 //Semáforos
 sem_t finalizar;

@@ -236,12 +236,12 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 t_paquete *paquete_aux = crear_paquete(SIG_INSTRUCCION);
-                paquete_aux->buffer = crear_buffer(sizeof(uint32_t) + strlen(instruccion) );
+                paquete_aux->buffer = crear_buffer(sizeof(uint32_t) + strlen(instruccion) + 1 );
                 aniadir_buffer_string(paquete_aux->buffer, instruccion);
-                log_info(logger, " [KERNEL MEMORY] PID: <%u> - Obtuvo instrucción: <%u> - Instrucción: <%s> Path:<%s>",pid, pc , instruccion, proceso->path_instrucciones);
+                log_info(logger, "PID: <%u> - Obtuvo instrucción: <%u> - Instrucción: <%s> Path:<%s>",pid, pc , instruccion, proceso->path_instrucciones);
+                free(instruccion);
                 enviar_paquete(paquete_aux, socket_cpu);
 
-                free(instruccion);
                 break;
             }
             log_info(logger, " [KERNEL MEMORY] NO Obtuvo Proceso PID: <%u>",pid);
@@ -387,11 +387,10 @@ void *atender_scheduler(void *arg)
                 break;
             }
             crear_hueco(seg_aux->base,(seg_aux->base+seg_aux->tamano)-1);
-            eliminar_mapa_segmentos(pid, id, seg_aux->tamano, seg_aux->base);
+            eliminar_mapa_segmentos(seg_aux->base);
             eliminar_segmento(proc_aux, seg_aux);
             
             break;
-        }
         case COMPACTAR: {
             //TODO sincronizacion
             compactar();
@@ -437,6 +436,10 @@ void *atender_scheduler(void *arg)
 
             suspender_proceso(pid);
 
+            //elimino referencia del segmento en huecos y mapa segmento
+            crear_hueco_proceso_suspendido(pid);
+            eliminar_mapa_segmentos_proceso(pid);
+
             break;
         }
         case DESUSP_PROCESO: // TODO
@@ -450,9 +453,11 @@ void *atender_scheduler(void *arg)
 
         }
         liberar_paquete(paquete);
-        free(contenido);
         
         }
+    
+
+}
     sem_post(&finalizar);
     return NULL;
 

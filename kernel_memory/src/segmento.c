@@ -3,6 +3,7 @@
 void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
     t_segmento* nuevo_segmento = malloc(sizeof(t_segmento));
     nuevo_segmento->id = id;
+    nuevo_segmento->ubicacion= MEMORIA; 
     nuevo_segmento->tamano = tamano; 
     t_proceso_memoria* proceso= buscar_proceso(pid);
     list_add(proceso->tabla_de_segmentos,nuevo_segmento);
@@ -73,7 +74,7 @@ void finalizar_proceso(uint32_t pid){
     free(proceso);
 
     log_info(logger, "Finalizó el proceso %u.", pid);
-} //TODO probar
+}
 
 
 

@@ -1,23 +1,23 @@
 #include "memoria.h"
 
-static pthread_mutex_t mutex_tabla_huecos;
-static pthread_mutex_t mutex_tabla_memory_stick;
-
 void inicializar_memoria(){
     lista_data_memory_sticks = list_create();
     lista_huecos = list_create();
     inicializar_lista_proceso();
     pthread_mutex_init(&mutex_tabla_huecos, NULL);
-    pthread_mutex_init(&mutex_tabla_memory_stick, NULL);
 }
 
 static int sumar_tamanios(t_list* lista) {
     int total = 0;
     t_list_iterator* iterador = list_iterator_create(lista);
+
+    pthread_mutex_lock(&mutex_tabla_huecos);
     while (list_iterator_has_next(iterador)) {
         t_hueco* aux = list_iterator_next(iterador);
         total += aux->tamanio;
     }
+    pthread_mutex_unlock(&mutex_tabla_huecos);
+
     list_iterator_destroy(iterador);
     return total;
 }
@@ -93,33 +93,55 @@ void crear_hueco(uint32_t base, uint32_t limite){
 
     t_hueco* hueco_anterior = NULL, *hueco_posterior =NULL;
     hueco_anterior = encontrar_hueco_libre_en_direccion(base-1);
-    hueco_posterior = encontrar_hueco_libre_en_direccion(limite-1);
+    hueco_posterior = encontrar_hueco_libre_en_direccion(limite+1);
     
     if(hueco_anterior && hueco_posterior==NULL){
+        pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_anterior->tamanio = limite - hueco_anterior->base + 1;
+        pthread_mutex_unlock(&mutex_tabla_huecos);
 
     } else if(hueco_anterior==NULL && hueco_posterior){
+        pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_posterior->base = base;
+        pthread_mutex_unlock(&mutex_tabla_huecos);
 
     } else if(hueco_anterior && hueco_posterior){
-        hueco_posterior->base = hueco_anterior->base;
-        //TODO: checkear si hay que meterle un mutex lol
 
+        pthread_mutex_lock(&mutex_tabla_huecos);
+        hueco_posterior->base = hueco_anterior->base;
+        pthread_mutex_unlock(&mutex_tabla_huecos);
+
+        pthread_mutex_lock(&mutex_tabla_huecos);
         list_remove_element(lista_huecos,hueco_anterior);
+        pthread_mutex_unlock(&mutex_tabla_huecos);
+        
         free(hueco_anterior);
 
     } else {
         t_hueco* nuevo_hueco = malloc(sizeof(t_hueco));
         nuevo_hueco->base = base;
         nuevo_hueco->tamanio = limite - base + 1;
+
+        pthread_mutex_lock(&mutex_tabla_huecos);
         list_add(lista_huecos, nuevo_hueco);
+        pthread_mutex_unlock(&mutex_tabla_huecos);
     } 
-        // TODO PROBARLO
     }
+
+void crear_hueco_proceso_suspendido(uint32_t pid){
+    t_proceso_memoria* proceso= buscar_proceso(pid);
+    t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
+    t_segmento* aux = list_iterator_next(iterador);
+    
+    while(list_iterator_has_next(iterador)){
+        crear_hueco(aux->base, aux->base+aux->tamano);
+    }
+}
 
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     t_list_iterator* iterador = list_iterator_create(lista_huecos);
     t_hueco* encontrado = NULL;
+    pthread_mutex_lock(&mutex_tabla_huecos);
     while(list_iterator_has_next(iterador) && encontrado ==NULL){
         t_hueco* aux = list_iterator_next(iterador);
         
@@ -127,6 +149,8 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
             encontrado = aux;
         }
     }
+    pthread_mutex_unlock(&mutex_tabla_huecos);
+
     list_iterator_destroy(iterador);
     return encontrado;
 }
@@ -195,7 +219,7 @@ void restaurar_proceso(int pid){
         }
 
         list_iterator_destroy(iterador);
-        log_info(logger, "Se suspendió el proceso correctamente"); 
+        log_info(logger, "Se desuspendió el proceso correctamente"); 
     }
 
 }
@@ -264,7 +288,7 @@ char* leer_bloque_swap(uint32_t nro_bloque){
     uint32_t nuevo_nro_bloque;
     t_paquete* lectura = recibir_paquete(socket_swap);
     leer_buffer(lectura->buffer, &nuevo_nro_bloque, sizeof(uint32_t));
-    leer_buffer_string(lectura->buffer, &contenido);
+    contenido = leer_buffer_string(lectura->buffer);
 
     return contenido;
 }

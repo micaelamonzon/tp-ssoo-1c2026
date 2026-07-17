@@ -38,10 +38,9 @@ char* leer_buffer_string(t_buffer *buffer){
 
 // Añade un char* al buffer y calcula por sí mismo su largo
 void aniadir_buffer_string(t_buffer* buffer, char* cadena){
-    uint32_t longitud= strlen(cadena);
+    uint32_t longitud = strlen(cadena) + 1; // Strlen no cuenta el centinela final
     anadir_a_buffer(buffer, &longitud, sizeof(uint32_t));
     anadir_a_buffer(buffer, cadena, longitud);
-    free(cadena);
 };
 
 // Guarda size bytes del principio del buffer en la dirección data y avanza el offset
