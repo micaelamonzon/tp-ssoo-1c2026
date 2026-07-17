@@ -48,11 +48,11 @@ typedef struct {
 
 void anadir_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros);
-int tamano_buffer_registros();
+uint32_t tamano_buffer_registros();
 
 t_list* leer_paquete_tabla_segmentos(t_paquete *paquete);
 void anadir_paquete_tabla_segmentos(t_paquete *paquete, t_list *tabla_segmentos);
-int tamanio_segmento();
+uint32_t tamanio_segmento();
 
 void liberar_tabla_segmentos(t_list** tabla_segmentos);
 t_paquete* crear_paquete_con_pid(t_codigo_operacion codigo_operacion, uint32_t pid);

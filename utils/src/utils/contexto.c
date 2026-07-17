@@ -1,11 +1,11 @@
 #include "contexto.h"
 
-int tamano_buffer_registros(){
-    return sizeof(uint32_t)*7+sizeof(uint8_t)*4;
+uint32_t tamano_buffer_registros(){
+    return (uint32_t) sizeof(uint32_t)*7 + sizeof(uint8_t)*4;
 }
 
-int tamanio_segmento(){
-    return sizeof(uint8_t)*2+sizeof(uint32_t)*2;
+uint32_t tamanio_segmento(){
+    return (uint32_t) sizeof(uint8_t)+ sizeof(t_ubicacion) +sizeof(uint32_t)*2;
 }
 
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros){

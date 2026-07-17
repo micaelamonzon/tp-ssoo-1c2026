@@ -130,8 +130,8 @@ void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* paquete){
     pthread_mutex_unlock(&mutex_lista_procesos);
 }
 
-int tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso){
-    return list_size(proceso->tabla_de_segmentos)*tamanio_segmento();
+uint32_t tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso){
+    return (uint32_t) list_size(proceso->tabla_de_segmentos)*tamanio_segmento();
 }
 
 void suspender_proceso(int pid){

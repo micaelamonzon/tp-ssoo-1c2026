@@ -182,7 +182,7 @@ void *atender_cpu(void *arg)
             t_proceso_memoria *proceso = buscar_proceso(pid);
             
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
-            paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso));
+            paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
             anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             enviar_paquete(paquete_aux, socket_cpu);
