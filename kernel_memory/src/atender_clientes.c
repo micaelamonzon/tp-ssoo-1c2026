@@ -101,6 +101,7 @@ void *identificar_clientes(void *args)
             // Socket
             nuevo_m_s->socket = socket_cliente;
             // total_memoria +=nuevo_m_s->tamano;
+            crear_hueco(total_memoria(),total_memoria() + nuevo_m_s->tamano -1 );
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
 
@@ -187,14 +188,15 @@ void *atender_cpu(void *arg)
             uint32_t pid;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             t_proceso_memoria *proceso = buscar_proceso(pid);
-            
+            log_info(logger, "Se solicita el contexto del proceso %d", pid);
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
+            log_info(logger, "Enviando Contexto del proceso");
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
             anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             enviar_paquete(paquete_aux, socket_cpu);
 
-            log_info(logger, "[KERNEL MEMORY] Se envio el contexto del proceso %u",pid);
+            log_info(logger, "Se envio el contexto del proceso %u",pid);
             // TODO PRueba
             break;
         }
@@ -204,7 +206,7 @@ void *atender_cpu(void *arg)
             t_proceso_memoria *proceso = buscar_proceso(pid);
 
             actualizar_contexto(proceso, paquete);
-            log_info(logger, "[KERNEL MEMORY] Se actualizo el contexto del proceso %u",pid);
+            log_info(logger, "Se actualizo el contexto del proceso %u",pid);
 
             /*Se confirma a la CPU que el contexto ya quedó guardado. Si no se confirmara,
             la CPU podría avisarle al Kernel Scheduler que el proceso está libre (por otro
@@ -335,6 +337,7 @@ void *atender_scheduler(void *arg)
         if(paquete==NULL){
             log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
             sem_post(&esperar_ks);
+            return NULL;
         } else {
         switch (paquete->codigo_operacion)
         {
@@ -373,12 +376,14 @@ void *atender_scheduler(void *arg)
                 break;
             }
 
-            //Lo ocupa si hay
-            ocupar_hueco(hueco_disponible, tamano);
-            crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
 
+            crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
+            
             //mod mapa segmentos
             agregar_mapa_segmentos(pid, id, tamano, hueco_disponible->base);
+
+            //Lo ocupa si hay
+            ocupar_hueco(hueco_disponible, tamano);
 
             t_paquete* nuevo_paquete = crear_paquete(OK);
             enviar_paquete(nuevo_paquete, socket_kernel_scheduler);

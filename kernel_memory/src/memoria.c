@@ -7,27 +7,49 @@ void inicializar_memoria(){
     pthread_mutex_init(&mutex_tabla_huecos, NULL);
 }
 
-static int sumar_tamanios(t_list* lista) {
+int sumar_tamanios_huecos(t_list* lista, pthread_mutex_t* mutex) {
     int total = 0;
     t_list_iterator* iterador = list_iterator_create(lista);
 
-    pthread_mutex_lock(&mutex_tabla_huecos);
+    pthread_mutex_lock(mutex);
     while (list_iterator_has_next(iterador)) {
         t_hueco* aux = list_iterator_next(iterador);
         total += aux->tamanio;
     }
-    pthread_mutex_unlock(&mutex_tabla_huecos);
+    pthread_mutex_unlock(mutex);
 
     list_iterator_destroy(iterador);
     return total;
 }
 
-int total_memoria(t_list* lista_memoria) {
-    return sumar_tamanios(lista_memoria);
+int sumar_tamanios_memoria(t_list* lista, pthread_mutex_t* mutex) {
+    int total = 0;
+    t_list_iterator* iterador = list_iterator_create(lista);
+
+    pthread_mutex_lock(mutex);
+    while (list_iterator_has_next(iterador)) {
+        t_memory_stick* aux = list_iterator_next(iterador);
+        total += aux->tamanio;
+    }
+    pthread_mutex_unlock(mutex);
+
+    list_iterator_destroy(iterador);
+    return total;
 }
 
-int total_memoria_disponible(t_list* lista_huecos) {
-    return sumar_tamanios(lista_huecos);
+int total_memoria() {
+
+    return sumar_tamanios_memoria(lista_data_memory_sticks, &mutex_lista_memory_sticks);
+}
+
+
+int total_memoria_disponible() {
+    if(!(list_size(lista_huecos))){
+        printf("No hay Huecos disponibles, entonces no hay memoria\n");
+        return 0;
+    }
+    printf("Hay %d huecos disponibles\n", list_size(lista_huecos));
+    return sumar_tamanios_huecos(lista_huecos,  &mutex_tabla_huecos);
 }
 
 void ocupar_hueco(t_hueco* hueco, uint32_t seg_tamano){

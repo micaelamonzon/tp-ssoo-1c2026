@@ -23,7 +23,7 @@ typedef struct {
 
 typedef bool (*f_comparador)(t_hueco*, t_hueco*);
 
-int total_memoria(t_list* lista_memoria);
+int total_memoria();
 int total_memoria_disponible();
 void inicializar_memoria();
 
@@ -36,6 +36,8 @@ void crear_hueco_proceso_suspendido(uint32_t pid);
 void finalizar_programa();
 void compactar();
 bool memoria_esta_compactada();
+int sumar_tamanios_huecos(t_list* lista, pthread_mutex_t* mutex);
+int sumar_tamanios_memoria(t_list* lista, pthread_mutex_t* mutex);
 
 // Desuspension de Procesos
 void restaurar_proceso(int pid);

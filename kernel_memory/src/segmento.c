@@ -5,6 +5,7 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
     nuevo_segmento->id = id;
     nuevo_segmento->ubicacion= MEMORIA; 
     nuevo_segmento->tamano = tamano; 
+    nuevo_segmento->base = base;
     t_proceso_memoria* proceso= buscar_proceso(pid);
     list_add(proceso->tabla_de_segmentos,nuevo_segmento);
 
@@ -13,10 +14,12 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
 }
 
 void eliminar_segmento(t_proceso_memoria* proceso, t_segmento* segmento){
-    list_remove_element(proceso->tabla_de_segmentos, segmento);
+    int id = segmento->id;
+    int pid = proceso->pid;
+
     free(segmento);
 
-    log_info(logger, "PID: %u- Segmento Eliminado %u ", proceso->pid, segmento->id);
+    log_info(logger, "PID: %u- Segmento Eliminado %u ", pid, id );
 
 }
 
@@ -58,7 +61,9 @@ void finalizar_proceso(uint32_t pid){
     }
 
     list_iterator_destroy(iterador);
-    list_destroy_and_destroy_elements(proceso->tabla_de_segmentos, free);
+
+    list_clean(proceso->tabla_de_segmentos);
+    list_destroy(proceso->tabla_de_segmentos);
 
     //Libero path 
     free(proceso->path_instrucciones);
