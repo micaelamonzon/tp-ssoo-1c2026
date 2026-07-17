@@ -103,6 +103,8 @@ typedef struct {
     int socket;
     t_tipo_io tipo;
     bool ocupada;
+    t_paquete* respuesta_pendiente; 
+    sem_t sem_respuesta;
 } t_io;
 
 typedef struct {

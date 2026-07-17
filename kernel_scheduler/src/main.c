@@ -433,18 +433,34 @@ void atender_io(int socket, t_tipo_io tipo) {
                    (tipo == IO_STDIN) ? "STDIN" : "STDOUT";
     log_info(logger, " IO tipo %s lista", nombre);
 
-    // Bloqueamos esperando cualquier mensaje
-    // Si la IO se desconecta, recibir_paquete devuelve NULL
-    t_paquete* paquete = recibir_paquete(socket);
-    // paquete == NULL significa desconexión
-    log_error(logger, "IO tipo %s se desconectó", nombre);
-
+    while (1) {
+        t_paquete* paquete = recibir_paquete(socket);
+        if (paquete == NULL) {
+            // desconexion real de la IO
+            log_error(logger, "IO tipo %s se desconectó", nombre);
+            break;
+        }
+ 
+        switch (paquete->codigo_operacion) {
+            case IO_FINALIZADA:
+                io->respuesta_pendiente = paquete;
+                sem_post(&io->sem_respuesta);
+                break;
+            default:
+                log_error(logger, "Mensaje desconocido de IO tipo %s (codigo %d)", nombre, paquete->codigo_operacion);
+                liberar_paquete(paquete);
+                break;
+        }
+    }
+ 
     pthread_mutex_lock(&mutex_lista_ios);
     list_remove_element(lista_ios, io);
     pthread_mutex_unlock(&mutex_lista_ios);
-
+ 
     close(socket);
-    free(io);
+ 
+    io->respuesta_pendiente = NULL;
+    sem_post(&io->sem_respuesta);
 }
 
 void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano) {
@@ -1289,7 +1305,7 @@ bool comparar_prioridad(void* a, void* b) {
     return pcb_a->prioridad < pcb_b->prioridad;
 }
 
-void gestionar_compactacion() {
+void gestionar_compactacion(t_cpu* cpu_solicitante) {
     pthread_mutex_lock(&mutex_compactacion);
     compactacion_en_curso = true;
     pthread_mutex_unlock(&mutex_compactacion);
@@ -1300,6 +1316,8 @@ void gestionar_compactacion() {
 
     for (int i = 0; i < list_size(lista_cpus); i++) {
         t_cpu* cpu = list_get(lista_cpus, i);
+        if (cpu == cpu_solicitante) continue;
+
         if (cpu->ocupado && cpu->proceso_actual != NULL) {
             cpus_ocupadas_al_compactar++;
 
@@ -1466,8 +1484,14 @@ void* esperar_fin_io(void* arg) {
     free(args);
 
     // espero q IO diga que terminó
-    t_paquete* respuesta = recibir_paquete(io->socket);
-    if (respuesta != NULL) liberar_paquete(respuesta);
+    sem_wait(&io->sem_respuesta);
+    t_paquete* respuesta = io->respuesta_pendiente;
+    io->respuesta_pendiente = NULL;
+    if (respuesta == NULL) {
+        log_error(logger, "(%d) La IO se desconectó mientras se esperaba el fin de la IO", pcb->pid);
+    } else {
+        liberar_paquete(respuesta);
+    }
 
     t_resultado_desbloqueo resultado = desbloquear_proceso(pcb);
     if (resultado == DESBLOQUEO_A_READY) {
@@ -1479,6 +1503,7 @@ void* esperar_fin_io(void* arg) {
     io->ocupada = false;
 
     return NULL;
+
 
 }
 
@@ -1528,8 +1553,16 @@ void* esperar_fin_io_stdin(void* arg) {
     uint32_t tam = args->tamano;
     free(args);
 
-    // recibo contenido de  
-    t_paquete* respuesta_io = recibir_paquete(io->socket);
+    sem_wait(&io->sem_respuesta);
+    t_paquete* respuesta_io = io->respuesta_pendiente;
+    io->respuesta_pendiente = NULL;
+
+    if (respuesta_io == NULL) {
+        log_error(logger, "(%d) La IO STDIN se desconectó antes de responder", pcb->pid);
+        io->ocupada = false;
+        return NULL;
+    }
+
     uint32_t pid;
     char* contenido = malloc(tam);
     leer_buffer(respuesta_io->buffer, &pid,      sizeof(uint32_t));
@@ -1615,10 +1648,9 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
 void handshake(int socket) {
     t_paquete* paquete = crear_paquete(KERNEL_SCHEDULER_HANDSHAKE);
     uint8_t es_notif = 0;
-    uint8_t codigo_ok = OK;
 
     paquete->buffer = crear_buffer(sizeof(uint8_t));
-    anadir_a_buffer(paquete->buffer, &codigo_ok, sizeof(int8_t));
+    anadir_a_buffer(paquete->buffer, &es_notif, sizeof(uint8_t));
     enviar_paquete(paquete, socket);
 
     log_info(logger, "Conectado a Kernel Memory.");

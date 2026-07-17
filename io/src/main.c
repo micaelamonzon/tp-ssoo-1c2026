@@ -155,7 +155,7 @@ void ejecutar_stdin(t_paquete* paquete) {
     log_info(logger, "PID: %d - Ingrese %d caracteres:", pid, tamanio);
 
     // Leemos del teclado
-    char* entrada = malloc(tamanio + 1);
+    char* entrada = malloc(tamanio + 2);
     fgets(entrada, tamanio + 2, stdin); // +2 para el \n y el \0
     uint32_t leido = strlen(entrada);
 
