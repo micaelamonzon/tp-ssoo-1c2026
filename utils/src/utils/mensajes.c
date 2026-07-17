@@ -30,9 +30,8 @@ void anadir_a_buffer(t_buffer *buffer, void *data, uint32_t size){
 char* leer_buffer_string(t_buffer *buffer){
     uint32_t longitud;
     leer_buffer(buffer, &longitud, sizeof(uint32_t));
-    char *cadena = malloc(longitud + 1);
+    char *cadena = malloc(longitud);
     leer_buffer(buffer, cadena, longitud);
-    cadena[longitud] = '\0';
     return cadena;
 };
 
@@ -68,7 +67,7 @@ uint32_t tamano_paquete(t_paquete* paquete){
     if(paquete->buffer){
       return (uint32_t) sizeof(uint8_t) + sizeof(uint32_t) + paquete->buffer->size; // Tamaño es igual al tamaño del codigo + tamaño del int que indica el tamaño del buffer + el tamaño de lo guardado en el buffer
     } else {
-        return (uint32_t) sizeof(uint8_t);
+        return (uint32_t) sizeof(uint8_t) + sizeof(uint32_t);
     }
 }
 
@@ -89,6 +88,9 @@ void enviar_paquete(t_paquete* paquete, int socket) {
         offset += sizeof(uint32_t);
         //Contenido del buffer
         memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);        
+    } else {
+        uint32_t buffer_vacio = 0;
+        memcpy(a_enviar + offset, &buffer_vacio, sizeof(uint32_t));
     }
 
     send(socket, a_enviar, total, 0);
@@ -109,15 +111,18 @@ t_paquete* recibir_paquete(int socket) {
         return NULL;
     }
 
-    t_buffer* buffer = crear_buffer(size);
-
-    if (size > 0 && recv(socket, buffer->stream, size, MSG_WAITALL) <= 0) {
-        destruir_buffer(buffer);
-        return NULL;
-    }
-
     t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
-    paquete->buffer = buffer; 
+
+    if(size){
+        t_buffer* buffer = crear_buffer(size);
+
+        if (size > 0 && recv(socket, buffer->stream, size, MSG_WAITALL) <= 0) {
+            destruir_buffer(buffer);
+            return NULL;
+        }      
+        
+        paquete->buffer = buffer;   
+    }
 
     return paquete;
 }

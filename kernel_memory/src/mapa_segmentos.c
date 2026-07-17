@@ -1,7 +1,7 @@
 #include "mapa_segmentos.h"
 
 void inicializar_mapa_segmentos(){
-    lista_data_memory_sticks = list_create();
+    lista_mapa_segmento = list_create();
     pthread_mutex_init(&mutex_mapa_segmentos, NULL);
 }
 
