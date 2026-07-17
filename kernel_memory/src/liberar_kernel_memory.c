@@ -32,9 +32,14 @@ void liberar_procesos(){
 }
 
 void liberar_estructuras_memoria(){
+    pthread_mutex_lock(&mutex_tabla_huecos);
     list_destroy_and_destroy_elements(lista_huecos, free);
+    pthread_mutex_unlock(&mutex_tabla_huecos);
     pthread_mutex_destroy(&mutex_tabla_huecos);
+
+    pthread_mutex_lock(&mutex_mapa_segmentos);
     list_destroy_and_destroy_elements(lista_mapa_segmento, free);
+    pthread_mutex_unlock(&mutex_mapa_segmentos);
     pthread_mutex_destroy(&mutex_mapa_segmentos);
 }
 
