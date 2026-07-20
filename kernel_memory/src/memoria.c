@@ -134,7 +134,7 @@ void crear_hueco(uint32_t base, uint32_t limite){
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
         pthread_mutex_lock(&mutex_tabla_huecos);
-        list_remove_element(lista_huecos,hueco_anterior);
+        list_(lista_huecos,hueco_anterior);
         pthread_mutex_unlock(&mutex_tabla_huecos);
         
         free(hueco_anterior);
@@ -167,7 +167,7 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
     while(list_iterator_has_next(iterador) && encontrado ==NULL){
         t_hueco* aux = list_iterator_next(iterador);
 
-        if(aux->base <= direccion && (aux->base + aux->tamanio -1)>=direccion){
+        if(aux->base <= direccion && (aux->base + aux->tamanio )>=direccion){
             encontrado = aux;
         }
     }
