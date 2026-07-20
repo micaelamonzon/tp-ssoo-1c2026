@@ -61,7 +61,7 @@ t_segmento* buscar_segmento_por_direccion(t_list* tabla_de_segmentos, uint32_t d
 void finalizar_proceso(void* ptr){
     t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
     // Libero Tabla de Segmentos
-    list_clean_and_destroy_elements(proceso->tabla_de_segmentos, free);
+    list_destroy_and_destroy_elements(proceso->tabla_de_segmentos, free);
 
     //Libero path 
     free(proceso->path_instrucciones);
