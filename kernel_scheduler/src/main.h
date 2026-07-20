@@ -117,6 +117,34 @@ typedef struct {
 t_list* lista_ios;
 pthread_mutex_t mutex_lista_ios;
 
+// ----- PEDIDOS DE IO PENDIENTES -----
+// Cuando todas las IO de un tipo están ocupadas, el pedido NO se descarta:
+// se encola acá y se despacha apenas se libera una IO de ese tipo
+// (al finalizar otra IO, o al conectarse una nueva).
+typedef struct {
+    t_pcb* pcb;
+    uint32_t tiempo_ms;
+} t_pedido_sleep;
+
+typedef struct {
+    t_pcb* pcb;
+    uint32_t direccion; // fisica
+    uint32_t tamano;
+} t_pedido_stdin;
+
+typedef struct {
+    t_pcb* pcb;
+    uint32_t tamanio;
+    void* contenido; // bytes ya leídos desde Kernel Memory, listos para imprimir
+} t_pedido_stdout;
+
+t_list* cola_sleep_pendientes;
+t_list* cola_stdin_pendientes;
+t_list* cola_stdout_pendientes;
+pthread_mutex_t mutex_cola_sleep_pendientes;
+pthread_mutex_t mutex_cola_stdin_pendientes;
+pthread_mutex_t mutex_cola_stdout_pendientes;
+
 t_list* lista_mutex;
 pthread_mutex_t mutex_lista_mutex;
 
@@ -140,7 +168,7 @@ void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
 void* planificador_largo_plazo(void* arg);
-void gestionar_compactacion();
+void gestionar_compactacion(t_cpu* cpu_solicitante);
 void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t tamano);
 void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento);
 
@@ -157,6 +185,12 @@ void* timer_quantum(void* arg);
 void agregar_a_ready(t_pcb* pcb);
 void verificar_desalojo_por_prioridad(t_pcb* pcb_nuevo);
 t_pcb* seleccionar_proceso_cmn();
+
+// syscalls que no bloquean al proceso (INIT_PROC, MUTEX_CREATE,
+// MUTEX_UNLOCK, MUTEX_LOCK exitoso): liberan la CPU y reencolan
+// el proceso en READY para que compita en el corto plazo, en vez
+// de forzarlo de nuevo a la misma CPU.
+void liberar_cpu_y_reencolar(t_pcb* pcb, t_cpu* cpu);
 
 void notificar_fin_proceso_a_km(uint32_t pid);
 bool comparar_prioridad(void* a, void* b);
@@ -185,6 +219,15 @@ void* esperar_fin_io(void* arg);
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano);
 void* esperar_fin_io_stdin(void* arg);
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio);
+
+// Cuando no hay IO libre, el pedido se encola en vez de perderse.
+// Estas funciones intentan destrabar la cola correspondiente apenas
+// hay una IO de ese tipo disponible (se llaman al encolar un pedido
+// nuevo y también cuando una IO termina o se conecta una nueva).
+void intentar_despachar_io(t_tipo_io tipo);
+void intentar_despachar_sleep(void);
+void intentar_despachar_stdin(void);
+void intentar_despachar_stdout(void);
 
 void handshake(int socket);
 void handshake_notif(int socket);

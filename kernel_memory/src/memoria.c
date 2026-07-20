@@ -151,13 +151,15 @@ void crear_hueco(uint32_t base, uint32_t limite){
     }
 
 void crear_hueco_proceso_suspendido(uint32_t pid){
-    t_proceso_memoria* proceso= buscar_proceso(pid);
+    t_proceso_memoria* proceso = buscar_proceso(pid);
+    if (proceso == NULL) return; // defensivo, por si hay una condición de carrera
+
     t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
-    t_segmento* aux = list_iterator_next(iterador);
-    
-    while(list_iterator_has_next(iterador)){
-        crear_hueco(aux->base, aux->base+aux->tamano);
+    while (list_iterator_has_next(iterador)) {
+        t_segmento* aux = list_iterator_next(iterador);
+        crear_hueco(aux->base, aux->base + aux->tamano);
     }
+    list_iterator_destroy(iterador); // también te faltaba liberar el iterador
 }
 
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
