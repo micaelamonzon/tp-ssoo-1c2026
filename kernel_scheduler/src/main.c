@@ -1259,7 +1259,6 @@ void* escuchar_kernel_memory(void* arg) {
                 enviar_paquete(respuesta, socket_kernel_memory);
                 pthread_mutex_unlock(&mutex_socket_km);
 
-                liberar_paquete(respuesta);
                 break;
             }
             case OK:{
@@ -1676,8 +1675,6 @@ void notificar_fin_proceso_a_km(uint32_t pid) {
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(paquete, socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
-
-    liberar_paquete(paquete);
 
     sem_post(&sem_memoria_disponible);
 }
