@@ -134,7 +134,7 @@ void crear_hueco(uint32_t base, uint32_t limite){
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
         pthread_mutex_lock(&mutex_tabla_huecos);
-        list_(lista_huecos,hueco_anterior);
+        list_remove_element(lista_huecos, hueco_anterior);
         pthread_mutex_unlock(&mutex_tabla_huecos);
         
         free(hueco_anterior);

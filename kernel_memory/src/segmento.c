@@ -58,20 +58,10 @@ t_segmento* buscar_segmento_por_direccion(t_list* tabla_de_segmentos, uint32_t d
     return segmento_encontrado;
 }
 
-void finalizar_proceso(uint32_t pid){
-    t_proceso_memoria* proceso = buscar_proceso(pid);
-
+void finalizar_proceso(void* ptr){
+    t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
     // Libero Tabla de Segmentos
-    t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
-    while(list_iterator_has_next(iterador)) {
-        t_segmento* segmento= list_iterator_next(iterador);
-        eliminar_segmento(segmento);
-    }
-
-    list_iterator_destroy(iterador);
-
-    list_clean(proceso->tabla_de_segmentos);
-    list_destroy(proceso->tabla_de_segmentos);
+    list_clean_and_destroy_elements(proceso->tabla_de_segmentos, free);
 
     //Libero path 
     free(proceso->path_instrucciones);
@@ -80,13 +70,9 @@ void finalizar_proceso(uint32_t pid){
     free(proceso->registros);
 
     //Libero proceso en si
-    
-    pthread_mutex_lock(&mutex_lista_procesos);
-    list_remove_element(lista_procesos,proceso);
-    pthread_mutex_unlock(&mutex_lista_procesos);
     free(proceso);
 
-    log_info(logger, "Finalizó el proceso %u.", pid);
+    log_info(logger, "Finalizó el proceso %u.", proceso->pid);
 }
 
 

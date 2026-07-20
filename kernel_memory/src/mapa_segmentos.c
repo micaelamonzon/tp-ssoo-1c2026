@@ -33,7 +33,7 @@ static int buscar_mapa_segmento(uint32_t base){
 void modificar_mapa_segmentos(uint32_t pid, uint8_t id, uint32_t base){
     int index= buscar_mapa_segmento(base);
     if (index==-1){
-        log_error(logger, "no se encontro el segmento %u en mapa segmento para modificar su base");
+        log_error(logger, "no se encontro el segmento %u en mapa segmento para modificar su base",id);
         return;
     }
     pthread_mutex_lock(&mutex_mapa_segmentos);
@@ -57,7 +57,7 @@ void eliminar_mapa_segmentos(uint32_t base){
     int index= buscar_mapa_segmento(base);
 
     if (index==-1){
-        log_error(logger, "no se encontro el segmento %u en mapa segmento para eliminarlo");
+        log_error(logger, "no se encontro el segmento con base %u en mapa segmento para eliminarlo", base);
         return;
     }
 
@@ -88,8 +88,8 @@ void eliminar_mapa_segmentos_proceso(uint32_t pid){
 int buscar_pid_mapa_segmento(uint32_t base){
     int index = buscar_mapa_segmento(base);
     if (index==-1){
-        log_error(logger, "no se encontro el segmento %u en mapa segmento");
-        return;
+        log_error(logger, "no se encontro el segmento con base %u en mapa segmento", base);
+        return -1;
     }
     pthread_mutex_lock(&mutex_mapa_segmentos);
     t_mapa_segmento *seg = list_get(lista_mapa_segmento, index);

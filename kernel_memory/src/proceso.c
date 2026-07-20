@@ -67,6 +67,21 @@ t_proceso_memoria* buscar_proceso(int pid) {
     return proceso_encontrado;
 }
 
+int buscar_indice_proceso(int pid){
+    t_list_iterator* iterador=list_iterator_create(lista_procesos);
+    
+    while (list_iterator_has_next(iterador)){
+        t_proceso_memoria* proceso= list_iterator_next(iterador);
+        if(proceso->pid==pid){
+            int indice = list_iterator_index(iterador);
+            list_iterator_destroy(iterador);
+            return indice;
+        }
+    }
+    list_iterator_destroy(iterador);
+    return -1;
+}
+
 char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion){
     
     FILE* codigo = fopen(proceso->path_instrucciones , "r");
