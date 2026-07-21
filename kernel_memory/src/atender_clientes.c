@@ -157,7 +157,7 @@ void *identificar_clientes(void *args)
             break;
         }
 
-        
+        liberar_paquete(paquete); // faltaba: el paquete del handshake nunca se liberaba (leak reportado por Valgrind)
 
     }
 
@@ -452,18 +452,21 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
 
             suspender_proceso(pid);
-
-            //elimino referencia del segmento en huecos y mapa segmento
             crear_hueco_proceso_suspendido(pid);
             eliminar_mapa_segmentos_proceso(pid);
 
+            t_paquete* paquete_ok = crear_paquete(OK);
+            enviar_paquete(paquete_ok, socket_kernel_scheduler);
             break;
         }
-        case DESUSP_PROCESO: // TODO
+        case DESUSP_PROCESO: {
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             restaurar_proceso(pid);
+
+            t_paquete* paquete_ok = crear_paquete(OK);
+            enviar_paquete(paquete_ok, socket_kernel_scheduler);
             break;
-        
+        }
         case FINALIZAR_PROCESO:
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             finalizar_proceso(pid);

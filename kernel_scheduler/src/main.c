@@ -611,6 +611,9 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid){
     // inicializo registros del cpu en 0
     memset(&(nuevo_pcb->registros),0,sizeof(t_registros_cpu));
 
+    nuevo_pcb->refs = 1; // referencia "de vida": la libera quien haga destruir_pcb()
+    pthread_mutex_init(&nuevo_pcb->mutex_refs, NULL);
+
     log_info(logger,"(%d) Se crea el proceso - Estado: NEW", nuevo_pcb->pid);
     return nuevo_pcb;
 }
@@ -809,6 +812,8 @@ void liberar_cpu_y_reencolar(t_pcb* pcb, t_cpu* cpu) {
 }
 
 void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu) {
+    pcb_retain(pcb); // idem timer_suspension: este hilo va a leer pcb->estado tras un usleep
+
     t_args_timer* args = malloc(sizeof(t_args_timer));
     args->pcb = pcb;
     args->cpu = cpu;
@@ -841,6 +846,8 @@ void* timer_quantum(void* arg) {
         anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
         enviar_paquete(paquete, cpu->socket);
     }
+
+    pcb_release(pcb);
     return NULL;
 }
 
@@ -860,6 +867,7 @@ char* estado_to_string(t_estado estado) {
 //  MEDIANO PLAZO
 
 void iniciar_timer_suspension(t_pcb* pcb) {
+    pcb_retain(pcb); // el timer va a guardar este puntero y usarlo tras un usleep: se asegura de que siga vivo
     t_args_susp* args = malloc(sizeof(t_args_susp));
     args->pcb = pcb;
     pthread_t hilo;
@@ -878,6 +886,7 @@ void* timer_suspension(void* arg) {
     if (pcb->estado != BLOCK) {
         // la IO ya terminó (o consiguió el mutex) antes de que venciera el timeout: no hacemos nada
         pthread_mutex_unlock(&mutex_cola_block);
+        pcb_release(pcb);
         return NULL;
     }
     list_remove_element(cola_block, pcb);
@@ -892,6 +901,8 @@ void* timer_suspension(void* arg) {
     pthread_mutex_lock(&mutex_cola_susp_block);
     list_add(cola_susp_block, pcb);
     pthread_mutex_unlock(&mutex_cola_susp_block);
+
+    pcb_release(pcb);
     return NULL;
 }
 
@@ -977,6 +988,7 @@ bool solicitar_suspension_a_memoria(t_pcb* pcb) {
         return false;
     }
     bool ok = (respuesta->codigo_operacion == OK);
+    liberar_paquete(respuesta); // faltaba: leak reportado por Valgrind
     return ok;
 }
 
@@ -996,6 +1008,7 @@ bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
         return false;
     }
     bool ok = (respuesta->codigo_operacion == OK);
+    liberar_paquete(respuesta); // faltaba: leak reportado por Valgrind
     return ok;
 }
 
@@ -1401,17 +1414,40 @@ void ejecutar_BSOD(){
 }
 
 void destruir_pcb(void* elemento) {
-    t_pcb* pcb = (t_pcb*)elemento; 
-    free(pcb->path_instrucciones);
-    free(pcb);
+    // ya no libera directo: suelta la referencia "de vida".
+    // si hay timers (suspension/quantum) todavía con el puntero,
+    // ellos tienen su propia referencia y el free real se pospone.
+    pcb_release((t_pcb*)elemento);
+}
+
+// Un timer (u otro hilo asincrónico) llama esto ANTES de guardarse el
+// puntero al pcb para usarlo después de un usleep/sem_wait.
+void pcb_retain(t_pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_refs);
+    pcb->refs++;
+    pthread_mutex_unlock(&pcb->mutex_refs);
+}
+
+// Se llama cuando ese dueño ya no necesita más el puntero (timer terminó,
+// o el proceso fue destruido). El que deja el contador en 0 libera de verdad.
+void pcb_release(t_pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_refs);
+    pcb->refs--;
+    int refs_restantes = pcb->refs;
+    pthread_mutex_unlock(&pcb->mutex_refs);
+
+    if (refs_restantes == 0) {
+        pthread_mutex_destroy(&pcb->mutex_refs);
+        free(pcb->path_instrucciones);
+        free(pcb);
+    }
 }
 
 void finalizar_pcb_bsod(void* elemento) {
         t_pcb* pcb = (t_pcb*)elemento;
         log_info(logger, "(%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
         notificar_fin_proceso_a_km(pcb->pid); 
-        free(pcb->path_instrucciones);
-        free(pcb);
+        pcb_release(pcb); // antes hacía free() directo, salteando el refcount
     }
 
 void finalizar_procesos() {

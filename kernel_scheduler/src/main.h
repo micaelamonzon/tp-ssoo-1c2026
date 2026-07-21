@@ -67,6 +67,8 @@ typedef struct{
     char* path_instrucciones; 
     t_estado estado;
     struct timespec momento_suspension;
+    int refs;                       // cuántos "dueños" tienen un puntero vivo a este pcb
+    pthread_mutex_t mutex_refs;      // protege refs
 }t_pcb;
 typedef struct {
     int32_t id_cpu;
@@ -201,6 +203,8 @@ void finalizar_procesos();
 void finalizar_pcb(void*elemento);
 void desconectar_cpus();
 void destruir_pcb(void* elemento);
+void pcb_retain(t_pcb* pcb);
+void pcb_release(t_pcb* pcb);
 void finalizar_pcb_bsod(void* elemento);
 
 // ---- MUTEX --------

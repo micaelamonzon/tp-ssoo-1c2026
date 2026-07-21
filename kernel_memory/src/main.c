@@ -22,11 +22,9 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
     log_info(logger, "Se inició el servidor");
-
-    lista_data_memory_sticks = list_create();
+    
     lista_data_cpus = list_create();
     inicializar_memoria();
-    inicializar_lista_proceso();
     inicializar_mapa_segmentos();
     sem_init(&finalizar,0,0);
     sem_init(&esperar_ks,0,0);
