@@ -193,6 +193,7 @@ t_pcb* seleccionar_proceso_cmn();
 // el proceso en READY para que compita en el corto plazo, en vez
 // de forzarlo de nuevo a la misma CPU.
 void liberar_cpu_y_reencolar(t_pcb* pcb, t_cpu* cpu);
+bool km_desconectado = false;
 
 void notificar_fin_proceso_a_km(uint32_t pid);
 bool comparar_prioridad(void* a, void* b);

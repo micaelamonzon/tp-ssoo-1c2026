@@ -1265,6 +1265,7 @@ void* escuchar_kernel_memory(void* arg) {
         if (paquete == NULL) {
             // socket cerró -> Kernel Memory se cayó -> eso también es un BSOD
             log_error(logger, "Kernel Memory desconectado inesperadamente");
+            km_desconectado = true;
             ejecutar_BSOD();
             break;
         }
@@ -1856,6 +1857,7 @@ void handshake_notif(int socket) {
 }
 
 void notificar_fin_proceso_a_km(uint32_t pid) {
+    if (km_desconectado) return; 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
