@@ -53,7 +53,6 @@ void finalizar_programa(){
     liberar_lista_memory_stick();
     liberar_procesos();
     liberar_estructuras_memoria();
-    free(allocation_strategy);
     sem_destroy(&finalizar);
     pthread_mutex_destroy(&mutex_contador_clientes);
     
