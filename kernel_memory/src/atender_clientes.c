@@ -474,7 +474,13 @@ void *atender_scheduler(void *arg)
         
         case FINALIZAR_PROCESO:
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-            finalizar_proceso(pid);
+            int indice= buscar_indice_proceso(pid);
+            if (indice==-1){
+                log_error(logger,"no se encontro indice de proceso %u", pid);
+                break;
+            }
+                list_remove_and_destroy_element(lista_procesos, indice, finalizar_proceso);
+
             break;
         default:{
             break;

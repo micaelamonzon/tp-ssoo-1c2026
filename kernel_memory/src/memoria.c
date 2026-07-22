@@ -154,7 +154,10 @@ void crear_hueco(uint32_t base, uint32_t limite){
         
         pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_posterior->base = hueco_anterior->base;
-        list_remove_element(lista_huecos,hueco_anterior);
+        pthread_mutex_unlock(&mutex_tabla_huecos);
+
+        pthread_mutex_lock(&mutex_tabla_huecos);
+        list_remove_element(lista_huecos, hueco_anterior);
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
         log_debug(logger, "Se modificó la base del hueco posterior encontrado %d", hueco_posterior->base);
