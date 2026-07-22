@@ -16,10 +16,11 @@ typedef struct {
     uint32_t tamanio;   // cuantos bytes libres hay
 } t_hueco;
 
+/*
 typedef struct {
     uint32_t id; //nro de id del stick
     uint32_t tamanio;   // tamaño en bytes
-} t_memory_stick;
+} t_memory_stick; */
 
 typedef bool (*f_comparador)(t_hueco*, t_hueco*);
 

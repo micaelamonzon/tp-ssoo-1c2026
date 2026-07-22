@@ -84,12 +84,16 @@ char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_lo
             // Si fgets devuelve NULL, llegamos al fin del archivo (EOF) antes del PC solicitado
             free(instruccion);
             fclose(codigo);
+
+            log_error(logger, "Se recorrió hasta EOF y no encontró la siguiente instrucción");
             return NULL; 
         }
         }
 
         fclose(codigo);
         string_trim(&instruccion);
+
+        log_debug(logger, "Se lee instrucción <%s>", instruccion);
         
         return instruccion;        
     }
