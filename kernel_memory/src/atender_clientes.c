@@ -193,9 +193,13 @@ void *atender_cpu(void *arg)
             log_info(logger, "Se solicita el contexto del proceso %d", pid);
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             log_info(logger, "Enviando Contexto del proceso <%d>", pid);
+            pthread_mutex_lock(&proceso->mutex_proceso);
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
             anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
+            
+            pthread_mutex_unlock(&proceso->mutex_proceso);
+            
             enviar_paquete(paquete_aux, socket_cpu);
 
             log_info(logger, "Se envio el contexto del proceso %u",pid);
@@ -406,7 +410,7 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             
             t_proceso_memoria* proc_aux= buscar_proceso(pid);
-            t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, id);
+            t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, &proc_aux->mutex_proceso, id);
             if(seg_aux == NULL){
                 log_error(logger, "No existe un segmento de ID %u para el proceso %u", id, pid);
                 break;
@@ -479,7 +483,9 @@ void *atender_scheduler(void *arg)
                 log_error(logger,"no se encontro indice de proceso %u", pid);
                 break;
             }
+                pthread_mutex_lock(&mutex_lista_procesos);
                 list_remove_and_destroy_element(lista_procesos, indice, finalizar_proceso);
+                pthread_mutex_unlock(&mutex_lista_procesos);
 
             break;
         default:{

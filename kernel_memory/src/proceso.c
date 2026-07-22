@@ -29,6 +29,9 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     // Ahora crea la tabla de segmentos
     nuevo_proceso->tabla_de_segmentos = list_create();
 
+    // Crea Mutex
+    pthread_mutex_init(&nuevo_proceso->mutex_proceso, NULL);
+
     return nuevo_proceso;
 }
 
@@ -64,6 +67,7 @@ t_proceso_memoria* buscar_proceso(int pid) {
     pthread_mutex_lock(&mutex_lista_procesos);
     t_proceso_memoria *proceso_encontrado = list_find(lista_procesos, coincide_pid);
     pthread_mutex_unlock(&mutex_lista_procesos);
+
     return proceso_encontrado;
 }
 

@@ -20,6 +20,7 @@ typedef struct{
     char* path_instrucciones;
     t_registros_cpu* registros;
     t_list* tabla_de_segmentos;
+    pthread_mutex_t mutex_proceso;
 } t_proceso_memoria;
 
 void inicializar_lista_proceso();
