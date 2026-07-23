@@ -22,8 +22,11 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
     log_info(logger, "Se inició el servidor");
-    
+
+    lista_data_memory_sticks = list_create();
+    pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
     lista_data_cpus = list_create();
+    pthread_mutex_init(&mutex_lista_cpus, NULL);
     inicializar_memoria();
     inicializar_mapa_segmentos();
     sem_init(&finalizar,0,0);

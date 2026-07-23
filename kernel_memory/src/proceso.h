@@ -20,6 +20,7 @@ typedef struct{
     char* path_instrucciones;
     t_registros_cpu* registros;
     t_list* tabla_de_segmentos;
+    pthread_mutex_t mutex_proceso;
 } t_proceso_memoria;
 
 void inicializar_lista_proceso();
@@ -30,6 +31,7 @@ void inicializar_registros(t_proceso_memoria* proceso);
 void agregar_proceso_lista(t_proceso_memoria* proceso);
 
 t_proceso_memoria* buscar_proceso(int pid);
+int buscar_indice_proceso(int pid);
 
 char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion);
 char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);

@@ -29,6 +29,9 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     // Ahora crea la tabla de segmentos
     nuevo_proceso->tabla_de_segmentos = list_create();
 
+    // Crea Mutex
+    pthread_mutex_init(&nuevo_proceso->mutex_proceso, NULL);
+
     return nuevo_proceso;
 }
 
@@ -64,15 +67,29 @@ t_proceso_memoria* buscar_proceso(int pid) {
     pthread_mutex_lock(&mutex_lista_procesos);
     t_proceso_memoria *proceso_encontrado = list_find(lista_procesos, coincide_pid);
     pthread_mutex_unlock(&mutex_lista_procesos);
+
     return proceso_encontrado;
+}
+
+int buscar_indice_proceso(int pid){
+    t_list_iterator* iterador=list_iterator_create(lista_procesos);
+    
+    while (list_iterator_has_next(iterador)){
+        t_proceso_memoria* proceso= list_iterator_next(iterador);
+        if(proceso->pid==pid){
+            int indice = list_iterator_index(iterador);
+            list_iterator_destroy(iterador);
+            return indice;
+        }
+    }
+    list_iterator_destroy(iterador);
+    return -1;
 }
 
 char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_longitud_instruccion){
     
     FILE* codigo = fopen(proceso->path_instrucciones , "r");
     if(codigo){
-        fseek(codigo, pc, SEEK_CUR);
-
         char* instruccion = malloc(max_longitud_instruccion);
         if (instruccion == NULL) {
             fclose(codigo);
@@ -84,12 +101,16 @@ char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_lo
             // Si fgets devuelve NULL, llegamos al fin del archivo (EOF) antes del PC solicitado
             free(instruccion);
             fclose(codigo);
+
+            log_error(logger, "Se recorrió hasta EOF y no encontró la siguiente instrucción");
             return NULL; 
         }
         }
 
         fclose(codigo);
         string_trim(&instruccion);
+
+        log_debug(logger, "Se lee instrucción <%s>", instruccion);
         
         return instruccion;        
     }

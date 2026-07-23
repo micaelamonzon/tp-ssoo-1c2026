@@ -9,46 +9,66 @@ void inicializar_memoria(){
 
 int sumar_tamanios_huecos(t_list* lista, pthread_mutex_t* mutex) {
     int total = 0;
-    t_list_iterator* iterador = list_iterator_create(lista);
 
     pthread_mutex_lock(mutex);
+    t_list_iterator* iterador = list_iterator_create(lista);
+    
     while (list_iterator_has_next(iterador)) {
         t_hueco* aux = list_iterator_next(iterador);
         total += aux->tamanio;
     }
-    pthread_mutex_unlock(mutex);
 
     list_iterator_destroy(iterador);
+
+    pthread_mutex_unlock(mutex);
+
     return total;
 }
 
 int sumar_tamanios_memoria(t_list* lista, pthread_mutex_t* mutex) {
-    int total = 0;
-    t_list_iterator* iterador = list_iterator_create(lista);
-
     pthread_mutex_lock(mutex);
-    while (list_iterator_has_next(iterador)) {
-        t_memory_stick* aux = list_iterator_next(iterador);
-        total += aux->tamanio;
-    }
-    pthread_mutex_unlock(mutex);
+    if(!list_is_empty(lista_data_memory_sticks)){
+        log_debug(logger, "Hay ya un memory Stick");
+        int total = 0;
+        t_list_iterator* iterador = list_iterator_create(lista);
+        t_data_memory_stick* aux;
+        
+        while (list_iterator_has_next(iterador)) {
+            aux = list_iterator_next(iterador);
+            log_debug(logger, "Tamaño encontrado %d", aux->tamano);
+            total += aux->tamano;
+        }
+        
 
-    list_iterator_destroy(iterador);
-    return total;
+        list_iterator_destroy(iterador); 
+        pthread_mutex_unlock(mutex);
+        return total;
+    }
+    else {
+        log_debug(logger, "La lista está vacía memory Stick");
+        pthread_mutex_unlock(mutex);
+        return 0;
+
+    }
+    
 }
 
 int total_memoria() {
-
     return sumar_tamanios_memoria(lista_data_memory_sticks, &mutex_lista_memory_sticks);
 }
 
 
 int total_memoria_disponible() {
+
+    pthread_mutex_lock(&mutex_tabla_huecos);
     if(!(list_size(lista_huecos))){
         printf("No hay Huecos disponibles, entonces no hay memoria\n");
+        pthread_mutex_unlock(&mutex_tabla_huecos);
         return 0;
     }
-    printf("Hay %d huecos disponibles\n", list_size(lista_huecos));
+    pthread_mutex_unlock(&mutex_tabla_huecos);
+
+    log_debug(logger, "Hay %d huecos disponibles\n", list_size(lista_huecos));
     return sumar_tamanios_huecos(lista_huecos,  &mutex_tabla_huecos);
 }
 
@@ -115,27 +135,40 @@ void crear_hueco(uint32_t base, uint32_t limite){
 
     t_hueco* hueco_anterior = NULL, *hueco_posterior =NULL;
     hueco_anterior = encontrar_hueco_libre_en_direccion(base-1);
+    log_debug(logger, "Se busca si existe un hueco anterior que contenga la direccion %d y un hueco posterior con la direccion %d", base-1, limite+1);
     hueco_posterior = encontrar_hueco_libre_en_direccion(limite+1);
     
     if(hueco_anterior && hueco_posterior==NULL){
+        log_debug(logger, "Tamaño del hueco encontrado: %d", hueco_anterior->tamanio);
+
         pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_anterior->tamanio = limite - hueco_anterior->base + 1;
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
+        log_debug(logger, "Se modificó el tamaño del hueco a  %d", hueco_anterior->tamanio);
+
     } else if(hueco_anterior==NULL && hueco_posterior){
+        log_debug(logger, "Base del hueco encontrado %d", hueco_anterior->base);
+
         pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_posterior->base = base;
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
-    } else if(hueco_anterior && hueco_posterior){
+        log_debug(logger, "Se modificó la base del hueco a  %d", hueco_anterior->base);
 
+    } else if(hueco_anterior && hueco_posterior){
+        log_debug(logger, "Base del hueco posterior encontrado %d", hueco_posterior->base);
+        log_debug(logger, "Base del hueco anterior encontrado %d", hueco_anterior->base);
+        
         pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_posterior->base = hueco_anterior->base;
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
         pthread_mutex_lock(&mutex_tabla_huecos);
-        list_remove_element(lista_huecos,hueco_anterior);
+        list_remove_element(lista_huecos, hueco_anterior);
         pthread_mutex_unlock(&mutex_tabla_huecos);
+
+        log_debug(logger, "Se modificó la base del hueco posterior encontrado %d", hueco_posterior->base);
         
         free(hueco_anterior);
 
@@ -144,11 +177,13 @@ void crear_hueco(uint32_t base, uint32_t limite){
         nuevo_hueco->base = base;
         nuevo_hueco->tamanio = limite - base + 1;
 
+        log_debug(logger, "Se crea hueco libre con base <%d> y tamaño %d.", nuevo_hueco->base, nuevo_hueco->tamanio);
+        
         pthread_mutex_lock(&mutex_tabla_huecos);
         list_add(lista_huecos, nuevo_hueco);
         pthread_mutex_unlock(&mutex_tabla_huecos);
     } 
-    }
+}
 
 void crear_hueco_proceso_suspendido(uint32_t pid){
     t_proceso_memoria* proceso = buscar_proceso(pid);
@@ -163,20 +198,36 @@ void crear_hueco_proceso_suspendido(uint32_t pid){
 }
 
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
-    t_list_iterator* iterador = list_iterator_create(lista_huecos);
     t_hueco* encontrado = NULL;
+
     pthread_mutex_lock(&mutex_tabla_huecos);
-    while(list_iterator_has_next(iterador) && encontrado ==NULL){
-        t_hueco* aux = list_iterator_next(iterador);
 
-        if(aux->base <= direccion && (aux->base + aux->tamanio -1)>=direccion){
-            encontrado = aux;
+    if(list_is_empty(lista_huecos)){
+        pthread_mutex_unlock(&mutex_tabla_huecos);
+        return encontrado;
+    } else {
+        t_list_iterator* iterador = list_iterator_create(lista_huecos);
+        
+        while(list_iterator_has_next(iterador) && encontrado ==NULL){
+            t_hueco* aux = list_iterator_next(iterador);
+
+            if( direccion >= aux->base && direccion <= (aux->base + aux->tamanio -1)){
+                encontrado = aux;
+            }
         }
-    }
-    pthread_mutex_unlock(&mutex_tabla_huecos);
 
-    list_iterator_destroy(iterador);
-    return encontrado;
+        list_iterator_destroy(iterador);
+
+        if(encontrado){
+            log_info(logger, "Se encontró un hueco de base %d y tamaño %d", encontrado->base, encontrado->tamanio);
+        } else {
+            log_info(logger, "No se encontró hueco");
+        }
+        
+        pthread_mutex_unlock(&mutex_tabla_huecos);
+
+        return encontrado;
+    }
 }
 
 

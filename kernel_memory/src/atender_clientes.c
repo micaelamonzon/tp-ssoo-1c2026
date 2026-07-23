@@ -29,8 +29,8 @@ void *identificar_clientes(void *args)
         int socket_cliente = esperar_cliente(socket_kernel_memory);
         if (socket_cliente == -1)
         {
-            fprintf(stderr, "Hubo un error al tratar de conectar con un cliente.\n");
-            exit(EXIT_FAILURE);
+            log_error(logger, "Hubo un error al tratar de conectar con un cliente.\n");
+            return NULL;
         }
 
         t_paquete *paquete = recibir_paquete(socket_cliente);
@@ -43,16 +43,18 @@ void *identificar_clientes(void *args)
         case KERNEL_SCHEDULER_HANDSHAKE:
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
             uint8_t es_notif;
+
             leer_buffer(paquete->buffer, &es_notif, sizeof(uint8_t));
 
             if (es_notif) {
                 socket_kernel_scheduler_notif = socket_cliente;
+                log_debug(logger, "Scheduler de Notificaciones");
                 break;
             } else{
                 socket_kernel_scheduler = socket_cliente;
             }
 
-            pthread_create(&hilo_scheduler, NULL, atender_scheduler, &socket_cliente);
+            pthread_create(&hilo_scheduler, NULL, atender_scheduler, (void*)(intptr_t)socket_cliente);
             pthread_detach(hilo_scheduler);
 
             pthread_mutex_lock(&mutex_contador_clientes);
@@ -60,6 +62,7 @@ void *identificar_clientes(void *args)
             pthread_mutex_unlock(&mutex_contador_clientes);
 
             break;
+
         case SWAP_HANDSHAKE:
             socket_swap = socket_cliente;
             log_info(logger, "SWAP Conectado - FD del socket: %d", socket_swap);
@@ -101,14 +104,13 @@ void *identificar_clientes(void *args)
             // Socket
             nuevo_m_s->socket = socket_cliente;
             // total_memoria +=nuevo_m_s->tamano;
+            
             crear_hueco(total_memoria(),total_memoria() + nuevo_m_s->tamano -1 );
 
             log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
 
             // Agrega data de memory stick a la lista global
             agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, &mutex_lista_memory_sticks);
-
-            log_info(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
 
             enviar_nuevo_memory_stick(nuevo_m_s);
 
@@ -190,10 +192,14 @@ void *atender_cpu(void *arg)
             t_proceso_memoria *proceso = buscar_proceso(pid);
             log_info(logger, "Se solicita el contexto del proceso %d", pid);
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
-            log_info(logger, "Enviando Contexto del proceso");
+            log_info(logger, "Enviando Contexto del proceso <%d>", pid);
+            pthread_mutex_lock(&proceso->mutex_proceso);
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
             anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
+            
+            pthread_mutex_unlock(&proceso->mutex_proceso);
+            
             enviar_paquete(paquete_aux, socket_cpu);
 
             log_info(logger, "Se envio el contexto del proceso %u",pid);
@@ -224,10 +230,12 @@ void *atender_cpu(void *arg)
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &pc, sizeof(uint32_t));
 
+            log_debug(logger, "El proceso <%d> solicitó la instrucción %d.", pid, pc);
+
             t_proceso_memoria *proceso = buscar_proceso(pid);
             if (proceso != NULL)
             {
-                char *instruccion = buscar_sig_instruccion(proceso, pc, 30);
+                char *instruccion = buscar_sig_instruccion(proceso, pc, 50);
 
                 if (instruccion == NULL)
                 {
@@ -326,7 +334,7 @@ void* atender_memory_stick(void* args) {
 
 void *atender_scheduler(void *arg)
 {
-    int socket = *(int*) arg;
+    int socket = (int)(intptr_t) arg;
     while (!sistema_finalizado)
     {   
         //Varios casos utilizan estan mismas variables, así que las defino anteriormente
@@ -342,20 +350,24 @@ void *atender_scheduler(void *arg)
         switch (paquete->codigo_operacion)
         {
         case INIT_PROC: {
+            log_debug(logger, "Se solicita la creación de un proceso");
             t_proceso_memoria *nuevo_proceso = crear_proceso(paquete);
+
             agregar_proceso_lista(nuevo_proceso);
-            log_info(logger, "PID: %u - Proceso Creado", nuevo_proceso->pid);
+            log_info(logger, "PID: %d - Proceso Creado", nuevo_proceso->pid);
             break;
         }
         case CREAR_SEGMENTO: {
-            log_info(logger, "Me llegó solicitud para crear un segmento");
+            log_debug(logger, "Llegó una solicitud para crear un segmento");
 
             // Paquete con: PID, ID segmento y tamaño
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &tamano, sizeof(uint32_t));
+            log_debug(logger, "Se intenta crear el segmento <%d> de tamaño %d", id, tamano);
 
             //TODO: duda, les tengo que mandar la data denuevo?
+            log_debug(logger, "Hay un total de %d Memoria Libre.", total_memoria_disponible());
             if(tamano > total_memoria_disponible()){
                 t_paquete* nuevo_paquete = crear_paquete(MEMORIA_INSUFICIENTE);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
@@ -377,7 +389,7 @@ void *atender_scheduler(void *arg)
             }
 
 
-            crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
+            crear_segmento(pid, id, tamano, hueco_disponible->base);
             
             //mod mapa segmentos
             agregar_mapa_segmentos(pid, id, tamano, hueco_disponible->base);
@@ -398,15 +410,20 @@ void *atender_scheduler(void *arg)
             leer_buffer(paquete->buffer, &id, sizeof(uint32_t));
             
             t_proceso_memoria* proc_aux= buscar_proceso(pid);
-            t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, id);
+            t_segmento* seg_aux = buscar_segmento(proc_aux->tabla_de_segmentos, &proc_aux->mutex_proceso, id);
             if(seg_aux == NULL){
                 log_error(logger, "No existe un segmento de ID %u para el proceso %u", id, pid);
                 break;
             }
+
+            log_debug(logger, "PID <%d> : Se intenta liberar segmento %d de tamaño %d", pid, id, (seg_aux->base+seg_aux->tamano)-1);
             crear_hueco(seg_aux->base,(seg_aux->base+seg_aux->tamano)-1);
             eliminar_mapa_segmentos(seg_aux->base);
             eliminar_segmento_individual(proc_aux, seg_aux);
             
+            t_paquete* respuesta = crear_paquete(OK);
+            enviar_paquete(respuesta, socket);
+
             break;
         case COMPACTAR: {
             //TODO sincronizacion
@@ -469,7 +486,15 @@ void *atender_scheduler(void *arg)
         }
         case FINALIZAR_PROCESO:
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-            finalizar_proceso(pid);
+            int indice= buscar_indice_proceso(pid);
+            if (indice==-1){
+                log_error(logger,"no se encontro indice de proceso %u", pid);
+                break;
+            }
+                pthread_mutex_lock(&mutex_lista_procesos);
+                list_remove_and_destroy_element(lista_procesos, indice, finalizar_proceso);
+                pthread_mutex_unlock(&mutex_lista_procesos);
+
             break;
         default:{
             break;
@@ -524,13 +549,11 @@ void *atender_swap(void *arg)
 
 void enviar_memory_sticks_iniciales(int socket)
 {
-
+    pthread_mutex_lock(&mutex_lista_memory_sticks);
     t_list_iterator *iterador = list_iterator_create(lista_data_memory_sticks);
 
     while (list_iterator_has_next(iterador))
     {
-
-        pthread_mutex_lock(&mutex_lista_memory_sticks);
         t_data_memory_stick *ms = list_iterator_next(iterador);
 
         uint32_t tamanio_ip = strlen(ms->ip) + 1;
@@ -549,26 +572,36 @@ void enviar_memory_sticks_iniciales(int socket)
 
         enviar_paquete(envio_ms, socket);
 
-        pthread_mutex_unlock(&mutex_lista_memory_sticks);
     }
+
     list_iterator_destroy(iterador);
+    
+    pthread_mutex_unlock(&mutex_lista_memory_sticks);
+
 }
 
 void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
-{
+{   
+    // El iterador apunta a la lista, así que es correcto pensar que hay que lockear la lista
+    log_debug(logger, "Enviando datos de Memory Stick a las CPUs disponibles.");
+
+    pthread_mutex_lock(&mutex_lista_cpus);
+
     t_list_iterator *iterador = list_iterator_create(lista_data_cpus);
-    if (list_iterator_has_next(iterador))
+    if (list_is_empty(lista_data_cpus))
     {
-        printf("Hay alguna cpu");
+        log_debug(logger, "No hay CPUs por el momento.");
+
+        pthread_mutex_unlock(&mutex_lista_cpus);
+        return;
     }
     else
     {
-        printf("No hay ninguna cpu");
+        log_debug(logger, "Ya hay CPUs.");
     }
     while (list_iterator_has_next(iterador))
     {
 
-        pthread_mutex_lock(&mutex_lista_cpus);
         t_data_cpu *cpu = list_iterator_next(iterador);
 
         uint32_t tamanio_ip = strlen(ms->ip) + 1;
@@ -586,10 +619,10 @@ void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
         anadir_a_buffer(envio_ms->buffer, ms->puerto, tamanio_puerto);
 
         enviar_paquete(envio_ms, cpu->socket);
-
-        pthread_mutex_unlock(&mutex_lista_cpus);
     }
     list_iterator_destroy(iterador);
+    pthread_mutex_unlock(&mutex_lista_cpus);
+
     return;
 }
 
