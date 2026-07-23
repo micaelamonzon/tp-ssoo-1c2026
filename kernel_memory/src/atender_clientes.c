@@ -389,7 +389,7 @@ void *atender_scheduler(void *arg)
             }
 
 
-            crear_segmento(pid, id, hueco_disponible->tamanio, hueco_disponible->base);
+            crear_segmento(pid, id, tamano, hueco_disponible->base);
             
             //mod mapa segmentos
             agregar_mapa_segmentos(pid, id, tamano, hueco_disponible->base);
@@ -415,10 +415,15 @@ void *atender_scheduler(void *arg)
                 log_error(logger, "No existe un segmento de ID %u para el proceso %u", id, pid);
                 break;
             }
+
+            log_debug(logger, "PID <%d> : Se intenta liberar segmento %d de tamaño %d", pid, id, (seg_aux->base+seg_aux->tamano)-1);
             crear_hueco(seg_aux->base,(seg_aux->base+seg_aux->tamano)-1);
             eliminar_mapa_segmentos(seg_aux->base);
             eliminar_segmento_individual(proc_aux, seg_aux);
             
+            t_paquete* respuesta = crear_paquete(OK);
+            enviar_paquete(respuesta, socket);
+
             break;
         case COMPACTAR: {
             //TODO sincronizacion
