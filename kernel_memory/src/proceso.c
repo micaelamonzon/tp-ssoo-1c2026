@@ -90,8 +90,6 @@ char* buscar_sig_instruccion(t_proceso_memoria* proceso, uint32_t pc, int max_lo
     
     FILE* codigo = fopen(proceso->path_instrucciones , "r");
     if(codigo){
-        fseek(codigo, pc, SEEK_CUR);
-
         char* instruccion = malloc(max_longitud_instruccion);
         if (instruccion == NULL) {
             fclose(codigo);
