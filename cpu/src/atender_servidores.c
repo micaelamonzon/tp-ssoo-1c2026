@@ -101,6 +101,7 @@ void* atender_kernel_memory(void* args){
         }
         case ENVIAR_CONTEXTO: {
             pthread_mutex_lock(&mutex_contexto);
+            
             leer_paquete_registros(paquete, &(contexto_recibido.valores));
             liberar_tabla_segmentos(&contexto_recibido.tabla_segmentos);
             contexto_recibido.tabla_segmentos = leer_paquete_tabla_segmentos(paquete);

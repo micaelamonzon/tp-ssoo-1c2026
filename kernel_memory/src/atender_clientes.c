@@ -183,7 +183,7 @@ void *atender_cpu(void *arg)
         t_paquete *paquete = recibir_paquete(socket_cpu);
         
         if(paquete != NULL){
-
+         
         switch (paquete->codigo_operacion)
         {
         case SOLICITAR_CONTEXTO: {
@@ -193,11 +193,14 @@ void *atender_cpu(void *arg)
             log_info(logger, "Se solicita el contexto del proceso %d", pid);
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             log_info(logger, "Enviando Contexto del proceso <%d>", pid);
+            
             pthread_mutex_lock(&proceso->mutex_proceso);
+            
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
             anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             
+            log_debug(logger, "Se envian %d segmentos en el contexto", list_size(proceso->tabla_de_segmentos));
             pthread_mutex_unlock(&proceso->mutex_proceso);
             
             enviar_paquete(paquete_aux, socket_cpu);
@@ -219,6 +222,7 @@ void *atender_cpu(void *arg)
             socket, sin relación de orden con este) y el Scheduler podría redespacharlo a
             otra CPU que pida el contexto (SOLICITAR_CONTEXTO) antes de que este mensaje
             se haya procesado, recibiendo registros desactualizados*/
+
             t_paquete *ack = crear_paquete_con_pid(ACTUALIZAR_CONTEXTO_OK, pid);
             enviar_paquete(ack, socket_cpu);
             break;
@@ -387,7 +391,6 @@ void *atender_scheduler(void *arg)
                 enviar_solicitud_desuspension();
                 break;
             }
-
 
             crear_segmento(pid, id, tamano, hueco_disponible->base);
             

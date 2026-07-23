@@ -40,7 +40,7 @@ typedef struct {
 } t_registro;
 
 typedef struct {
-    uint8_t id;
+    uint32_t id;
     t_ubicacion ubicacion; // En dónde está, memoria o SWAP
     uint32_t base;         // direccion fisica donde empieza
     uint32_t tamano;       // tamaño maximo en bytes

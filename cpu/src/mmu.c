@@ -12,7 +12,7 @@ static t_segmento* buscar_segmento(t_list* tabla_segmentos, uint32_t num_segment
 
 t_resultado_traduccion mmu_traducir(uint32_t dir_logica, uint32_t tamano_acceso, t_list* tabla_segmentos) {
     t_resultado_traduccion resultado = { .seg_fault = true, .dir_fisica = 0 };
- 
+    
     uint32_t num_segmento = dir_logica / tam_max_segmento;
     uint32_t desplazamiento = dir_logica % tam_max_segmento;
  

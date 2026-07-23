@@ -10,6 +10,8 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
 
     pthread_mutex_lock(&proceso->mutex_proceso);
     list_add(proceso->tabla_de_segmentos,nuevo_segmento);
+
+    log_debug(logger, "El proceso %d tiene %d segmentos", pid, list_size(proceso->tabla_de_segmentos));
     pthread_mutex_unlock(&proceso->mutex_proceso);
 
     log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
@@ -27,7 +29,9 @@ void eliminar_segmento(t_segmento* segmento){
 void eliminar_segmento_individual(t_proceso_memoria* proceso, t_segmento* segmento){
     int id = segmento->id;
     int pid = proceso->pid;
-
+    pthread_mutex_lock(&proceso->mutex_proceso);
+    list_remove_element(proceso->tabla_de_segmentos, segmento);
+    pthread_mutex_unlock(&proceso->mutex_proceso);
     free(segmento);
 
     log_info(logger, "PID: %u- Segmento Eliminado %u ", pid, id );
@@ -66,6 +70,9 @@ t_segmento* buscar_segmento_por_direccion(t_list* tabla_de_segmentos, uint32_t d
 void finalizar_proceso(void* ptr){
 
     t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
+
+    int pid = (int) proceso->pid;
+
     // Libero Tabla de Segmentos
     pthread_mutex_lock(&proceso->mutex_proceso);
 
@@ -81,11 +88,13 @@ void finalizar_proceso(void* ptr){
     pthread_mutex_unlock(&proceso->mutex_proceso);
     
     pthread_mutex_destroy(&proceso->mutex_proceso);
-
+    
+    log_info(logger, "Finalizó el proceso %u.", pid);
+    
     //Libero proceso en si
     free(proceso);
 
-    log_info(logger, "Finalizó el proceso %u.", proceso->pid);
+    
 }
 
 

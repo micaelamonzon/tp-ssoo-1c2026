@@ -28,14 +28,14 @@ int sumar_tamanios_huecos(t_list* lista, pthread_mutex_t* mutex) {
 int sumar_tamanios_memoria(t_list* lista, pthread_mutex_t* mutex) {
     pthread_mutex_lock(mutex);
     if(!list_is_empty(lista_data_memory_sticks)){
-        log_debug(logger, "Hay ya un memory Stick");
+        // log_debug(logger, "Hay ya un memory Stick");
         int total = 0;
         t_list_iterator* iterador = list_iterator_create(lista);
         t_data_memory_stick* aux;
         
         while (list_iterator_has_next(iterador)) {
             aux = list_iterator_next(iterador);
-            log_debug(logger, "Tamaño encontrado %d", aux->tamano);
+            // log_debug(logger, "Tamaño encontrado %d", aux->tamano);
             total += aux->tamano;
         }
         

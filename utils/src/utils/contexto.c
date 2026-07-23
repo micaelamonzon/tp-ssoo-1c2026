@@ -5,7 +5,7 @@ uint32_t tamano_buffer_registros(){
 }
 
 uint32_t tamanio_segmento(){
-    return (uint32_t) sizeof(uint8_t)+ sizeof(t_ubicacion) +sizeof(uint32_t)*2;
+    return (uint32_t) sizeof(uint8_t) + sizeof(uint32_t)*3;
 }
 
 void leer_paquete_registros(t_paquete *paquete, t_registros_cpu *registros){
@@ -42,9 +42,11 @@ t_list* leer_paquete_tabla_segmentos(t_paquete *paquete) {
     uint32_t cantidad;
     leer_buffer(paquete->buffer, &cantidad, sizeof(uint32_t));
 
+    printf("\n Se reciben %d segmentos \n", cantidad);
+
     for (uint32_t i = 0; i < cantidad; i++) {
         t_segmento* segmento = malloc(sizeof(t_segmento));
-        leer_buffer(paquete->buffer, &segmento->id, sizeof(uint8_t));
+        leer_buffer(paquete->buffer, &segmento->id, sizeof(uint32_t));
         leer_buffer(paquete->buffer, &segmento->ubicacion, sizeof(uint8_t));
         leer_buffer(paquete->buffer, &segmento->base, sizeof(uint32_t));
         leer_buffer(paquete->buffer, &segmento->tamano, sizeof(uint32_t));
@@ -56,11 +58,11 @@ t_list* leer_paquete_tabla_segmentos(t_paquete *paquete) {
 
 void anadir_paquete_tabla_segmentos(t_paquete *paquete, t_list *tabla_segmentos) {
     uint32_t cantidad = list_size(tabla_segmentos);
-    anadir_a_buffer(paquete->buffer, &cantidad, sizeof(uint32_t));
+    anadir_a_buffer(paquete->buffer, &cantidad, sizeof(uint32_t)); // Cantidad de segmentos
 
     for (uint32_t i = 0; i < cantidad; i++) {
         t_segmento* segmento = list_get(tabla_segmentos, i);
-        anadir_a_buffer(paquete->buffer, &segmento->id, sizeof(uint8_t));
+        anadir_a_buffer(paquete->buffer, &segmento->id, sizeof(uint32_t));
         anadir_a_buffer(paquete->buffer, &segmento->ubicacion, sizeof(uint8_t));
         anadir_a_buffer(paquete->buffer, &segmento->base, sizeof(uint32_t));
         anadir_a_buffer(paquete->buffer, &segmento->tamano, sizeof(uint32_t));
