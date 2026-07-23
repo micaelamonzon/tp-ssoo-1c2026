@@ -28,9 +28,13 @@ void eliminar_segmento_individual(t_proceso_memoria* proceso, t_segmento* segmen
     int id = segmento->id;
     int pid = proceso->pid;
 
+    pthread_mutex_lock(&proceso->mutex_proceso);
+    list_remove_element(proceso->tabla_de_segmentos, segmento);
+    pthread_mutex_unlock(&proceso->mutex_proceso);
+
     free(segmento);
 
-    log_info(logger, "PID: %u- Segmento Eliminado %u ", pid, id );
+    log_info(logger, "PID: %u- Segmento Eliminado %u \n", pid, id );
 }
 
 
@@ -66,18 +70,19 @@ t_segmento* buscar_segmento_por_direccion(t_list* tabla_de_segmentos, uint32_t d
 void finalizar_proceso(void* ptr){
 
     t_proceso_memoria* proceso = (t_proceso_memoria*) ptr;
-    // Libero Tabla de Segmentos
+    uint32_t pid = proceso->pid; // Guardo el pid ANTES de liberar nada
+
     pthread_mutex_lock(&proceso->mutex_proceso);
 
     list_destroy_and_destroy_elements(proceso->tabla_de_segmentos, free);
 
-    
-    //Libero path 
+
+    //Libero path
     free(proceso->path_instrucciones);
 
     //Libero registros
     free(proceso->registros);
-    
+
     pthread_mutex_unlock(&proceso->mutex_proceso);
     
     pthread_mutex_destroy(&proceso->mutex_proceso);
@@ -85,7 +90,7 @@ void finalizar_proceso(void* ptr){
     //Libero proceso en si
     free(proceso);
 
-    log_info(logger, "Finalizó el proceso %u.", proceso->pid);
+    log_info(logger, "Finalizó el proceso %u.", pid); // uso la variable local, no proceso->pid
 }
 
 
