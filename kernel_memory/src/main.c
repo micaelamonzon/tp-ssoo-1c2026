@@ -28,7 +28,6 @@ int main(int argc, char *argv[])
     lista_data_cpus = list_create();
     pthread_mutex_init(&mutex_lista_cpus, NULL);
     inicializar_memoria();
-    inicializar_lista_proceso();
     inicializar_mapa_segmentos();
     sem_init(&finalizar,0,0);
     sem_init(&esperar_ks,0,0);

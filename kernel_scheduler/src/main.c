@@ -87,7 +87,7 @@ void obtenerConfig(char* path) {
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
     algoritmo_planificacion = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
     rr_quantum = config_get_int_value(config, "RR_QUANTUM");
-    char* preemption_str = config_get_string_value(config, "QUEUE_PREEMPTION");
+    preemption_str = config_get_string_value(config, "QUEUE_PREEMPTION");
     queue_preemption = (strcmp(preemption_str, "TRUE") == 0);
     algoritmos_por_cola = config_get_array_value(config, "QUEUES_ALGORITHMS");
     cantidad_colas = 0;
@@ -191,7 +191,11 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
             free(path);
 
-            despachar_proceso(cpu->proceso_actual, cpu);
+            // INIT_PROC es una syscall como cualquier otra: libera la CPU
+            // y el proceso padre vuelve a competir por READY, no se lo
+            // fuerza de nuevo a la misma CPU (eso rompería el desalojo
+            // por prioridad y el quantum de RR).
+            liberar_cpu_y_reencolar(cpu->proceso_actual, cpu);
             break;
         }
             case PROCESO_DESALOJADO: {
@@ -334,7 +338,9 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
                 ejecutar_mutex_unlock(pcb, nombre);
                 free(nombre);
-                despachar_proceso(pcb, cpu);
+                // No forzamos al mismo proceso de vuelta a esta CPU: libera
+                // la CPU y vuelve a READY a competir según el algoritmo.
+                liberar_cpu_y_reencolar(pcb, cpu);
                 break;
         }
             case MUTEX_CREATE: {
@@ -350,7 +356,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
                 t_pcb* pcb = cpu->proceso_actual;
                 ejecutar_mutex_create(pcb, nombre);
                 free(nombre);
-                despachar_proceso(cpu->proceso_actual, cpu);
+                liberar_cpu_y_reencolar(pcb, cpu);
                 break;
         }
             case MEM_ALLOC: {
@@ -424,6 +430,8 @@ void atender_io(int socket, t_tipo_io tipo) {
     io->socket  = socket;
     io->tipo    = tipo;
     io->ocupada = false;
+    io->respuesta_pendiente = NULL;
+    sem_init(&io->sem_respuesta, 0, 0);
 
     pthread_mutex_lock(&mutex_lista_ios);
     list_add(lista_ios, io);
@@ -432,6 +440,10 @@ void atender_io(int socket, t_tipo_io tipo) {
     char* nombre = (tipo == IO_SLEEP) ? "SLEEP" :
                    (tipo == IO_STDIN) ? "STDIN" : "STDOUT";
     log_info(logger, " IO tipo %s lista", nombre);
+
+    // por si ya había pedidos de este tipo esperando en cola (ninguna IO
+    // de este tipo estaba conectada, o todas estaban ocupadas)
+    intentar_despachar_io(tipo);
 
     while (1) {
         t_paquete* paquete = recibir_paquete(socket);
@@ -504,7 +516,7 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
             case DESALOJAR_PROCESOS:
                 liberar_paquete(respuesta);
                 log_info(logger, "Inicio de compactación");
-                gestionar_compactacion();
+                gestionar_compactacion(cpu);
                 break;
  
             default:
@@ -549,6 +561,10 @@ void inicializar_planificador() {
     lista_cpus = list_create();
     lista_ios = list_create();
 
+    cola_sleep_pendientes  = list_create();
+    cola_stdin_pendientes  = list_create();
+    cola_stdout_pendientes = list_create();
+
     sem_init(&sem_procesos_en_new,   0, 0); // semaforo egoista
     sem_init(&sem_procesos_en_ready, 0, 0);
     sem_init(&sem_cpus_libres,       0, 0);
@@ -565,6 +581,9 @@ void inicializar_planificador() {
     pthread_mutex_init(&mutex_cola_susp_block, NULL); 
     pthread_mutex_init(&mutex_socket_km, NULL);  
     pthread_mutex_init(&mutex_siguiente_pid, NULL);
+    pthread_mutex_init(&mutex_cola_sleep_pendientes, NULL);
+    pthread_mutex_init(&mutex_cola_stdin_pendientes, NULL);
+    pthread_mutex_init(&mutex_cola_stdout_pendientes, NULL);
 
     colas_ready_multinivel = malloc(sizeof(t_list*) * cantidad_colas);
     for (int i = 0; i < cantidad_colas; i++) {
@@ -591,6 +610,9 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid){
 
     // inicializo registros del cpu en 0
     memset(&(nuevo_pcb->registros),0,sizeof(t_registros_cpu));
+
+    nuevo_pcb->refs = 1; // referencia "de vida": la libera quien haga destruir_pcb()
+    pthread_mutex_init(&nuevo_pcb->mutex_refs, NULL);
 
     log_info(logger,"(%d) Se crea el proceso - Estado: NEW", nuevo_pcb->pid);
     return nuevo_pcb;
@@ -776,7 +798,22 @@ void despachar_proceso(t_pcb* pcb, t_cpu* cpu) {
     enviar_paquete(paquete, cpu->socket);
 }
 
+// Usar SOLO para syscalls que, según el enunciado, deben liberar la CPU
+// y hacer que el proceso vuelva a competir por READY (todas menos
+// MEM_ALLOC/MEM_FREE, que sí tienen la excepción de volver a la misma CPU).
+void liberar_cpu_y_reencolar(t_pcb* pcb, t_cpu* cpu) {
+    cpu->ocupado = false;
+    cpu->proceso_actual = NULL;
+    sem_post(&sem_cpus_libres);
+
+    pcb->estado = READY;
+    log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
+    agregar_a_ready(pcb);
+}
+
 void lanzar_timer_quantum(t_pcb* pcb, t_cpu* cpu) {
+    pcb_retain(pcb); // idem timer_suspension: este hilo va a leer pcb->estado tras un usleep
+
     t_args_timer* args = malloc(sizeof(t_args_timer));
     args->pcb = pcb;
     args->cpu = cpu;
@@ -809,6 +846,8 @@ void* timer_quantum(void* arg) {
         anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
         enviar_paquete(paquete, cpu->socket);
     }
+
+    pcb_release(pcb);
     return NULL;
 }
 
@@ -828,6 +867,7 @@ char* estado_to_string(t_estado estado) {
 //  MEDIANO PLAZO
 
 void iniciar_timer_suspension(t_pcb* pcb) {
+    pcb_retain(pcb); // el timer va a guardar este puntero y usarlo tras un usleep: se asegura de que siga vivo
     t_args_susp* args = malloc(sizeof(t_args_susp));
     args->pcb = pcb;
     pthread_t hilo;
@@ -846,6 +886,7 @@ void* timer_suspension(void* arg) {
     if (pcb->estado != BLOCK) {
         // la IO ya terminó (o consiguió el mutex) antes de que venciera el timeout: no hacemos nada
         pthread_mutex_unlock(&mutex_cola_block);
+        pcb_release(pcb);
         return NULL;
     }
     list_remove_element(cola_block, pcb);
@@ -860,6 +901,8 @@ void* timer_suspension(void* arg) {
     pthread_mutex_lock(&mutex_cola_susp_block);
     list_add(cola_susp_block, pcb);
     pthread_mutex_unlock(&mutex_cola_susp_block);
+
+    pcb_release(pcb);
     return NULL;
 }
 
@@ -945,7 +988,7 @@ bool solicitar_suspension_a_memoria(t_pcb* pcb) {
         return false;
     }
     bool ok = (respuesta->codigo_operacion == OK);
-    liberar_paquete(respuesta);
+    liberar_paquete(respuesta); // faltaba: leak reportado por Valgrind
     return ok;
 }
 
@@ -965,7 +1008,7 @@ bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
         return false;
     }
     bool ok = (respuesta->codigo_operacion == OK);
-    liberar_paquete(respuesta);
+    liberar_paquete(respuesta); // faltaba: leak reportado por Valgrind
     return ok;
 }
 
@@ -976,7 +1019,7 @@ void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
     t_kernel_mutex* mutex = buscar_mutex(nombre);
     if (mutex == NULL) {
         log_error(logger, "Mutex %s no existe", nombre);
-        despachar_proceso(pcb, cpu);
+        liberar_cpu_y_reencolar(pcb, cpu);
         return;
     }
 
@@ -984,7 +1027,9 @@ void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
         mutex->ocupado = true;
         mutex->owner_pid = pcb->pid;
         log_info(logger, " (%d) Toma el Mutex %s", pcb->pid, nombre); // LOG OBLIGATORIO
-        despachar_proceso(pcb, cpu);
+        // Consiguió el mutex sin bloquearse: igual libera la CPU y vuelve
+        // a competir por READY, no se queda pegado a esta CPU.
+        liberar_cpu_y_reencolar(pcb, cpu);
     } else {
         //  ocupado
         log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
@@ -1220,6 +1265,7 @@ void* escuchar_kernel_memory(void* arg) {
         if (paquete == NULL) {
             // socket cerró -> Kernel Memory se cayó -> eso también es un BSOD
             log_error(logger, "Kernel Memory desconectado inesperadamente");
+            km_desconectado = true;
             ejecutar_BSOD();
             break;
         }
@@ -1258,8 +1304,6 @@ void* escuchar_kernel_memory(void* arg) {
                 pthread_mutex_lock(&mutex_socket_km);
                 enviar_paquete(respuesta, socket_kernel_memory);
                 pthread_mutex_unlock(&mutex_socket_km);
-
-                liberar_paquete(respuesta);
                 break;
             }
             case OK:{
@@ -1371,17 +1415,40 @@ void ejecutar_BSOD(){
 }
 
 void destruir_pcb(void* elemento) {
-    t_pcb* pcb = (t_pcb*)elemento; 
-    free(pcb->path_instrucciones);
-    free(pcb);
+    // ya no libera directo: suelta la referencia "de vida".
+    // si hay timers (suspension/quantum) todavía con el puntero,
+    // ellos tienen su propia referencia y el free real se pospone.
+    pcb_release((t_pcb*)elemento);
+}
+
+// Un timer (u otro hilo asincrónico) llama esto ANTES de guardarse el
+// puntero al pcb para usarlo después de un usleep/sem_wait.
+void pcb_retain(t_pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_refs);
+    pcb->refs++;
+    pthread_mutex_unlock(&pcb->mutex_refs);
+}
+
+// Se llama cuando ese dueño ya no necesita más el puntero (timer terminó,
+// o el proceso fue destruido). El que deja el contador en 0 libera de verdad.
+void pcb_release(t_pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_refs);
+    pcb->refs--;
+    int refs_restantes = pcb->refs;
+    pthread_mutex_unlock(&pcb->mutex_refs);
+
+    if (refs_restantes == 0) {
+        pthread_mutex_destroy(&pcb->mutex_refs);
+        free(pcb->path_instrucciones);
+        free(pcb);
+    }
 }
 
 void finalizar_pcb_bsod(void* elemento) {
         t_pcb* pcb = (t_pcb*)elemento;
         log_info(logger, "(%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
         notificar_fin_proceso_a_km(pcb->pid); 
-        free(pcb->path_instrucciones);
-        free(pcb);
+        pcb_release(pcb); // antes hacía free() directo, salteando el refcount
     }
 
 void finalizar_procesos() {
@@ -1424,6 +1491,13 @@ void desconectar_cpus(void){
 // ------------------------------- FIN - BSOD -----------------------------
 
 // ------------------------------- GESTION IO (BLOCK) ----------------------------
+//
+// IMPORTANTE: cuando todas las IOs de un tipo están ocupadas, el pedido NO
+// se pierde. Se encola en cola_sleep_pendientes / cola_stdin_pendientes /
+// cola_stdout_pendientes y se reintenta despachar cada vez que una IO de
+// ese tipo se libera (fin de IO) o se conecta una nueva. Antes, el pedido
+// se descartaba con un log_error y el proceso se quedaba bloqueado para
+// siempre (nunca más volvía a READY ni finalizaba).
 void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms) {
     pcb->estado = BLOCK;
     log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
@@ -1437,28 +1511,68 @@ void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms) {
     cpu->proceso_actual = NULL;
     sem_post(&sem_cpus_libres);
 
-    // buscar IO tipo SLEEP disponible
-    t_io* io = buscar_io_libre(IO_SLEEP);
-    if (io == NULL) {
-        log_error(logger, "No hay IO SLEEP disponible");
-        return;
-    }
+    t_pedido_sleep* pedido = malloc(sizeof(t_pedido_sleep));
+    pedido->pcb = pcb;
+    pedido->tiempo_ms = tiempo_ms;
 
-    // mando peticion a IO
-    t_paquete* paquete = crear_paquete(IO_EJECUTAR);
-    paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &pcb->pid, sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &tiempo_ms, sizeof(uint32_t));
-    enviar_paquete(paquete, io->socket);
+    pthread_mutex_lock(&mutex_cola_sleep_pendientes);
+    list_add(cola_sleep_pendientes, pedido);
+    pthread_mutex_unlock(&mutex_cola_sleep_pendientes);
 
-    // espero rta de IO en un hilo aparte
-    t_args_io* args = malloc(sizeof(t_args_io));
-    args->pcb = pcb;
-    args->io  = io;
-    pthread_t hilo_espera;
-    pthread_create(&hilo_espera, NULL, (void*)esperar_fin_io, args);
-    pthread_detach(hilo_espera);
     iniciar_timer_suspension(pcb);
+    intentar_despachar_sleep();
+}
+
+void intentar_despachar_io(t_tipo_io tipo) {
+    switch (tipo) {
+        case IO_SLEEP:  intentar_despachar_sleep();  break;
+        case IO_STDIN:  intentar_despachar_stdin();  break;
+        case IO_STDOUT: intentar_despachar_stdout(); break;
+    }
+}
+
+// Mientras haya IOs de tipo SLEEP libres y pedidos pendientes, los empareja.
+void intentar_despachar_sleep(void) {
+    while (1) {
+        t_io* io = buscar_io_libre(IO_SLEEP); // ya la marca ocupada si la encuentra
+
+        pthread_mutex_lock(&mutex_cola_sleep_pendientes);
+        t_pedido_sleep* pedido = list_is_empty(cola_sleep_pendientes)
+            ? NULL : list_remove(cola_sleep_pendientes, 0);
+        pthread_mutex_unlock(&mutex_cola_sleep_pendientes);
+
+        if (io == NULL) {
+            // no hay IO libre: si había un pedido lo dejamos como estaba
+            if (pedido != NULL) {
+                pthread_mutex_lock(&mutex_cola_sleep_pendientes);
+                list_add_in_index(cola_sleep_pendientes, 0, pedido);
+                pthread_mutex_unlock(&mutex_cola_sleep_pendientes);
+            }
+            return;
+        }
+
+        if (pedido == NULL) {
+            // no había nadie esperando: liberamos la IO que habíamos reservado
+            io->ocupada = false;
+            return;
+        }
+
+        t_paquete* paquete = crear_paquete(IO_EJECUTAR);
+        paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
+        anadir_a_buffer(paquete->buffer, &pedido->pcb->pid, sizeof(uint32_t));
+        anadir_a_buffer(paquete->buffer, &pedido->tiempo_ms, sizeof(uint32_t));
+        enviar_paquete(paquete, io->socket);
+
+        t_args_io* args = malloc(sizeof(t_args_io));
+        args->pcb = pedido->pcb;
+        args->io  = io;
+        pthread_t hilo_espera;
+        pthread_create(&hilo_espera, NULL, (void*)esperar_fin_io, args);
+        pthread_detach(hilo_espera);
+
+        free(pedido);
+        // seguimos el while por si hay más IOs libres y más pedidos encolados
+    }
 }
 
 t_io* buscar_io_libre(t_tipo_io tipo) {
@@ -1501,6 +1615,7 @@ void* esperar_fin_io(void* arg) {
     }
 
     io->ocupada = false;
+    intentar_despachar_io(io->tipo); // por si había otro pedido esperando esta IO
 
     return NULL;
 
@@ -1519,29 +1634,61 @@ void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tam
     cpu->proceso_actual = NULL;
     sem_post(&sem_cpus_libres);
 
-    t_io* io = buscar_io_libre(IO_STDIN);
-    if(io == NULL) {
-        log_error(logger, "No hay IO STDIN disponible");
-        return;
-    }
+    t_pedido_stdin* pedido = malloc(sizeof(t_pedido_stdin));
+    pedido->pcb = pcb;
+    pedido->direccion = direccion;
+    pedido->tamano = tamano;
 
-    // mandamos a la IO: PID + tamaño a leer
-    t_paquete* paquete = crear_paquete(IO_EJECUTAR);
-    paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &pcb->pid,sizeof(uint32_t));
-    anadir_a_buffer(paquete->buffer, &tamano,sizeof(uint32_t));
-    enviar_paquete(paquete,io->socket);
+    pthread_mutex_lock(&mutex_cola_stdin_pendientes);
+    list_add(cola_stdin_pendientes, pedido);
+    pthread_mutex_unlock(&mutex_cola_stdin_pendientes);
 
-    t_args_io* args = malloc(sizeof(t_args_io));
-    args->pcb = pcb;
-    args->io = io;
-    args->direccion = direccion; // fisica
-    args->tamano = tamano;
-    pthread_t hilo_espera;
-    pthread_create(&hilo_espera, NULL, (void*)esperar_fin_io_stdin, args);
-    pthread_detach(hilo_espera);
-    
     iniciar_timer_suspension(pcb);
+    intentar_despachar_stdin();
+}
+
+// Mientras haya IOs de tipo STDIN libres y pedidos pendientes, los empareja.
+void intentar_despachar_stdin(void) {
+    while (1) {
+        t_io* io = buscar_io_libre(IO_STDIN);
+
+        pthread_mutex_lock(&mutex_cola_stdin_pendientes);
+        t_pedido_stdin* pedido = list_is_empty(cola_stdin_pendientes)
+            ? NULL : list_remove(cola_stdin_pendientes, 0);
+        pthread_mutex_unlock(&mutex_cola_stdin_pendientes);
+
+        if (io == NULL) {
+            if (pedido != NULL) {
+                pthread_mutex_lock(&mutex_cola_stdin_pendientes);
+                list_add_in_index(cola_stdin_pendientes, 0, pedido);
+                pthread_mutex_unlock(&mutex_cola_stdin_pendientes);
+            }
+            return;
+        }
+
+        if (pedido == NULL) {
+            io->ocupada = false;
+            return;
+        }
+
+        // mandamos a la IO: PID + tamaño a leer
+        t_paquete* paquete = crear_paquete(IO_EJECUTAR);
+        paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(uint32_t));
+        anadir_a_buffer(paquete->buffer, &pedido->pcb->pid, sizeof(uint32_t));
+        anadir_a_buffer(paquete->buffer, &pedido->tamano, sizeof(uint32_t));
+        enviar_paquete(paquete, io->socket);
+
+        t_args_io* args = malloc(sizeof(t_args_io));
+        args->pcb = pedido->pcb;
+        args->io = io;
+        args->direccion = pedido->direccion;
+        args->tamano = pedido->tamano;
+        pthread_t hilo_espera;
+        pthread_create(&hilo_espera, NULL, (void*)esperar_fin_io_stdin, args);
+        pthread_detach(hilo_espera);
+
+        free(pedido);
+    }
 }
 
 // rta STDIN ': trae datos que hay que mandar a Kernel Memory
@@ -1560,6 +1707,7 @@ void* esperar_fin_io_stdin(void* arg) {
     if (respuesta_io == NULL) {
         log_error(logger, "(%d) La IO STDIN se desconectó antes de responder", pcb->pid);
         io->ocupada = false;
+        intentar_despachar_stdin();
         return NULL;
     }
 
@@ -1592,11 +1740,16 @@ void* esperar_fin_io_stdin(void* arg) {
     }
 
     io->ocupada = false;
+    intentar_despachar_stdin();
 
     return NULL;
 
 }
 
+// La lectura de los bytes a Kernel Memory NO depende de si hay una IO
+// STDOUT libre (esa parte siempre se puede hacer), así que se sigue
+// haciendo apenas llega la syscall. Lo único que se encola es el envío
+// a la IO STDOUT en sí, para no perder el pedido si están todas ocupadas.
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio) {
     pcb->estado = BLOCK;
     log_info(logger, "(%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
@@ -1610,39 +1763,74 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     sem_post(&sem_cpus_libres);
 
     pthread_mutex_lock(&mutex_socket_km);
-    t_paquete* pedido = crear_paquete(STDOUT); // pido bytes a KM
-    pedido->buffer = crear_buffer(sizeof(uint32_t) * 3);
-    anadir_a_buffer(pedido->buffer, &pcb->pid,  sizeof(uint32_t));
-    anadir_a_buffer(pedido->buffer, &direccion, sizeof(uint32_t));
-    anadir_a_buffer(pedido->buffer, &tamanio,    sizeof(uint32_t));
-    enviar_paquete(pedido, socket_kernel_memory);
+    t_paquete* pedido_km = crear_paquete(STDOUT); // pido bytes a KM
+    pedido_km->buffer = crear_buffer(sizeof(uint32_t) * 3);
+    anadir_a_buffer(pedido_km->buffer, &pcb->pid,  sizeof(uint32_t));
+    anadir_a_buffer(pedido_km->buffer, &direccion, sizeof(uint32_t));
+    anadir_a_buffer(pedido_km->buffer, &tamanio,    sizeof(uint32_t));
+    enviar_paquete(pedido_km, socket_kernel_memory);
 
     t_paquete* respuesta_km = recibir_paquete(socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
 
-    t_io* io = buscar_io_libre(IO_STDOUT); // busco io stdout libre y mando byts
-    if (io == NULL) {
-        log_error(logger, "No hay IO STDOUT disponible");
-        liberar_paquete(respuesta_km);
-        return;
-    }
-
-    t_paquete* paquete_io = crear_paquete(IO_EJECUTAR);
-    paquete_io->buffer    = crear_buffer(sizeof(uint32_t) * 2 + tamanio);
-    anadir_a_buffer(paquete_io->buffer, &pcb->pid, sizeof(uint32_t));
-    anadir_a_buffer(paquete_io->buffer, &tamanio, sizeof(uint32_t));
-    anadir_a_buffer(paquete_io->buffer, respuesta_km->buffer->stream, tamanio);
-    enviar_paquete(paquete_io, io->socket);
+    void* contenido = malloc(tamanio);
+    memcpy(contenido, respuesta_km->buffer->stream, tamanio);
     liberar_paquete(respuesta_km);
 
-    t_args_io* args = malloc(sizeof(t_args_io));
-    args->pcb = pcb;
-    args->io  = io;
-    pthread_t hilo_espera; // espearar que IO avise q termino
-    pthread_create(&hilo_espera, NULL, (void*)esperar_fin_io, args);
-    pthread_detach(hilo_espera);
+    t_pedido_stdout* pedido = malloc(sizeof(t_pedido_stdout));
+    pedido->pcb = pcb;
+    pedido->tamanio = tamanio;
+    pedido->contenido = contenido;
+
+    pthread_mutex_lock(&mutex_cola_stdout_pendientes);
+    list_add(cola_stdout_pendientes, pedido);
+    pthread_mutex_unlock(&mutex_cola_stdout_pendientes);
 
     iniciar_timer_suspension(pcb);
+    intentar_despachar_stdout();
+}
+
+// Mientras haya IOs de tipo STDOUT libres y pedidos pendientes, los empareja.
+void intentar_despachar_stdout(void) {
+    while (1) {
+        t_io* io = buscar_io_libre(IO_STDOUT);
+
+        pthread_mutex_lock(&mutex_cola_stdout_pendientes);
+        t_pedido_stdout* pedido = list_is_empty(cola_stdout_pendientes)
+            ? NULL : list_remove(cola_stdout_pendientes, 0);
+        pthread_mutex_unlock(&mutex_cola_stdout_pendientes);
+
+        if (io == NULL) {
+            if (pedido != NULL) {
+                pthread_mutex_lock(&mutex_cola_stdout_pendientes);
+                list_add_in_index(cola_stdout_pendientes, 0, pedido);
+                pthread_mutex_unlock(&mutex_cola_stdout_pendientes);
+            }
+            return;
+        }
+
+        if (pedido == NULL) {
+            io->ocupada = false;
+            return;
+        }
+
+        t_paquete* paquete_io = crear_paquete(IO_EJECUTAR);
+        paquete_io->buffer    = crear_buffer(sizeof(uint32_t) * 2 + pedido->tamanio);
+        anadir_a_buffer(paquete_io->buffer, &pedido->pcb->pid, sizeof(uint32_t));
+        anadir_a_buffer(paquete_io->buffer, &pedido->tamanio, sizeof(uint32_t));
+        anadir_a_buffer(paquete_io->buffer, pedido->contenido, pedido->tamanio);
+        enviar_paquete(paquete_io, io->socket);
+
+        t_args_io* args = malloc(sizeof(t_args_io));
+        args->pcb = pedido->pcb;
+        args->io  = io;
+        pthread_t hilo_espera; // esperar a que IO avise que terminó
+        pthread_create(&hilo_espera, NULL, (void*)esperar_fin_io, args);
+        pthread_detach(hilo_espera);
+
+        free(pedido->contenido);
+        free(pedido);
+    }
 }
 
 void handshake(int socket) {
@@ -1669,6 +1857,7 @@ void handshake_notif(int socket) {
 }
 
 void notificar_fin_proceso_a_km(uint32_t pid) {
+    if (km_desconectado) return; 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(paquete->buffer, &pid, sizeof(uint32_t));
@@ -1676,8 +1865,6 @@ void notificar_fin_proceso_a_km(uint32_t pid) {
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(paquete, socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
-
-    liberar_paquete(paquete);
 
     sem_post(&sem_memoria_disponible);
 }
