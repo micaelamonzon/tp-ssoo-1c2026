@@ -442,14 +442,16 @@ void *atender_scheduler(void *arg)
         case STDIN: {
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
-            contenido = leer_buffer_string(paquete->buffer);
-
-            escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);
-
-            contenido = leer_buffer_string(paquete->buffer);
-            escribir_en_memoria(dir, contenido, strlen(contenido), lista_data_memory_sticks, &mutex_lista_memory_sticks);
             
+            uint32_t longitud;
+            leer_buffer(paquete->buffer, &longitud, sizeof(uint32_t));
+            char *cadena = malloc(longitud);
+            leer_buffer(paquete->buffer, cadena, longitud);
+
+            escribir_en_memoria(dir, cadena, longitud, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+
             //Le avisa al KS que ya está
+            free(cadena);
 
             t_paquete* paquete_ok = crear_paquete(OK);
             enviar_paquete(paquete_ok, socket_kernel_scheduler);
