@@ -191,10 +191,15 @@ void *atender_cpu(void *arg)
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             t_proceso_memoria *proceso = buscar_proceso(pid);
             log_info(logger, "Se solicita el contexto del proceso %d", pid);
+            if(!proceso){
+                log_error(logger, "No hay proceso con ese PID");
+                break;
+            }
+
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             log_info(logger, "Enviando Contexto del proceso <%d>", pid);
             
-            pthread_mutex_lock(&proceso->mutex_proceso);
+            pthread_mutex_lock(&(proceso->mutex_proceso));
             
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
