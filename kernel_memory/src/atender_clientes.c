@@ -326,7 +326,9 @@ void* atender_memory_stick(void* args) {
             case LEER_MEM_OK:
             case ESCRIBIR_MEM_OK:
             case ACCESO_MEM_ERROR:
+                pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
                 memory_stick->respuesta_pendiente = paquete;
+                pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
                 sem_post(&memory_stick->sem_respuesta);
                 break;
             default:
