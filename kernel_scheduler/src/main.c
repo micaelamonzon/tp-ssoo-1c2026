@@ -397,8 +397,6 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
 
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(paquete, socket_kernel_memory);
-    pthread_mutex_unlock(&mutex_socket_km);
-
     t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
 
