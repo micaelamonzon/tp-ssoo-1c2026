@@ -183,7 +183,7 @@ void *atender_cpu(void *arg)
         t_paquete *paquete = recibir_paquete(socket_cpu);
         
         if(paquete != NULL){
-
+         
         switch (paquete->codigo_operacion)
         {
         case SOLICITAR_CONTEXTO: {
@@ -191,13 +191,21 @@ void *atender_cpu(void *arg)
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             t_proceso_memoria *proceso = buscar_proceso(pid);
             log_info(logger, "Se solicita el contexto del proceso %d", pid);
+            if(!proceso){
+                log_error(logger, "No hay proceso con ese PID");
+                break;
+            }
+
             t_paquete *paquete_aux = crear_paquete(ENVIAR_CONTEXTO);
             log_info(logger, "Enviando Contexto del proceso <%d>", pid);
-            pthread_mutex_lock(&proceso->mutex_proceso);
+            
+            pthread_mutex_lock(&(proceso->mutex_proceso));
+            
             paquete_aux->buffer = crear_buffer(tamano_buffer_registros()+tamano_buffer_tabla_segmentos(proceso)+sizeof(uint32_t)); // por ultimo agrega el tamaño de la cantidad indicada
             anadir_paquete_registros(paquete_aux, proceso->registros);
             anadir_paquete_tabla_segmentos(paquete_aux, proceso->tabla_de_segmentos);
             
+            log_debug(logger, "Se envian %d segmentos en el contexto", list_size(proceso->tabla_de_segmentos));
             pthread_mutex_unlock(&proceso->mutex_proceso);
             
             enviar_paquete(paquete_aux, socket_cpu);
@@ -219,6 +227,7 @@ void *atender_cpu(void *arg)
             socket, sin relación de orden con este) y el Scheduler podría redespacharlo a
             otra CPU que pida el contexto (SOLICITAR_CONTEXTO) antes de que este mensaje
             se haya procesado, recibiendo registros desactualizados*/
+
             t_paquete *ack = crear_paquete_con_pid(ACTUALIZAR_CONTEXTO_OK, pid);
             enviar_paquete(ack, socket_cpu);
             break;
@@ -317,7 +326,9 @@ void* atender_memory_stick(void* args) {
             case LEER_MEM_OK:
             case ESCRIBIR_MEM_OK:
             case ACCESO_MEM_ERROR:
+                pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
                 memory_stick->respuesta_pendiente = paquete;
+                pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
                 sem_post(&memory_stick->sem_respuesta);
                 break;
             default:
@@ -388,7 +399,6 @@ void *atender_scheduler(void *arg)
                 break;
             }
 
-
             crear_segmento(pid, id, tamano, hueco_disponible->base);
             
             //mod mapa segmentos
@@ -434,15 +444,16 @@ void *atender_scheduler(void *arg)
         case STDIN: {
             leer_buffer(paquete->buffer,&pid,sizeof(uint32_t));
             leer_buffer(paquete->buffer,&dir,sizeof(uint32_t));
-            leer_buffer(paquete->buffer,&tamano_contenido,sizeof(uint32_t));
-            contenido = leer_buffer_string(paquete->buffer);
-
-            escribir_en_memoria(dir, contenido, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);
-
-            contenido = leer_buffer_string(paquete->buffer);
-            escribir_en_memoria(dir, contenido, strlen(contenido), lista_data_memory_sticks, &mutex_lista_memory_sticks);
             
+            uint32_t longitud;
+            leer_buffer(paquete->buffer, &longitud, sizeof(uint32_t));
+            char *cadena = malloc(longitud);
+            leer_buffer(paquete->buffer, cadena, longitud);
+
+            escribir_en_memoria(dir, cadena, longitud, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+
             //Le avisa al KS que ya está
+            free(cadena);
 
             t_paquete* paquete_ok = crear_paquete(OK);
             enviar_paquete(paquete_ok, socket_kernel_scheduler);
