@@ -176,8 +176,9 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
             log_info(logger, " (%d) - Solicitó syscall: INIT_PROC", pid_padre);
 
+            uint32_t nuevo_pid;
             pthread_mutex_lock(&mutex_siguiente_pid);
-            uint32_t nuevo_pid = siguiente_pid++;
+            nuevo_pid = siguiente_pid++;
             pthread_mutex_unlock(&mutex_siguiente_pid);
 
             t_pcb* nuevo_pcb = crear_pcb(path, prioridad, nuevo_pid);
@@ -191,10 +192,6 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
             free(path);
 
-            // INIT_PROC es una syscall como cualquier otra: libera la CPU
-            // y el proceso padre vuelve a competir por READY, no se lo
-            // fuerza de nuevo a la misma CPU (eso rompería el desalojo
-            // por prioridad y el quantum de RR).
             liberar_cpu_y_reencolar(cpu->proceso_actual, cpu);
             break;
         }
@@ -401,6 +398,27 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
     pthread_mutex_lock(&mutex_socket_km);
     enviar_paquete(paquete, socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
+
+    t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
+    pthread_mutex_unlock(&mutex_socket_km);
+
+    if (respuesta == NULL) {
+        log_error(logger, "KM se desconectó durante INIT_PROC");
+        liberar_paquete(respuesta);
+        ejecutar_BSOD();
+        return;
+    }
+    uint32_t pid_confirmado;
+    leer_buffer(respuesta->buffer, &pid_confirmado, sizeof(uint32_t));
+    liberar_paquete(respuesta);
+
+    if (pid_confirmado != pcb->pid) {
+        log_error(logger, "KM confirmó PID %d pero esperábamos %d",pid_confirmado, pcb->pid);
+        ejecutar_BSOD();
+        return;
+    }
+
+    log_debug(logger, "KM confirmó creación del proceso %d", pcb->pid);
 }
 
 void destruir_cpu(t_cpu* cpu) {
