@@ -179,6 +179,19 @@ void enviar_escritura_swap(t_segmento* segmento){
         int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
 
         uint32_t nro_bloque = obtener_nro_bloque_libre_swap(segmento->tamano);
+                int nro_bloque_aux = obtener_nro_bloque_libre_swap(segmento->tamano);
+        if(nro_bloque_aux == -1){
+            log_error(logger, "No se encontró bloque libre contiguo en SWAP");
+            return;
+        }
+        
+        int nro_bloque_aux = obtener_nro_bloque_libre_swap(segmento->tamano);
+        if(nro_bloque_aux == -1){
+            log_error(logger, "No se encontró bloque libre contiguo en SWAP");
+            return;
+        }
+        uint32_t nro_bloque = (uint32_t) nro_bloque_aux;
+       
         char* cadena_aux;
         uint32_t confirmacion_bloque; 
         t_paquete* confirmacion;
