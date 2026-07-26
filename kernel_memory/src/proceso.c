@@ -13,7 +13,7 @@ t_proceso_memoria* crear_proceso(t_paquete *paquete){
     //Lee el tamaño del path y lo guardo en la estructura del nuevo proceso
     nuevo_proceso->path_instrucciones = string_new();
 
-    string_append(&(nuevo_proceso->path_instrucciones), path_instrucciones); // path instrucciones es una global de la carpeta donde stan las instrucciones
+    string_append(&(nuevo_proceso->path_instrucciones), script_basepath); // script_basepath es una global de la carpeta donde stan las instrucciones
     
     char* char_aux = leer_buffer_string(paquete->buffer); // Para poder liberarlo después
 

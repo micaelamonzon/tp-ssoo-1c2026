@@ -22,7 +22,7 @@ typedef struct {
 //Config
 extern char* allocation_strategy;
 extern uint16_t segment_max_size;
-extern char* path_instrucciones;
+extern char* script_basepath;
 
 //Semáforos
 extern sem_t finalizar;

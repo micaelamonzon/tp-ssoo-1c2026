@@ -9,8 +9,6 @@ char* puerto_kernel_memory;
 char* ip_kernel_memory;
 uint instruction_delay;
 uint compaction_delay;
-char* script_basepath;
-
 
 
 void obtenerConfig();

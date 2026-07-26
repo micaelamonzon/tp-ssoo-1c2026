@@ -4,7 +4,7 @@
 //Config
 uint16_t segment_max_size;
 char* allocation_strategy;
-char* path_instrucciones;
+char* script_basepath;
 
 //Mutex
 pthread_mutex_t mutex_lista_cpus;
