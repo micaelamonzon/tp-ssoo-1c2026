@@ -406,6 +406,12 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
         ejecutar_BSOD();
         return;
     }
+
+    if (respuesta->buffer == NULL || respuesta->buffer->size < sizeof(uint32_t)) {
+    log_error(logger, "## KM mandó respuesta inválida en INIT_PROC, buffer size=%d",respuesta->buffer ? (int)respuesta->buffer->size : -1);
+    liberar_paquete(respuesta);
+    return; 
+        }
     uint32_t pid_confirmado;
     leer_buffer(respuesta->buffer, &pid_confirmado, sizeof(uint32_t));
     liberar_paquete(respuesta);
