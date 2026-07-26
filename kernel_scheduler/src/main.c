@@ -90,8 +90,10 @@ void obtenerConfig(char* path) {
     preemption_str = config_get_string_value(config, "QUEUE_PREEMPTION");
     queue_preemption = (strcmp(preemption_str, "TRUE") == 0);
     algoritmos_por_cola = config_get_array_value(config, "QUEUES_ALGORITHMS");
-    cantidad_colas = string_array_size(algoritmos_por_cola);
-    log_debug(logger, "Cantidad de colas CMN: %d", cantidad_colas);
+    cantidad_colas = 0;
+    while (algoritmos_por_cola[cantidad_colas] != NULL) {
+        cantidad_colas++;
+    }
     suspension_timeout = config_get_int_value(config, "SUSPENSION_TIMEOUT");
 }
 
@@ -404,6 +406,12 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
         ejecutar_BSOD();
         return;
     }
+
+    if (respuesta->buffer == NULL || respuesta->buffer->size < sizeof(uint32_t)) {
+    log_error(logger, "## KM mandó respuesta inválida en INIT_PROC, buffer size=%d",respuesta->buffer ? (int)respuesta->buffer->size : -1);
+    liberar_paquete(respuesta);
+    return; 
+        }
     uint32_t pid_confirmado;
     leer_buffer(respuesta->buffer, &pid_confirmado, sizeof(uint32_t));
     liberar_paquete(respuesta);
@@ -965,28 +973,25 @@ bool comparar_por_prioridad_y_antiguedad(void* p1, void* p2) {
 
 void intentar_desuspender_procesos() {
     pthread_mutex_lock(&mutex_cola_susp_ready);
+
     list_sort(cola_susp_ready, (void*) comparar_por_prioridad_y_antiguedad);
 
-    t_list* candidatos = list_create();
-    for (int i = 0; i < list_size(cola_susp_ready); i++) {
-        list_add(candidatos, list_get(cola_susp_ready, i));
-    }
-    pthread_mutex_unlock(&mutex_cola_susp_ready); 
-     for (int i = 0; i < list_size(candidatos); i++) {
-        t_pcb* pcb = list_get(candidatos, i);
+    int i = 0;
+    while (i < list_size(cola_susp_ready)) {
+        t_pcb* pcb = list_get(cola_susp_ready, i);
 
-        if (solicitar_desuspension_a_memoria(pcb)) { 
-            pthread_mutex_lock(&mutex_cola_susp_ready);
-            list_remove_element(cola_susp_ready, pcb);
-            pthread_mutex_unlock(&mutex_cola_susp_ready);
-
+        if (solicitar_desuspension_a_memoria(pcb)) {
+            list_remove(cola_susp_ready, i); // no incrementamos i: la lista se corrió un lugar
             pcb->estado = READY;
-            log_info(logger, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
+            log_info(logger, "(%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
             agregar_a_ready(pcb);
+        } else {
+            // este no entró; probamos el siguiente, puede tener segmentos más chicos y sí entrar
+            i++;
         }
     }
 
-    list_destroy(candidatos); // solo destruimos la lista, no los pcbs
+    pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
 
 bool solicitar_suspension_a_memoria(t_pcb* pcb) {
@@ -1186,18 +1191,18 @@ void liberar_mutexes_de_proceso(t_pcb* pcb) {
             mutex->owner_pid = proximo->pid;
  
             log_info(logger, " (%d) Toma el Mutex %s", proximo->pid, mutex->nombre);
-            t_pcb* a_desbloquear = proximo;
+ 
             pthread_mutex_unlock(&mutex_lista_mutex); // soltamos antes de tomar otros locks
  
-            t_resultado_desbloqueo resultado = desbloquear_proceso(proximo);
+             t_resultado_desbloqueo resultado = desbloquear_proceso(proximo);
             if (resultado == DESBLOQUEO_A_READY) {
                 log_info(logger, "(%d) Pasa del estado BLOCK al estado READY", proximo->pid);
             } else {
                 log_info(logger, "(%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", proximo->pid);
             }
+
  
             pthread_mutex_lock(&mutex_lista_mutex); // retomamos para seguir iterando
-             i = -1;
         } else {
             mutex->ocupado   = false;
             mutex->owner_pid = -1;

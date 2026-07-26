@@ -177,13 +177,6 @@ void enviar_escritura_swap(t_segmento* segmento){
         char* contenido = leer_de_memoria(segmento->base, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
         // Cuántos bloques necesito
         int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
-
-        uint32_t nro_bloque = obtener_nro_bloque_libre_swap(segmento->tamano);
-                int nro_bloque_aux = obtener_nro_bloque_libre_swap(segmento->tamano);
-        if(nro_bloque_aux == -1){
-            log_error(logger, "No se encontró bloque libre contiguo en SWAP");
-            return;
-        }
         
         int nro_bloque_aux = obtener_nro_bloque_libre_swap(segmento->tamano);
         if(nro_bloque_aux == -1){

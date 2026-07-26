@@ -366,6 +366,15 @@ void *atender_scheduler(void *arg)
 
             agregar_proceso_lista(nuevo_proceso);
             log_info(logger, "PID: %d - Proceso Creado", nuevo_proceso->pid);
+
+            log_debug(logger,"Se envía confirmación de proceso creado al Kernel Scheduler");
+
+            t_paquete* confirmacion_proceso = crear_paquete(OK);
+            confirmacion_proceso->buffer = crear_buffer(sizeof(uint32_t));
+            anadir_a_buffer(confirmacion_proceso->buffer, &nuevo_proceso->pid, sizeof(uint32_t));
+
+            enviar_paquete(confirmacion_proceso, socket);
+
             break;
         }
         case CREAR_SEGMENTO: {
