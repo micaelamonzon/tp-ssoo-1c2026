@@ -267,6 +267,7 @@ void escribir_bloque_swap(uint32_t nro_bloque, char* contenido){
 }
 
 void enviar_solicitud_desuspension(){
-    t_paquete* a_enviar = crear_paquete(DESUSP_PROCESO);
+    
+    t_paquete* a_enviar = crear_paquete(MEMORIA_DISPONIBLE);
     enviar_paquete(a_enviar, socket_kernel_scheduler_notif);
 }

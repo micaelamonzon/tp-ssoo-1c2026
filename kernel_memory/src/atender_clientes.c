@@ -41,7 +41,7 @@ void *identificar_clientes(void *args)
         switch (paquete->codigo_operacion)
         {
         case KERNEL_SCHEDULER_HANDSHAKE:
-            log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
+            
             uint8_t es_notif;
 
             leer_buffer(paquete->buffer, &es_notif, sizeof(uint8_t));
@@ -53,7 +53,8 @@ void *identificar_clientes(void *args)
             } else{
                 socket_kernel_scheduler = socket_cliente;
             }
-
+            log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
+            
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, (void*)(intptr_t)socket_cliente);
             pthread_detach(hilo_scheduler);
 
@@ -177,6 +178,7 @@ void *atender_cpu(void *arg)
     t_data_cpu *cpu = (t_data_cpu *)arg;
     int socket_cpu = cpu->socket;
     int id_cpu = cpu->id;
+    
 
     while (!sistema_finalizado)
     {
@@ -190,7 +192,9 @@ void *atender_cpu(void *arg)
             uint32_t pid;
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             t_proceso_memoria *proceso = buscar_proceso(pid);
+
             log_info(logger, "Se solicita el contexto del proceso %d", pid);
+            
             if(!proceso){
                 log_error(logger, "No hay proceso con ese PID");
                 break;

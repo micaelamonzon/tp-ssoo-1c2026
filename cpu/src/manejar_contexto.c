@@ -117,8 +117,11 @@ void contexto_actualizar_en_memoria(t_contexto_cpu* contexto) {
     t_paquete* paquete = crear_paquete(ACTUALIZAR_CONTEXTO); 
     paquete->buffer = crear_buffer(sizeof(uint32_t) + sizeof(t_registros_cpu));
 
+
     anadir_a_buffer(paquete->buffer, &(contexto->pid), sizeof(uint32_t));
     anadir_paquete_registros(paquete, &(contexto->valores));
     
+    log_debug(logger, "PID <%d>:Se envía Solicitud para actualizar contexto.", contexto->pid);
+
     enviar_paquete(paquete, socket_kernel_memory);
 }

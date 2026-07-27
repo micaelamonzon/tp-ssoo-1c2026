@@ -87,11 +87,16 @@ void enviar_paquete(t_paquete* paquete, int socket) {
         memcpy(a_enviar + offset, &paquete->buffer->size, sizeof(uint32_t));
         offset += sizeof(uint32_t);
         //Contenido del buffer
-        memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);        
+        memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
+
+        printf("Se envía paquete de codigo %d a FD %d de tamaño %ld \n", paquete->codigo_operacion, socket, paquete->buffer->size);     
     } else {
         uint32_t buffer_vacio = 0;
         memcpy(a_enviar + offset, &buffer_vacio, sizeof(uint32_t));
+        printf("Se envía paquete a FD %d si buffer adicional \n", socket);    
     }
+
+    
 
     send(socket, a_enviar, total, 0);
     free(a_enviar);
@@ -105,12 +110,13 @@ t_paquete* recibir_paquete(int socket) {
         return NULL;
     }
 
+    
     // Despues el tamaño del buffer
     uint32_t size;
     if (recv(socket, &size, sizeof(uint32_t), MSG_WAITALL) <= 0) {
         return NULL;
     }
-
+    printf("Recibo mensaje del socket: %d. Código: %d. De tamaño %ld \n", socket, codigo, size);
     t_paquete* paquete = crear_paquete((t_codigo_operacion)codigo);
 
     if(size){

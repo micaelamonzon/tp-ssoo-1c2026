@@ -115,6 +115,10 @@ void* atender_kernel_memory(void* args){
             /*El Kernel Memory confirma que ya guardó el contexto actualizado.
             Recién acá es seguro avisarle al Kernel Scheduler que el proceso quedó libre,
             para evitar que lo redespache y otra CPU pida un contexto desactualizado*/
+            uint32_t pid_confirmado;
+            leer_buffer(paquete->buffer, &pid_confirmado, sizeof(uint32_t));
+            log_debug(logger, "PID <%d>: Se confirmó la actualización del contexto.", pid_confirmado);
+
             liberar_paquete(paquete);
             sem_post(&sem_contexto_actualizado);
             break;
