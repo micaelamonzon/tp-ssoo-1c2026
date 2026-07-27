@@ -628,6 +628,7 @@ t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid){
     nuevo_pcb->pid = pid;
     nuevo_pcb->prioridad = prioridad;
     nuevo_pcb->prioridad_original = prioridad;
+    nuevo_pcb->bloqueo_id = 0;
     nuevo_pcb->path_instrucciones = string_duplicate(path);
     nuevo_pcb->estado = NEW;
 
@@ -893,6 +894,7 @@ void iniciar_timer_suspension(t_pcb* pcb) {
     pcb_retain(pcb); // el timer va a guardar este puntero y usarlo tras un usleep: se asegura de que siga vivo
     t_args_susp* args = malloc(sizeof(t_args_susp));
     args->pcb = pcb;
+    args->bloqueo_id_esperado = pcb->bloqueo_id;
     pthread_t hilo;
     pthread_create(&hilo, NULL, timer_suspension, args);
     pthread_detach(hilo);
@@ -901,12 +903,13 @@ void iniciar_timer_suspension(t_pcb* pcb) {
 void* timer_suspension(void* arg) {
     t_args_susp* args = (t_args_susp*) arg;
     t_pcb* pcb = args->pcb;
+    uint64_t bloqueo_id_esperado = args->bloqueo_id_esperado;
     free(args);
 
     usleep(suspension_timeout * 1000);
 
     pthread_mutex_lock(&mutex_cola_block);
-    if (pcb->estado != BLOCK) {
+    if (pcb->estado != BLOCK || pcb->bloqueo_id != bloqueo_id_esperado) {
         // la IO ya terminó (o consiguió el mutex) antes de que venciera el timeout: no hacemos nada
         pthread_mutex_unlock(&mutex_cola_block);
         pcb_release(pcb);
@@ -1007,6 +1010,7 @@ bool solicitar_suspension_a_memoria(t_pcb* pcb) {
 
     if (respuesta == NULL) {
         log_error(logger, "KM se desconectó durante SUSP_PROCESO");
+        km_desconectado = true;
         ejecutar_BSOD();
         return false;
     }
@@ -1027,6 +1031,7 @@ bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
 
     if (respuesta == NULL) {
         log_error(logger, "KM se desconectó durante DESUSP_PROCESO");
+        km_desconectado = true;
         ejecutar_BSOD();
         return false;
     }
@@ -1057,6 +1062,8 @@ void ejecutar_mutex_lock(t_pcb* pcb, t_cpu* cpu, char* nombre) {
         //  ocupado
         log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
         pcb->estado = BLOCK;
+        pcb->bloqueo_id++;          
+        iniciar_timer_suspension(pcb);
 
         pthread_mutex_lock(&mutex_cola_block);
         list_add(cola_block, pcb);
@@ -1425,14 +1432,17 @@ void gestionar_compactacion(t_cpu* cpu_solicitante) {
 }
 
 void ejecutar_BSOD(){
+    pthread_mutex_lock(&mutex_bsod);
+    if (bsod_ejecutado) {
+        pthread_mutex_unlock(&mutex_bsod);
+        return;
+    }
+    bsod_ejecutado = true;
+    pthread_mutex_unlock(&mutex_bsod);
+
     log_error(logger," BSOD - Finalizando todos los procesos");
-    // finalizo todos los procesos en todas las colas
     finalizar_procesos();
-
-    // aviso a las CPUs que se descontecen
     desconectar_cpus();
-
-    //cerar programa
     log_error(logger," Kernel Scheduler finalizado por BSOD");
     exit(EXIT_FAILURE);
 }
@@ -1486,6 +1496,13 @@ void finalizar_procesos() {
     list_destroy_and_destroy_elements(cola_block, finalizar_pcb_bsod);
     list_destroy_and_destroy_elements(cola_susp_ready, finalizar_pcb_bsod);
     list_destroy_and_destroy_elements(cola_susp_block, finalizar_pcb_bsod);
+    
+    if (strcmp(algoritmo_planificacion, "CMN") == 0) {
+        for (int i = 0; i < cantidad_colas; i++) {
+            list_destroy_and_destroy_elements(colas_ready_multinivel[i], finalizar_pcb_bsod);
+        }
+    }
+
 
     pthread_mutex_unlock(&mutex_cola_susp_block); 
     pthread_mutex_unlock(&mutex_cola_susp_ready);
@@ -1505,6 +1522,9 @@ void desconectar_cpus(void){
             paquete->buffer = crear_buffer(sizeof(uint32_t));
             anadir_a_buffer(paquete->buffer, &cpu->proceso_actual->pid, sizeof(uint32_t));
             enviar_paquete(paquete, cpu->socket);
+
+             finalizar_pcb_bsod(cpu->proceso_actual);
+             cpu->proceso_actual = NULL;
         }
         close(cpu->socket);
     }
@@ -1523,6 +1543,8 @@ void desconectar_cpus(void){
 // siempre (nunca más volvía a READY ni finalizaba).
 void gestionar_io_sleep(t_pcb* pcb, t_cpu* cpu, uint32_t tiempo_ms) {
     pcb->estado = BLOCK;
+    pcb->bloqueo_id++;          
+    iniciar_timer_suspension(pcb);
     log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_block);
@@ -1647,6 +1669,8 @@ void* esperar_fin_io(void* arg) {
 
 void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamano) {
     pcb->estado = BLOCK;
+    pcb->bloqueo_id++;          
+    iniciar_timer_suspension(pcb);
     log_info(logger, " (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_block);
@@ -1775,6 +1799,8 @@ void* esperar_fin_io_stdin(void* arg) {
 // a la IO STDOUT en sí, para no perder el pedido si están todas ocupadas.
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio) {
     pcb->estado = BLOCK;
+    pcb->bloqueo_id++;          
+    iniciar_timer_suspension(pcb);
     log_info(logger, "(%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
     pthread_mutex_lock(&mutex_cola_block);

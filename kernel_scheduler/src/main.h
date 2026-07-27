@@ -67,6 +67,7 @@ typedef struct{
     char* path_instrucciones; 
     t_estado estado;
     struct timespec momento_suspension;
+    uint64_t bloqueo_id; 
     int refs;                       // cuántos "dueños" tienen un puntero vivo a este pcb
     pthread_mutex_t mutex_refs;      // protege refs
 }t_pcb;
@@ -84,6 +85,7 @@ typedef struct {
 
 typedef struct {
     t_pcb* pcb;
+    uint64_t bloqueo_id_esperado; 
 } t_args_susp; 
 
 typedef enum { 
@@ -149,6 +151,9 @@ pthread_mutex_t mutex_cola_stdout_pendientes;
 
 t_list* lista_mutex;
 pthread_mutex_t mutex_lista_mutex;
+
+static bool bsod_ejecutado = false;
+static pthread_mutex_t mutex_bsod = PTHREAD_MUTEX_INITIALIZER;
 
 // COMPACTACION -------------
 bool compactacion_en_curso;
@@ -225,10 +230,7 @@ void gestionar_io_stdin(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tam
 void* esperar_fin_io_stdin(void* arg);
 void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t tamanio);
 
-// Cuando no hay IO libre, el pedido se encola en vez de perderse.
-// Estas funciones intentan destrabar la cola correspondiente apenas
-// hay una IO de ese tipo disponible (se llaman al encolar un pedido
-// nuevo y también cuando una IO termina o se conecta una nueva).
+
 void intentar_despachar_io(t_tipo_io tipo);
 void intentar_despachar_sleep(void);
 void intentar_despachar_stdin(void);
