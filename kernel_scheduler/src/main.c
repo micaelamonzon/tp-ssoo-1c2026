@@ -91,8 +91,10 @@ void obtenerConfig(char* path) {
     queue_preemption = (strcmp(preemption_str, "TRUE") == 0);
     algoritmos_por_cola = config_get_array_value(config, "QUEUES_ALGORITHMS");
     cantidad_colas = 0;
-    while (algoritmos_por_cola[cantidad_colas] != NULL) {
-        cantidad_colas++;
+    if (algoritmos_por_cola != NULL) {
+        while (algoritmos_por_cola[cantidad_colas] != NULL) {
+            cantidad_colas++;
+        }
     }
     suspension_timeout = config_get_int_value(config, "SUSPENSION_TIMEOUT");
 }
