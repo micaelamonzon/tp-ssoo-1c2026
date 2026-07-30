@@ -10,6 +10,8 @@
 #include <utils/contexto.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include <libgen.h>
+#include <string.h>
 
 t_config* config;
 char* ip_kernel_memory;

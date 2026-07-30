@@ -9,7 +9,20 @@ int main(int argc, char* argv[]) {
 
     obtenerConfig(argv[1]);
 
-    logger = log_create("memorystick.log", "MEMORY_STICK", true, log_level);
+    //Crea el logger según el nombre del config (stick1.config -> stick1.log)
+    char config_copia[64];
+    strncpy(config_copia, argv[1], sizeof(config_copia) - 1);
+    config_copia[sizeof(config_copia) - 1] = '\0';
+
+    char* nombre_base = basename(config_copia); //"stick1.config"
+    char* punto = strrchr(nombre_base, '.');
+    if (punto != NULL) {
+        *punto = '\0'; //corta la extensión -> "stick1"
+    }
+
+    char log_name[64];
+    sprintf(log_name, "%s.log", nombre_base);
+    logger = log_create(log_name, "MEMORY_STICK", true, log_level);
 
     tamanio_memoria = atoi(argv[2]);
     if(tamanio_memoria <= 0) {
