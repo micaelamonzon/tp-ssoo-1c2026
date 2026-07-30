@@ -30,13 +30,20 @@ int main(int argc, char *argv[])
     inicializar_memoria();
     inicializar_mapa_segmentos();
     sem_init(&finalizar,0,0);
-    sem_init(&esperar_ks,0,0);
+    pthread_mutex_init(&mutex_contador_clientes,NULL);
+    pthread_mutex_init(&mutex_finalizar_proceso, NULL);
 
     // Thread que se encarga de las conexiones
     pthread_create(&hilo_clientes, NULL, identificar_clientes, NULL);
     pthread_join(hilo_clientes,NULL);
-
+    
+    pthread_mutex_destroy(&mutex_contador_clientes);
+    pthread_mutex_destroy(&mutex_finalizar_proceso);
     log_destroy(logger);
+    config_destroy(config);
+    sem_destroy(&finalizar);
+    liberar_estructuras_swap();
+    list_destroy(lista_data_memory_sticks);
 
     return 0;
 }

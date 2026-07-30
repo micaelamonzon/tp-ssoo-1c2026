@@ -18,6 +18,7 @@ sem_t finalizar;
 sem_t esperar_ks;
 int contador_clientes;
 pthread_mutex_t mutex_contador_clientes;
+pthread_mutex_t mutex_finalizar_proceso;
 
 
 //Memoria
@@ -43,6 +44,6 @@ t_list* lista_data_memory_sticks;
 t_list* lista_data_cpus;
 
 // Chequeo de sistema
-bool sistema_finalizado;
+bool sistema_corrupto;
 bool sistema_listo;
 

@@ -6,7 +6,7 @@
 #include "globales.h"
 #include "memoria.h"
 
-
+void liberar_memory_stick(void* arg);
 void liberar_data_cpu(t_data_cpu*);
 void liberar_lista_cpu();
 void liberar_lista_memory_stick();

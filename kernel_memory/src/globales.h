@@ -29,6 +29,7 @@ extern sem_t finalizar;
 extern sem_t esperar_ks;
 extern int contador_clientes;
 extern pthread_mutex_t mutex_contador_clientes;
+extern pthread_mutex_t mutex_finalizar_proceso;
 
 //Mutex
 extern pthread_mutex_t mutex_lista_cpus;
@@ -60,7 +61,7 @@ extern t_list* lista_data_memory_sticks;
 extern t_list* lista_data_cpus;
 
 // Chequeo de sistema
-extern bool sistema_finalizado;
+extern bool sistema_corrupto;
 extern bool sistema_listo;
 
 #endif

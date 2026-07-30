@@ -22,15 +22,15 @@ static void notificar_corrupcion_memoria(t_data_memory_stick* memory_stick) {
 void *identificar_clientes(void *args)
 {
 
-    pthread_mutex_init(&mutex_contador_clientes,NULL);
 
-    while (!sistema_finalizado)
+    while (1)
     {
         int socket_cliente = esperar_cliente(socket_kernel_memory);
         if (socket_cliente == -1)
         {
             log_error(logger, "Hubo un error al tratar de conectar con un cliente.\n");
-            return NULL;
+
+            break;
         }
 
         t_paquete *paquete = recibir_paquete(socket_cliente);
@@ -54,12 +54,12 @@ void *identificar_clientes(void *args)
                 socket_kernel_scheduler = socket_cliente;
             }
             log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
-            
+
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, (void*)(intptr_t)socket_cliente);
             pthread_detach(hilo_scheduler);
 
             pthread_mutex_lock(&mutex_contador_clientes);
-            contador_clientes+=1;
+            contador_clientes++;
             pthread_mutex_unlock(&mutex_contador_clientes);
 
             break;
@@ -80,7 +80,7 @@ void *identificar_clientes(void *args)
             pthread_detach(hilo_swap);
             
             pthread_mutex_lock(&mutex_contador_clientes);
-            contador_clientes+=1;
+            contador_clientes++;
             pthread_mutex_unlock(&mutex_contador_clientes);
             
             break;
@@ -169,7 +169,6 @@ void *identificar_clientes(void *args)
         sem_wait(&finalizar);
     }
 
-    finalizar_programa();
     return NULL;
 }
 
@@ -180,7 +179,7 @@ void *atender_cpu(void *arg)
     int id_cpu = cpu->id;
     
 
-    while (!sistema_finalizado)
+    while (1)
     {
         t_paquete *paquete = recibir_paquete(socket_cpu);
         
@@ -283,46 +282,48 @@ void *atender_cpu(void *arg)
         liberar_paquete(paquete);
 
         } else {
-            log_info(logger, "CPU [%d] desconectada.", id_cpu);
-            liberar_data_cpu(cpu);
 
-            pthread_mutex_lock(&mutex_contador_clientes);
-            contador_clientes-=1;
-            pthread_mutex_unlock(&mutex_contador_clientes);
+            log_info(logger, "CPU [%d] desconectada.", id_cpu);
+
+            if(lista_data_cpus){
+                liberar_data_cpu(cpu);
+            }
+            
+            sem_post(&finalizar);
 
             return NULL;
         }
     }
     
-    // Antes de Liberar el Atendedor de Clientes, se libera toda la memoria
-
-    sem_post(&finalizar);
-    return NULL;
 }
 
 void* atender_memory_stick(void* args) {
     t_data_memory_stick* memory_stick = (t_data_memory_stick*) args;
 
-    while (!sistema_finalizado)
+    while (1)
     {
         t_paquete *paquete = recibir_paquete(memory_stick->socket);
         if (paquete == NULL)
         {
-            // Corrupción de Memoria
-            t_paquete *autodestruccion = crear_paquete(MEM_CORRUPT);
-            uint8_t error = ERROR;
 
-            autodestruccion->buffer = crear_buffer(sizeof(uint8_t));
-            anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
+            if(!sistema_corrupto){
+                // Corrupción de Memoria
+                t_paquete *autodestruccion = crear_paquete(MEM_CORRUPT);
+                uint8_t error = ERROR;
 
-            enviar_paquete(autodestruccion, socket_kernel_scheduler_notif);
-            
-            log_error(logger, "Corrupción de Memoria. Finalizando Sistema.");
-            sistema_finalizado = true;
+                autodestruccion->buffer = crear_buffer(sizeof(uint8_t));
+                anadir_a_buffer(autodestruccion->buffer, &error, sizeof(uint8_t));
+
+                enviar_paquete(autodestruccion, socket_kernel_scheduler_notif);
+                
+                log_error(logger, "Corrupción de Memoria. Finalizando Sistema.");
+                
+
+            } 
 
             sem_post(&finalizar);
-            sem_wait(&esperar_ks);
             return NULL;
+
 
         } else {
 
@@ -342,15 +343,12 @@ void* atender_memory_stick(void* args) {
         }
         }
     }
-
-    sem_post(&finalizar);
-    return NULL;
 }
 
 void *atender_scheduler(void *arg)
 {
     int socket = (int)(intptr_t) arg;
-    while (!sistema_finalizado)
+    while (1)
     {   
         //Varios casos utilizan estan mismas variables, así que las defino anteriormente
         uint32_t pid, id, dir, tamano_contenido, tamano;
@@ -359,8 +357,16 @@ void *atender_scheduler(void *arg)
 
         if(paquete==NULL){
             log_error(logger, "Se desconectó inesperadamente el Kernel Scheduler.");
-            sem_post(&esperar_ks);
+            pthread_mutex_lock(&mutex_finalizar_proceso);
+            if(!sistema_corrupto){
+                sistema_corrupto = true;
+                finalizar_programa();
+            }
+            pthread_mutex_unlock(&mutex_finalizar_proceso);
+
+            sem_post(&finalizar);
             return NULL;
+
         } else {
         switch (paquete->codigo_operacion)
         {
@@ -531,6 +537,8 @@ void *atender_scheduler(void *arg)
     
 
 }
+
+    close(socket);
     sem_post(&finalizar);
     return NULL;
 
@@ -541,34 +549,41 @@ void *atender_scheduler(void *arg)
 
 void *atender_swap(void *arg)
 {
-    while (!sistema_finalizado)
+    while (1)
     {
         t_paquete *paquete = recibir_paquete(socket_swap);
-        switch (paquete->codigo_operacion)
-        {
-        case RESP_LEER_SWAP:
-            /*char* contenido;
-            contenido = leer_buffer_string(paquete->buffer);*/ //TODO: sacar
-            break;
 
-        case ERROR_LEER_SWAP:
-            log_error(logger, "Hubo un error al tratar de leer un Bloque SWAP");
-            break;
-        case RESP_ESCRIBIR_SWAP_OK:
-            
-            log_info(logger, "Se escribió correctamente en SWAP");
-            break;
-        case RESP_ESCRIBIR_SWAP_ERROR:
-            log_error(logger, "Hubo un error y no se escribió correctamente en SWAP");
-            break;
-        default:
-            break;
+        if(paquete == NULL){
+            log_error(logger, "Se desconectó el SWAP");
+
+            sem_post(&finalizar);
+            return NULL;
+
+        } else {
+            switch (paquete->codigo_operacion)
+            {
+            case RESP_LEER_SWAP:
+                /*char* contenido;
+                contenido = leer_buffer_string(paquete->buffer);*/ //TODO: sacar
+                break;
+
+            case ERROR_LEER_SWAP:
+                log_error(logger, "Hubo un error al tratar de leer un Bloque SWAP");
+                break;
+            case RESP_ESCRIBIR_SWAP_OK:
+                
+                log_info(logger, "Se escribió correctamente en SWAP");
+                break;
+            case RESP_ESCRIBIR_SWAP_ERROR:
+                log_error(logger, "Hubo un error y no se escribió correctamente en SWAP");
+                break;
+            default:
+                break;
+            }
+
         }
-
         
     }
-    sem_post(&finalizar);
-    return NULL;
 }
 
 void enviar_memory_sticks_iniciales(int socket)
@@ -616,6 +631,7 @@ void enviar_nuevo_memory_stick(t_data_memory_stick *ms)
     {
         log_debug(logger, "No hay CPUs por el momento.");
 
+        list_iterator_destroy(iterador);
         pthread_mutex_unlock(&mutex_lista_cpus);
         return;
     }

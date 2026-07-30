@@ -5,11 +5,11 @@
 int tamano_swap;
 uint32_t tamano_bloque_swap;
 int cantidad_total_bloques_swap;
-
+void* puntero_a_bits;
 t_bitarray* espacio_swap;
 
 void inicializar_manejo_swap(uint32_t cantidad_bloques_swap){
-    void* puntero_a_bits = calloc(cantidad_bloques_swap/BYTE , 1); 
+    puntero_a_bits= calloc(cantidad_bloques_swap/BYTE , 1); 
     espacio_swap = bitarray_create_with_mode(puntero_a_bits, cantidad_bloques_swap/BYTE,  LSB_FIRST);
     tamano_swap = (int) (cantidad_bloques_swap * tamano_bloque_swap);
     cantidad_total_bloques_swap = (int) cantidad_bloques_swap ;
@@ -56,4 +56,9 @@ void ocupar_bit_map(uint32_t nro_bloque, uint32_t cantidad){
     for(int i = 0; i < cantidad; i++){
         bitarray_set_bit(espacio_swap, nro_bloque + i);
     }
+}
+
+void liberar_estructuras_swap(){
+    bitarray_destroy(espacio_swap);
+    free(puntero_a_bits);
 }
