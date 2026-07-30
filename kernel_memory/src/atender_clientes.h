@@ -3,6 +3,9 @@
 
 #include "memoria.h"
 #include "liberar_kernel_memory.h"  
+#include <unistd.h> //para usleep
+
+extern uint instruction_delay;
 
 void* atender_cpu(void * arg);
 void* atender_memory_stick(void* arg);

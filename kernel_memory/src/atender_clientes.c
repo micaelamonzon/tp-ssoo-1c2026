@@ -249,6 +249,8 @@ void *atender_cpu(void *arg)
             {
                 char *instruccion = buscar_sig_instruccion(proceso, pc, 50);
 
+                usleep(instruction_delay * 1000);
+
                 if (instruccion == NULL)
                 {
 
