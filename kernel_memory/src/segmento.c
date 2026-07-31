@@ -11,8 +11,7 @@ void crear_segmento(uint32_t pid, uint32_t id, uint32_t tamano, uint32_t base){
     pthread_mutex_lock(&proceso->mutex_proceso);
     list_add(proceso->tabla_de_segmentos,nuevo_segmento);
     pthread_mutex_unlock(&proceso->mutex_proceso);
-
-    log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
+    
     return;
 }
 

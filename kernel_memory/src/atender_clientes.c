@@ -76,12 +76,13 @@ void *identificar_clientes(void *args)
             //TODO: inicializar estructuras de manejo de swap
             inicializar_manejo_swap(cantidad_bloques_swap);
 
+            /*
             pthread_create(&hilo_swap, NULL, atender_swap, NULL);
-            pthread_detach(hilo_swap);
+            pthread_detach(hilo_swap); 
             
             pthread_mutex_lock(&mutex_contador_clientes);
             contador_clientes++;
-            pthread_mutex_unlock(&mutex_contador_clientes);
+            pthread_mutex_unlock(&mutex_contador_clientes);*/
             
             break;
 
@@ -477,7 +478,7 @@ void *atender_scheduler(void *arg)
             free(cadena);
 
             t_paquete* paquete_ok = crear_paquete(OK);
-            enviar_paquete(paquete_ok, socket_kernel_scheduler);
+            enviar_paquete(paquete_ok, socket);
             break;
         }
         case STDOUT: {
@@ -499,13 +500,13 @@ void *atender_scheduler(void *arg)
         }
         case SUSP_PROCESO: {
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-
+            log_debug(logger, "Se pidio la suspension del proceso %d", pid);
             suspender_proceso(pid);
             crear_hueco_proceso_suspendido(pid);
             eliminar_mapa_segmentos_proceso(pid);
 
             t_paquete* paquete_ok = crear_paquete(OK);
-            enviar_paquete(paquete_ok, socket_kernel_scheduler);
+            enviar_paquete(paquete_ok, socket);
             break;
         }
         case DESUSP_PROCESO: {
@@ -513,7 +514,7 @@ void *atender_scheduler(void *arg)
             restaurar_proceso(pid);
 
             t_paquete* paquete_ok = crear_paquete(OK);
-            enviar_paquete(paquete_ok, socket_kernel_scheduler);
+            enviar_paquete(paquete_ok, socket);
             break;
         }
         case FINALIZAR_PROCESO:

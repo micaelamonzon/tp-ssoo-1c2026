@@ -7,8 +7,10 @@ uint32_t tamano_bloque_swap;
 int cantidad_total_bloques_swap;
 void* puntero_a_bits;
 t_bitarray* espacio_swap;
+pthread_mutex_t mutex_socket_swap;
 
 void inicializar_manejo_swap(uint32_t cantidad_bloques_swap){
+    pthread_mutex_init(&mutex_socket_swap, NULL);
     puntero_a_bits= calloc(cantidad_bloques_swap/BYTE , 1); 
     espacio_swap = bitarray_create_with_mode(puntero_a_bits, cantidad_bloques_swap/BYTE,  LSB_FIRST);
     tamano_swap = (int) (cantidad_bloques_swap * tamano_bloque_swap);

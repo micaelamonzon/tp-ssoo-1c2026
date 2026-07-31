@@ -28,6 +28,7 @@ void* atender_kernel_memory(void* args){
             case LEER_SWAP:
 
                 leer_buffer(paquete->buffer, &nro_bloque, sizeof(uint32_t));
+                
                 contenido = leer_archivo(nro_bloque);
                 tamano_contenido = strlen(contenido) +1;// Se le suma el 1 por el centinela final
                 if(contenido){
