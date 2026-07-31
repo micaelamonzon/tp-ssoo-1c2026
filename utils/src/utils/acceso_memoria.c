@@ -125,6 +125,7 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
             //En caso de lectura, copia los bytes recibidos en la posición correcta del buffer final
             aplicar_resultado(op, respuesta, buffer_datos, offset, seg->tamano);
             liberar_paquete(respuesta);
+            printf("Se recibió correctamente la información de memory stick");
         }
     }
 
@@ -136,15 +137,17 @@ static bool procesar_acceso_memoria(t_op_memoria op, uint32_t dir_fisica, void* 
 void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista) {
     void* resultado = malloc(tamano);
     if(resultado == NULL) {
+        printf("Leer de memoria: malloc falló para %u bytes", tamano);
         log_error(logger, "Leer de memoria: malloc falló para %u bytes", tamano);
         return NULL;
     }
 
     if(!procesar_acceso_memoria(MEM_LEER, dir_fisica, resultado, tamano, lista, mutex_lista)) {
+        printf("Se procesa resultado de acceso a memoria y dio NULL");
         free(resultado);
         return NULL;
     }
-
+    printf("Leídos %u bytes desde dir física %u", tamano, dir_fisica);
     log_debug(logger, "Leídos %u bytes desde dir física %u", tamano, dir_fisica);
     return resultado;
 }

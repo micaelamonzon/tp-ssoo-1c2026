@@ -1991,7 +1991,12 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     pthread_mutex_unlock(&mutex_socket_km);
 
     void* contenido = malloc(tamanio);
-    memcpy(contenido, respuesta_km->buffer->stream, tamanio);
+    if(!respuesta_km->buffer){
+        log_error(logger, "El buffer del paquete enviado por el Kernel Memory para STDOUT llegó vació");
+        liberar_paquete(respuesta_km);
+        return;
+    }
+    memcpy(contenido, respuesta_km->buffer->stream, tamanio); // ESTA ES LA LINEA 1994
     liberar_paquete(respuesta_km);
 
     t_pedido_stdout* pedido = malloc(sizeof(t_pedido_stdout));

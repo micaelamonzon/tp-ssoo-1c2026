@@ -165,7 +165,6 @@ void *identificar_clientes(void *args)
 
     }
 
-    // TODO: sincronizar
     for(int i = 0; i < contador_clientes; i++){
         sem_wait(&finalizar);
     }
@@ -337,6 +336,7 @@ void* atender_memory_stick(void* args) {
                 pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
                 memory_stick->respuesta_pendiente = paquete;
                 pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
+                log_debug(logger, "Envio respuesta %d por semáforo", paquete->codigo_operacion);
                 sem_post(&memory_stick->sem_respuesta);
                 break;
             default:
@@ -501,9 +501,9 @@ void *atender_scheduler(void *arg)
         case SUSP_PROCESO: {
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
             log_debug(logger, "Se pidio la suspension del proceso %d", pid);
-            suspender_proceso(pid);
             crear_hueco_proceso_suspendido(pid);
             eliminar_mapa_segmentos_proceso(pid);
+            suspender_proceso(pid);
 
             t_paquete* paquete_ok = crear_paquete(OK);
             enviar_paquete(paquete_ok, socket);
