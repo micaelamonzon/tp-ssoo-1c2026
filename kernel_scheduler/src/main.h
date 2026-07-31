@@ -1,4 +1,3 @@
-
 #ifndef MAIN_H_
 #define MAIN_H_
 
@@ -80,6 +79,9 @@ typedef struct {
     int socket;
     bool ocupado;
     t_pcb* proceso_actual;
+    pthread_mutex_t mutex_estado; // protege ocupado y proceso_actual
+    int refs;                     // cuántos "dueños" tienen un puntero vivo a esta CPU
+    pthread_mutex_t mutex_refs;   // protege refs
 } t_cpu;
 
 typedef struct {
@@ -171,6 +173,8 @@ void* atender_conexion(void* arg);
 void  atender_cpu(int socket, int32_t id_cpu);
 void enviar_init_proc_a_memory(t_pcb* pcb, char* path);
 void destruir_cpu(t_cpu* cpu);
+void cpu_retain(t_cpu* cpu);
+void cpu_release(t_cpu* cpu);
 void  atender_io(int socket, t_tipo_io tipo);
 void inicializar_planificador();
 t_pcb* crear_pcb(char* path, uint32_t prioridad, uint32_t pid);
@@ -204,6 +208,8 @@ void notificar_fin_proceso_a_km(uint32_t pid);
 bool comparar_prioridad(void* a, void* b);
 //------- BSOD --------
 void* escuchar_kernel_memory(void* arg);
+bool sistema_esta_finalizado(void);
+bool km_esta_desconectado(void);
 void ejecutar_BSOD();
 void finalizar_procesos();
 void finalizar_pcb(void*elemento);
