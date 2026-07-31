@@ -165,7 +165,6 @@ void *identificar_clientes(void *args)
 
     }
 
-    // TODO: sincronizar
     for(int i = 0; i < contador_clientes; i++){
         sem_wait(&finalizar);
     }
@@ -337,6 +336,7 @@ void* atender_memory_stick(void* args) {
                 pthread_mutex_lock(&(memory_stick->mutex_acceso_memory_stick));
                 memory_stick->respuesta_pendiente = paquete;
                 pthread_mutex_unlock(&(memory_stick->mutex_acceso_memory_stick));
+                log_debug(logger, "Envio respuesta %d por semáforo", paquete->codigo_operacion);
                 sem_post(&memory_stick->sem_respuesta);
                 break;
             default:

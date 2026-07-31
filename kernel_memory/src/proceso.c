@@ -165,6 +165,7 @@ void suspender_proceso(int pid){
         while (list_iterator_has_next(iterador)){
             t_segmento* segmento = list_iterator_next(iterador);
             enviar_escritura_swap(segmento);
+            log_debug(logger, "Se Suspendió 1 segmento");
         }
 
         list_iterator_destroy(iterador);
@@ -260,6 +261,8 @@ void enviar_escritura_swap(t_segmento* segmento){
         ocupar_bit_map(nro_bloque, bloques_necesarios);
         free(contenido);
         log_info(logger, "Escritura exitosa - segmento ahora en SWAP, base=%u, bloques=%d", nro_bloque, bloques_necesarios);
+    } else {
+        log_debug(logger,  "Ese proceso ya está en SWAP");
     }
 }
 
