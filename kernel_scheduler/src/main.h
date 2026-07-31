@@ -250,7 +250,8 @@ void handshake_notif(int socket);
 
 t_list* cola_mem_alloc_pendientes;
 pthread_mutex_t mutex_cola_mem_alloc_pendientes;
-
+void finalizar_por_desconexion_km();
+static const char* motivo_finalizacion_sistema = "BSOD";
 typedef struct {
     t_pcb* pcb;
     uint32_t id_segmento;
