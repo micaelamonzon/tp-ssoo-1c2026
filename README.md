@@ -2,7 +2,7 @@
 
 git clone https://github.com/sisoputnfrba/so-deploy
 
-./deploy.sh -r=release -p=utils -p=kernel_scheduler -p=kernel_memory -p=cpu -p=memory_stick -p=swap -p=io -c=IP_KERNEL_SCHEDULER= -c=IP_KERNEL_MEMORY= -c=IP_KERNEL_MEMORY_STICK=  "tp-2026-1c-Ping-inux"
+./deploy.sh -r=release -p=utils -p=kernel_scheduler -p=kernel_memory -p=cpu -p=memory_stick -p=swap -p=io -c=IP_KERNEL_SCHEDULER= -c=IP_KERNEL_MEMORY= -c=IP_MEMORY_STICK=  "tp-2026-1c-Ping-inux"
 
 
 # tp-scaffold
