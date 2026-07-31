@@ -19,7 +19,7 @@ void iniciar_archivo(){
 }
 
 // Se le pasa un número de Bloque a Modificar y se recibe el contenido con el centinela final
-void* leer_archivo(int nro_bloque){
+/*void* leer_archivo(int nro_bloque){
     char* contenido_aux = malloc(file_block_size+1);
 
     contenido_aux[file_block_size] = '\0';
@@ -43,6 +43,30 @@ void* leer_archivo(int nro_bloque){
     *(contenido+longitud) = '\0';
     return contenido ;
 
+}
+*/
+
+void* leer_archivo(int nro_bloque) {
+    // 1. Usar calloc asegura que todos los bytes del bloque empiecen inicializados en 0x00
+    void* contenido = calloc(1, file_block_size);
+    if (contenido == NULL) {
+        log_error(logger, "Error al asignar memoria para leer el bloque");
+        return NULL;
+    }
+
+    fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
+
+    size_t bytes_leidos = fread(contenido, 1, file_block_size, archivo);
+
+    // Si fread retorna 0 y hubo un error real de lectura o Fin de Archivo
+    if (bytes_leidos == 0 && ferror(archivo)) {
+        log_error(logger, "Falló la lectura del archivo de SWAP en el bloque %d", nro_bloque);
+        free(contenido);
+        return NULL;
+    }
+
+    // Retornamos el bloque completo de tamaño file_block_size
+    return contenido;
 }
 
 // La longitud es necesaria para chequear que le escritura haya sido exitosa

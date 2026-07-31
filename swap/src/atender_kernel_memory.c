@@ -30,13 +30,14 @@ void* atender_kernel_memory(void* args){
                 leer_buffer(paquete->buffer, &nro_bloque, sizeof(uint32_t));
                 
                 contenido = leer_archivo(nro_bloque);
-                tamano_contenido = strlen(contenido) +1;// Se le suma el 1 por el centinela final
+                
                 if(contenido){
                     a_enviar = crear_paquete(RESP_LEER_SWAP);
-                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)
+                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)*2
                                                     + tamano_contenido); 
-                    anadir_a_buffer(a_enviar->buffer, &tamano_contenido , sizeof(uint32_t));
-                    anadir_a_buffer(a_enviar->buffer, contenido, tamano_contenido);
+                    anadir_a_buffer(a_enviar->buffer, &nro_bloque , sizeof(uint32_t));
+                    anadir_a_buffer(a_enviar->buffer, &file_block_size , sizeof(uint32_t));
+                    anadir_a_buffer(a_enviar->buffer, contenido, file_block_size);
 
                 }else {
                     a_enviar = crear_paquete(ERROR_LEER_SWAP);
@@ -53,7 +54,9 @@ void* atender_kernel_memory(void* args){
 
                 uint32_t longitud;
                 leer_buffer(paquete->buffer, &longitud, sizeof(uint32_t));
+                
                 contenido = malloc(longitud);
+                
                 leer_buffer(paquete->buffer, contenido, longitud);
                             
                 if(escribir_archivo(nro_bloque, contenido, longitud)) {

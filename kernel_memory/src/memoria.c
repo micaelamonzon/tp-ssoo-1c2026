@@ -148,13 +148,13 @@ void crear_hueco(uint32_t base, uint32_t limite){
         log_debug(logger, "Se modificó el tamaño del hueco a  %d", hueco_anterior->tamanio);
 
     } else if(hueco_anterior==NULL && hueco_posterior){
-        log_debug(logger, "Base del hueco encontrado %d", hueco_anterior->base);
+        log_debug(logger, "Base del hueco encontrado %d", hueco_posterior->base);
 
         pthread_mutex_lock(&mutex_tabla_huecos);
         hueco_posterior->base = base;
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
-        log_debug(logger, "Se modificó la base del hueco a  %d", hueco_anterior->base);
+        log_debug(logger, "Se modificó la base del hueco a  %d", hueco_posterior->base);
 
     } else if(hueco_anterior && hueco_posterior){
         log_debug(logger, "Base del hueco posterior encontrado %d", hueco_posterior->base);
@@ -194,7 +194,7 @@ void crear_hueco_proceso_suspendido(uint32_t pid){
         t_segmento* aux = list_iterator_next(iterador);
         crear_hueco(aux->base, aux->base + aux->tamano);
     }
-    list_iterator_destroy(iterador); // también te faltaba liberar el iterador
+    list_iterator_destroy(iterador); 
 }
 
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
@@ -299,6 +299,7 @@ void restaurar_proceso(int pid){
 
 }
 
+/*
 void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
     if(segmento->ubicacion == SWAP){
         char* contenido = malloc(segmento->tamano + 1);
@@ -326,7 +327,47 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
 
         free(contenido);
     }
+} */
+
+void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
+    if(segmento->ubicacion == SWAP){
+        // Reservamos el tamaño total del segmento
+        char* contenido = malloc(segmento->tamano);
+        if(!contenido) return;
+
+        // Cuántos bloques voy a leer
+        int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
+        if(segmento->tamano % tamano_bloque_swap){ 
+            bloques_necesarios++;
+        }
+
+        for(int i = 0 ; i < bloques_necesarios; i++){
+            char* contenido_aux = leer_bloque_swap(segmento->base + i); 
+            if(contenido_aux != NULL){
+                // Calculamos cuántos bytes copiar en este bloque (cuidado con el último bloque)
+                uint32_t bytes_a_copiar = tamano_bloque_swap;
+                if(i == bloques_necesarios - 1 && (segmento->tamano % tamano_bloque_swap != 0)){
+                    bytes_a_copiar = segmento->tamano % tamano_bloque_swap;
+                }
+
+                // USAR memcpy en lugar de strcpy y no reasignar la variable contenido:
+                memcpy(contenido + (tamano_bloque_swap * i), contenido_aux, bytes_a_copiar);
+                
+                free(contenido_aux);
+            }
+        }
+
+        liberar_bit_map(segmento->base, bloques_necesarios);
+
+        alocar_segmento(pid, segmento);
+
+        // Ahora 'contenido' apunta correctamente al inicio del bloque completo inicializado
+        escribir_en_memoria(segmento->base, contenido, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+
+        free(contenido);
+    }
 }
+
 
 void alocar_segmento(uint32_t pid, t_segmento* segmento){
     t_hueco* hueco_disponible = seleccionar_hueco(segmento->tamano);
@@ -354,6 +395,7 @@ void alocar_segmento(uint32_t pid, t_segmento* segmento){
 }
 
 char* leer_bloque_swap(uint32_t nro_bloque){
+    pthread_mutex_lock(&mutex_socket_swap);
     t_paquete* a_enviar = crear_paquete(LEER_SWAP);
     a_enviar->buffer= crear_buffer(sizeof(uint32_t)); // Nro bloque
     anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
@@ -362,8 +404,15 @@ char* leer_bloque_swap(uint32_t nro_bloque){
     char* contenido; 
     uint32_t nuevo_nro_bloque;
     t_paquete* lectura = recibir_paquete(socket_swap);
-    leer_buffer(lectura->buffer, &nuevo_nro_bloque, sizeof(uint32_t));
-    contenido = leer_buffer_string(lectura->buffer);
+    pthread_mutex_unlock(&mutex_socket_swap);
+    if(lectura->codigo_operacion == RESP_LEER_SWAP){
+        leer_buffer(lectura->buffer, &nuevo_nro_bloque, sizeof(uint32_t));
+        contenido = leer_buffer_string(lectura->buffer);
+    } else { 
+        log_error(logger, "Hubo un Error en la lectura del SWAP");
+        return NULL;
+    }
+    
 
     return contenido;
 }

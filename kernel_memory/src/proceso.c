@@ -180,7 +180,8 @@ void suspender_proceso(int pid){
 void enviar_escritura_swap(t_segmento* segmento){
     if(segmento->ubicacion == MEMORIA){
         log_debug(logger, "Iniciando escritura a SWAP - segmento base=%u tamano=%u", segmento->base, segmento->tamano);
-
+    
+        
         char* contenido = leer_de_memoria(segmento->base, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
         if (contenido == NULL) {
             log_error(logger, "No se pudo leer el contenido de memoria para el segmento base=%u", segmento->base);
@@ -251,7 +252,6 @@ void enviar_escritura_swap(t_segmento* segmento){
                 return;
             }
 
-            free(cadena_aux);
             liberar_paquete(confirmacion);
         }
 
