@@ -28,7 +28,7 @@ int obtener_nro_bloque_libre_swap(uint32_t tamano){
     while(bloque_evaluado < cantidad_total_bloques_swap){
         int encontrados = 0;
         for(int i = 0; i < cantidad_necesaria ; i++){
-            if(!(bitarray_test_bit(espacio_swap,bloque_evaluado+1))) // 1 ocupado, 0 libre
+            if(!(bitarray_test_bit(espacio_swap, bloque_evaluado+i))) // 1 ocupado, 0 libre
             {
                 encontrados++;
             } else{
