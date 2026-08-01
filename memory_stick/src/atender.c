@@ -21,7 +21,7 @@ static void manejar_leer_mem(t_paquete* paquete, int socket_destino) {
     }
 
     t_paquete* paquete_lectura = leer_memoria(direccion_fisica, tamanio);
-    log_info(logger, "Lectura de %u bytes en direccion %u", tamanio, direccion_fisica);
+    log_info(logger, "Lectura de %u bytes", tamanio);
     enviar_paquete(paquete_lectura, socket_destino);
 }
 
@@ -39,7 +39,7 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
 
     if(tamanio == 0) {
         t_paquete* paquete_escritura = escribir_memoria(direccion_fisica, NULL, 0);
-        log_info(logger, "Escritura de %u bytes en direccion %u", tamanio, direccion_fisica);
+        log_info(logger, "Escritura de %u bytes", tamanio);
         enviar_paquete(paquete_escritura, socket_destino);
         return;
     }
@@ -53,7 +53,7 @@ static void manejar_escribir_mem(t_paquete* paquete, int socket_destino) {
     leer_buffer(paquete->buffer, datos, tamanio);
 
     t_paquete* paquete_escritura = escribir_memoria(direccion_fisica, datos, tamanio);
-    log_info(logger, "Escritura de %u bytes en direccion %u", tamanio, direccion_fisica);
+    log_info(logger, "Escritura de %u bytes", tamanio);
     enviar_paquete(paquete_escritura, socket_destino);
     free(datos);
 }
@@ -109,7 +109,7 @@ void* atender_cpu(void* args) {
             case CPU_HANDSHAKE: {
                 uint32_t id_cpu;
                 leer_buffer(paquete->buffer, &id_cpu, sizeof(uint32_t));
-                log_info(logger, "CPU %u conectada", id_cpu);
+                log_info(logger, "CPU %u Conectada", id_cpu);
                 break;
             }
             case LEER_MEM:
