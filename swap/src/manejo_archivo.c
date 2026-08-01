@@ -66,6 +66,8 @@ void* leer_archivo(int nro_bloque) {
         return NULL;
     }
 
+    log_info(logger, "Lectura del bloque: <%d>", nro_bloque);
+    
     // Retornamos el bloque completo de tamaño file_block_size
     return contenido;
 }
@@ -75,11 +77,11 @@ int escribir_archivo(int nro_bloque, void* contenido, uint32_t longitud){
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
     if (fwrite(contenido, file_block_size, 1 , archivo) < 1){
-        log_error(logger, "Hubo un error al escribir el archivo");
+        log_error(logger, "Hubo un error al escribir el bloque <%d>",nro_bloque);
         return 0;
     } 
 
-    log_info(logger, "Bloque %d escrito correctamente", nro_bloque);
+    log_info(logger, "Escritura del bloque: <%d>", nro_bloque);
     return 1;
 
 }
