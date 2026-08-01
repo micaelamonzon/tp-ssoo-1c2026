@@ -1,24 +1,5 @@
 #include "atender_clientes.h"
 
-static void notificar_corrupcion_memoria(t_data_memory_stick* memory_stick) {
-    log_error(logger, "Memory Stick desconectado - Memoria corrupta");
-
-    pthread_mutex_lock(&mutex_lista_memory_sticks);
-    list_remove_element(lista_data_memory_sticks, memory_stick);
-    pthread_mutex_unlock(&mutex_lista_memory_sticks);
-
-    t_paquete* aviso = crear_paquete(MEM_CORRUPT);
-    aviso->buffer = crear_buffer(sizeof(uint8_t));
-    uint8_t error = ERROR;
-    anadir_a_buffer(aviso->buffer, &error, sizeof(uint8_t));
-    enviar_paquete(aviso, socket_kernel_scheduler);
-
-    close(memory_stick->socket);
-    free(memory_stick);
-
-    finalizar_programa();
-}
-
 void *identificar_clientes(void *args)
 {
 
@@ -48,12 +29,12 @@ void *identificar_clientes(void *args)
 
             if (es_notif) {
                 socket_kernel_scheduler_notif = socket_cliente;
-                log_debug(logger, "Scheduler de Notificaciones");
+                log_info(logger, "Kernel Scheduler Canal de Notificaciones Conectado - FD del socket: %d", socket_kernel_scheduler);
                 break;
             } else{
                 socket_kernel_scheduler = socket_cliente;
+                log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
             }
-            log_info(logger, "Kernel Scheduler Conectado - FD del socket: %d", socket_kernel_scheduler);
 
             pthread_create(&hilo_scheduler, NULL, atender_scheduler, (void*)(intptr_t)socket_cliente);
             pthread_detach(hilo_scheduler);
@@ -109,7 +90,7 @@ void *identificar_clientes(void *args)
             
             crear_hueco(total_memoria(),total_memoria() + nuevo_m_s->tamano -1 );
 
-            log_info(logger, "Memory Stick conectada con %d bytes. Puerto: [%s]. IP: [%s].", nuevo_m_s->tamano, nuevo_m_s->puerto, nuevo_m_s->ip);
+            log_info(logger, "Memory Stick de %d bytes Conectada. FD: %d.", nuevo_m_s->tamano, nuevo_m_s->socket);
 
             // Agrega data de memory stick a la lista global
             agregar_memory_stick(nuevo_m_s , lista_data_memory_sticks, &mutex_lista_memory_sticks);
@@ -473,6 +454,8 @@ void *atender_scheduler(void *arg)
             char *cadena = malloc(longitud);
             leer_buffer(paquete->buffer, cadena, longitud);
 
+            log_info(logger, "PID: %d - <Escritura> - Dir. Física: <%d> - Tamaño: <%d>", pid, dir, longitud);
+
             escribir_en_memoria(dir, cadena, longitud, lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
             //Le avisa al KS que ya está
@@ -496,6 +479,8 @@ void *atender_scheduler(void *arg)
                 }
 
             //Arma paquete para mandarle a KS
+            log_info(logger, " PID: <%d> - <Lectura> - Dir. Física: <%d> - Tamaño: <%d>",pid,dir,tamano_contenido);  
+
             t_paquete* paquete_stdout = crear_paquete(OK);
             paquete_stdout->buffer = crear_buffer(tamano_contenido);
             anadir_a_buffer(paquete_stdout->buffer, contenido, tamano_contenido);

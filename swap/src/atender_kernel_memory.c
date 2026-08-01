@@ -64,7 +64,6 @@ void* atender_kernel_memory(void* args){
                 if(escribir_archivo(nro_bloque, contenido, longitud)) {
                     a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_OK);
 
-                    log_info(logger, )
                 } else { 
                     a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_ERROR);
                 }
