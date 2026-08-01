@@ -490,6 +490,11 @@ void *atender_scheduler(void *arg)
 
             contenido = leer_de_memoria(dir, tamano_contenido, lista_data_memory_sticks, &mutex_lista_memory_sticks);            
 
+             if (contenido == NULL) {
+                log_error(logger, "PID %u - No se pudo leer memoria en dirección %u para STDOUT", pid, dir);
+                break;
+                }
+
             //Arma paquete para mandarle a KS
             t_paquete* paquete_stdout = crear_paquete(OK);
             paquete_stdout->buffer = crear_buffer(tamano_contenido);

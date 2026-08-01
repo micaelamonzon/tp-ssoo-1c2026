@@ -427,7 +427,7 @@ void alocar_segmento(uint32_t pid, t_segmento* segmento){
 
     if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
         t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
-        enviar_paquete(nuevo_paquete, socket_kernel_scheduler_notif);
+        enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
         log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
 
         return;
