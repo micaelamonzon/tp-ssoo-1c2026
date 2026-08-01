@@ -312,7 +312,6 @@ void compactar(){
         hueco_libre->base += seg->tamano;
         pthread_mutex_unlock(&mutex_tabla_huecos);
     }
-    sleep(compaction_delay);
     log_info(logger, "Fin de [COMPACTACION]");
 
     //6° Avisar a KS que termino de compactar
