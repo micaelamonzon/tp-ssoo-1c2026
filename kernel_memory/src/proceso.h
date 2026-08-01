@@ -38,7 +38,7 @@ char* leer_instruccion (FILE* codigo, int max_longitud_instruccion);
 
 // Funciones de Suspensión y SWAP
 void suspender_proceso(int pid);
-void restaurar_proceso(int pid);
+//void restaurar_proceso(int pid);
 void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* buffer);
 uint32_t tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso);
 void enviar_escritura_swap(t_segmento* segmento);

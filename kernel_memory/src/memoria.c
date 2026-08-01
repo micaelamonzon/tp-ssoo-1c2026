@@ -329,7 +329,7 @@ bool memoria_esta_compactada(){
     //Si está compactada es porque la lista de huecos == 1, y ese hueco contiene a la direccion final de memoria;
     return list_size(lista_huecos) == 1 && (hueco_a_evaluar->base + hueco_a_evaluar->tamanio == total_memoria(lista_data_memory_sticks)); 
 }
-
+/*
 void restaurar_proceso(int pid){
     t_proceso_memoria* proceso_desusp = buscar_proceso(pid);
     if(proceso_desusp){
@@ -350,7 +350,9 @@ void restaurar_proceso(int pid){
 
 }
 
-/*
+
+
+
 void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
     if(segmento->ubicacion == SWAP){
         char* contenido = malloc(segmento->tamano + 1);
@@ -378,7 +380,7 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
 
         free(contenido);
     }
-} */
+} 
 
 void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
     if(segmento->ubicacion == SWAP){
@@ -419,7 +421,90 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
         log_debug(logger, "El segmento ya estaba en MEMORIA");
     }
 }
+*/
 
+
+bool restaurar_proceso(int pid) {
+    t_proceso_memoria* proceso_desusp = buscar_proceso(pid);
+    if (!proceso_desusp) return false;
+
+    pthread_mutex_lock(&proceso_desusp->mutex_proceso);
+
+    // 1. Calcular tamaño total del proceso
+    uint32_t tamano_total = 0;
+    t_list_iterator* it = list_iterator_create(proceso_desusp->tabla_de_segmentos);
+    while (list_iterator_has_next(it)) {
+        t_segmento* seg = list_iterator_next(it);
+        tamano_total += seg->tamano;
+    }
+    list_iterator_destroy(it);
+
+    // 2. Buscar UN hueco contiguo para el total
+    t_hueco* hueco = seleccionar_hueco(tamano_total);
+
+    if (!hueco) {
+    if (total_memoria_disponible() >= tamano_total) {
+        // fragmentado: hay espacio total, pero no contiguo -> compactar
+        t_paquete* p = crear_paquete(DESALOJAR_PROCESOS);
+        enviar_paquete(p, socket_kernel_scheduler);
+        log_info(logger, "PID %d: memoria fragmentada (%u bytes requeridos), se solicita compactación", pid, tamano_total);
+    } else {
+        log_info(logger, "PID %d: memoria insuficiente (%u bytes requeridos), se reintentará luego", pid, tamano_total);
+    }
+    pthread_mutex_unlock(&proceso_desusp->mutex_proceso);
+    return false;
+    }
+
+    // 3. Ya sabemos que entra completo -> ejecutar la restauración real
+    uint32_t base_actual = hueco->base;
+    ocupar_hueco(hueco, tamano_total);   // reservar el hueco entero de una
+
+    it = list_iterator_create(proceso_desusp->tabla_de_segmentos);
+    while (list_iterator_has_next(it)) {
+        t_segmento* seg = list_iterator_next(it);
+        restaurar_de_swap(pid, seg, base_actual);
+        base_actual += seg->tamano;
+    }
+    list_iterator_destroy(it);
+
+    pthread_mutex_unlock(&proceso_desusp->mutex_proceso);
+    log_info(logger, "Se desuspendió el proceso correctamente");
+    return true;
+}
+
+void restaurar_de_swap(uint32_t pid, t_segmento* segmento, uint32_t base_destino) {
+    if (segmento->ubicacion != SWAP) {
+        log_debug(logger, "El segmento ya estaba en MEMORIA");
+        return;
+    }
+
+    void* contenido = malloc(segmento->tamano);
+    if (!contenido) return;
+
+    int bloques_necesarios = segmento->tamano / tamano_bloque_swap;
+    if (segmento->tamano % tamano_bloque_swap) bloques_necesarios++;
+
+    for (int i = 0; i < bloques_necesarios; i++) {
+        unsigned char* bloque = leer_bloque_swap(segmento->base + i);
+        if (bloque != NULL) {
+            uint32_t bytes_a_copiar = tamano_bloque_swap;
+            if (i == bloques_necesarios - 1 && (segmento->tamano % tamano_bloque_swap != 0)) {
+                bytes_a_copiar = segmento->tamano % tamano_bloque_swap;
+            }
+            memcpy((char*)contenido + tamano_bloque_swap * i, bloque, bytes_a_copiar);
+            free(bloque);
+        }
+    }
+
+    liberar_bit_map(segmento->base, bloques_necesarios);
+
+    segmento->base = base_destino;
+    segmento->ubicacion = MEMORIA;
+    agregar_mapa_segmentos(pid, segmento->id, segmento->tamano, base_destino);
+
+    escribir_en_memoria(base_destino, contenido, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+    free(contenido);
+}
 
 bool alocar_segmento(uint32_t pid, t_segmento* segmento){
     t_hueco* hueco_disponible = seleccionar_hueco(segmento->tamano);

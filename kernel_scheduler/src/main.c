@@ -1130,7 +1130,6 @@ void intentar_desuspender_procesos() {
     if (sistema_esta_finalizado()) return;
 
     pthread_mutex_lock(&mutex_cola_susp_ready);
-
     if (sistema_esta_finalizado()) {
         pthread_mutex_unlock(&mutex_cola_susp_ready);
         return;
@@ -1138,16 +1137,21 @@ void intentar_desuspender_procesos() {
 
     list_sort(cola_susp_ready, (void*) comparar_por_prioridad_y_antiguedad);
 
+    bool requiere_compactacion = false;
     int i = 0;
     while (i < list_size(cola_susp_ready) && !sistema_esta_finalizado()) {
         t_pcb* pcb = list_get(cola_susp_ready, i);
+        t_resultado_intento_desusp resultado = solicitar_desuspension_a_memoria(pcb);
 
-        if (solicitar_desuspension_a_memoria(pcb)) {
+        if (resultado == DESUSP_OK) {
             list_remove(cola_susp_ready, i);
             pcb->estado = READY;
             log_info(logger, "(%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
             agregar_a_ready(pcb);
-        } else if (km_desconectado_en_desuspension) {
+        } else if (resultado == DESUSP_KM_DESCONECTADO) {
+            break;
+        } else if (resultado == DESUSP_REQUIERE_COMPACTACION) {
+            requiere_compactacion = true;
             break;
         } else {
             i++;
@@ -1159,6 +1163,11 @@ void intentar_desuspender_procesos() {
     if (km_desconectado_en_desuspension) {
         km_desconectado_en_desuspension = false;
         finalizar_por_desconexion_km();
+        return;
+    }
+
+    if (requiere_compactacion) {
+        gestionar_compactacion(NULL);
     }
 }
 
@@ -1182,7 +1191,7 @@ bool solicitar_suspension_a_memoria(t_pcb* pcb) {
     return ok;
 }
 
-bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
+t_resultado_intento_desusp solicitar_desuspension_a_memoria(t_pcb* pcb) {
     t_paquete* pedido = crear_paquete(DESUSP_PROCESO);
     pedido->buffer = crear_buffer(sizeof(uint32_t));
     anadir_a_buffer(pedido->buffer, &pcb->pid, sizeof(uint32_t));
@@ -1195,11 +1204,24 @@ bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
     if (respuesta == NULL) {
         log_error(logger, "Kernel Memory se desconectó durante DESUSP_PROCESO");
         km_desconectado_en_desuspension = true;
-        return false;
+        return DESUSP_KM_DESCONECTADO;
     }
-    bool ok = (respuesta->codigo_operacion == OK);
-    liberar_paquete(respuesta); // faltaba: leak reportado por Valgrind
-    return ok;
+
+    t_resultado_intento_desusp resultado;
+    switch (respuesta->codigo_operacion) {
+        case OK:
+            resultado = DESUSP_OK;
+            break;
+        case DESALOJAR_PROCESOS:
+            log_info(logger, "(%d) Memoria fragmentada, se solicita compactación antes de desuspender", pcb->pid);
+            resultado = DESUSP_REQUIERE_COMPACTACION;
+            break;
+        default:
+            resultado = DESUSP_SIN_MEMORIA;
+            break;
+    }
+    liberar_paquete(respuesta);
+    return resultado;
 }
 
 // Fin mediano plazo
@@ -1548,6 +1570,13 @@ bool comparar_prioridad(void* a, void* b) {
 
 void gestionar_compactacion(t_cpu* cpu_solicitante) {
     pthread_mutex_lock(&mutex_compactacion);
+    if (compactacion_en_curso) {
+        while (compactacion_en_curso) {
+            pthread_cond_wait(&cond_compactacion, &mutex_compactacion);
+        }
+        pthread_mutex_unlock(&mutex_compactacion);
+        return;
+    }
     compactacion_en_curso = true;
     pthread_mutex_unlock(&mutex_compactacion);
 
@@ -1595,9 +1624,6 @@ void gestionar_compactacion(t_cpu* cpu_solicitante) {
 
     if (fin == NULL) {
         log_error(logger, "KM se desconectó durante la compactación");
-        // liberamos a quienes estén esperando cond_compactacion para que no
-        // queden colgados, pero SIN marcar la compactación como terminada
-        // con éxito, ya que en verdad no sabemos si se completó.
         pthread_mutex_lock(&mutex_compactacion);
         compactacion_en_curso = false;
         pthread_cond_broadcast(&cond_compactacion);
@@ -1616,7 +1642,6 @@ void gestionar_compactacion(t_cpu* cpu_solicitante) {
 
     sem_post(&sem_memoria_disponible);
 }
-
 void ejecutar_BSOD(){
     pthread_mutex_lock(&mutex_sistema_finalizado);
     if (sistema_finalizado) {
@@ -1636,7 +1661,6 @@ void ejecutar_BSOD(){
     log_error(logger," Kernel Scheduler finalizado por BSOD");
     exit(EXIT_FAILURE);
 }
-
 void finalizar_por_desconexion_km(){
     pthread_mutex_lock(&mutex_sistema_finalizado);
     if (sistema_finalizado) {

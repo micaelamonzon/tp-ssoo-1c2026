@@ -501,18 +501,23 @@ void *atender_scheduler(void *arg)
             eliminar_mapa_segmentos_proceso(pid);
             suspender_proceso(pid);
 
-            suspender_proceso(pid);
-
             t_paquete* paquete_ok = crear_paquete(OK);
             enviar_paquete(paquete_ok, socket);
             break;
         }
         case DESUSP_PROCESO: {
             leer_buffer(paquete->buffer, &pid, sizeof(uint32_t));
-            restaurar_proceso(pid);
+            bool resultado_desusp = restaurar_proceso(pid);
 
-            t_paquete* paquete_ok = crear_paquete(OK);
-            enviar_paquete(paquete_ok, socket);
+
+            if(resultado_desusp){
+                t_paquete* paquete_ok = crear_paquete(OK);
+                enviar_paquete(paquete_ok, socket);
+            } else{
+                t_paquete* paquete_error = crear_paquete(ERROR);
+                enviar_paquete(paquete_error, socket);
+            }
+                
             break;
         }
         case FINALIZAR_PROCESO:

@@ -266,6 +266,17 @@ void* planificador_mediano_plazo(void* arg);
 void intentar_desuspender_procesos();
 bool comparar_por_prioridad_y_antiguedad(void* p1, void* p2);
 bool solicitar_suspension_a_memoria(t_pcb* pcb);
-bool solicitar_desuspension_a_memoria(t_pcb* pcb);
+// bool solicitar_desuspension_a_memoria(t_pcb* pcb);
+
+typedef enum {
+    DESUSP_OK,
+    DESUSP_SIN_MEMORIA,
+    DESUSP_REQUIERE_COMPACTACION,
+    DESUSP_KM_DESCONECTADO
+} t_resultado_intento_desusp;
+
+
+t_resultado_intento_desusp solicitar_desuspension_a_memoria(t_pcb* pcb);
+
 
 #endif
