@@ -1032,7 +1032,7 @@ void* timer_suspension(void* arg) {
     t_pcb* pcb = args->pcb;
     free(args);
 
-    usleep(suspension_timeout * 1000);
+    usleep(suspension_timeout);
 
     if (sistema_esta_finalizado()) {
         pcb_release(pcb);
