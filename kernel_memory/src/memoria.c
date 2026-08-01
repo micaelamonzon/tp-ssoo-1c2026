@@ -151,24 +151,25 @@ void crear_hueco(uint32_t base, uint32_t limite){
         log_debug(logger, "Base del hueco encontrado %d", hueco_posterior->base);
 
         pthread_mutex_lock(&mutex_tabla_huecos);
+        uint32_t fin_hueco_posterior = hueco_posterior->base + hueco_posterior->tamanio;
+        hueco_posterior->tamanio = fin_hueco_posterior - base;
         hueco_posterior->base = base;
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
-        log_debug(logger, "Se modificó la base del hueco a  %d", hueco_posterior->base);
+        log_debug(logger, "Se modificó el hueco a base=%d tamanio=%d", hueco_posterior->base, hueco_posterior->tamanio);
 
     } else if(hueco_anterior && hueco_posterior){
         log_debug(logger, "Base del hueco posterior encontrado %d", hueco_posterior->base);
         log_debug(logger, "Base del hueco anterior encontrado %d", hueco_anterior->base);
         
         pthread_mutex_lock(&mutex_tabla_huecos);
+        uint32_t fin_hueco_posterior = hueco_posterior->base + hueco_posterior->tamanio;
+        hueco_posterior->tamanio = fin_hueco_posterior - hueco_anterior->base;
         hueco_posterior->base = hueco_anterior->base;
-        pthread_mutex_unlock(&mutex_tabla_huecos);
-
-        pthread_mutex_lock(&mutex_tabla_huecos);
         list_remove_element(lista_huecos, hueco_anterior);
         pthread_mutex_unlock(&mutex_tabla_huecos);
 
-        log_debug(logger, "Se modificó la base del hueco posterior encontrado %d", hueco_posterior->base);
+        log_debug(logger, "Se fusionaron hueco anterior y posterior. Nueva base: %d, Nuevo tamaño: %d", hueco_posterior->base, hueco_posterior->tamanio);
         
         free(hueco_anterior);
 
@@ -238,7 +239,7 @@ t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
 
 
 void compactar(){
-    //Chequear q no este compactado ya 
+    //Chequear q no este compactado ya
     while(!memoria_esta_compactada()){
     // Se basa en la idea de que todo va para arriba
         //1° Buscamos el hueco con menor base
@@ -250,37 +251,76 @@ void compactar(){
         }
         t_hueco* hueco_libre = list_get_minimum(lista_huecos,base_minima);
 
-        //2° Busca segmento que posea la base = hueco->base + tamaño +1. Utiliza un bytemap para ahorrarse buscar dentro de todos los procesos
-        uint32_t pid = buscar_pid_mapa_segmento(hueco_libre->base + hueco_libre->tamanio + 1);
-        t_proceso_memoria* proceso = buscar_proceso(pid);
-        
-        t_segmento* seg = buscar_segmento_por_direccion(proceso->tabla_de_segmentos, hueco_libre->base);
+        uint32_t direccion_siguiente = hueco_libre->base + hueco_libre->tamanio;
+
+        //1.5° Si el hueco quedó pegado a otro hueco (por el corrimiento de compactaciones
+        //previas), los fusiono en uno solo y reintento esta vuelta del while.
+        t_hueco* hueco_adyacente = encontrar_hueco_libre_en_direccion(direccion_siguiente);
+        if (hueco_adyacente != NULL && hueco_adyacente != hueco_libre) {
+            pthread_mutex_lock(&mutex_tabla_huecos);
+            hueco_libre->tamanio += hueco_adyacente->tamanio;
+            list_remove_element(lista_huecos, hueco_adyacente);
+            pthread_mutex_unlock(&mutex_tabla_huecos);
+            free(hueco_adyacente);
+            continue;
+        }
+
+        //2° Busca segmento que posea la base = hueco->base + tamaño. Utiliza un bytemap para ahorrarse buscar dentro de todos los procesos
+        int32_t pid = buscar_pid_mapa_segmento(direccion_siguiente);
+
+        if (pid == -1) {
+            log_error(logger, "No se encontró segmento contiguo al hueco de base %u (dirección %u) durante la compactación", hueco_libre->base, direccion_siguiente);
+            break;
+        }
+
+        t_proceso_memoria* proceso = buscar_proceso((uint32_t)pid);
+        if (proceso == NULL) {
+            log_error(logger, "PID %d no encontrado al compactar", pid);
+            break;
+        }
+
+        t_segmento* seg = buscar_segmento_por_direccion(proceso->tabla_de_segmentos, direccion_siguiente);
+        if (seg == NULL) {
+            log_error(logger, "No se encontró el segmento en la dirección %u dentro del proceso %d al compactar", hueco_libre->base, pid);
+            break;
+        }
 
         //3° En base a ese segmento lo lee y luego escribe su contenido en la direccion del hueco libre.
-    
+
             void* buffer = leer_de_memoria(seg->base, seg->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             if(buffer == NULL) {
                 log_error(logger, "PID: %u - Error al leer en COPY_MEM", pid);
                 //TODO finalizaR?
             }
             log_info(logger, "[COMPACTACIÓN] PID: %u - Acción: LEER - Dirección Física: %u - Valor: %u bytes", proceso->pid, seg->base, seg->tamano);
-            
+
             escribir_en_memoria(hueco_libre->base, buffer, seg->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
             log_info(logger, "[COMPACTACIÓN] PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u bytes", proceso->pid, hueco_libre->base, seg->tamano);
             free(buffer);
 
-        //4° Modifico la data del segmento
+        //4° Actualizo el mapa de segmentos con la nueva ubicación (antes de pisar seg->base)
+        eliminar_mapa_segmentos(seg->base);
+        agregar_mapa_segmentos(proceso->pid, seg->id, seg->tamano, hueco_libre->base);
+
+        //5° Modifico la data del segmento
         seg->base = hueco_libre->base;
 
-        //5° Ocupo Hueco libre
-        ocupar_hueco(hueco_libre, seg->tamano);
+        //6° Desplazo el hueco: la memoria libre total no cambia durante la
+        //   compactación, sólo se corre hacia adelante para "tragarse" el
+        //   espacio que ocupaba el segmento movido.
+        pthread_mutex_lock(&mutex_tabla_huecos);
+        hueco_libre->base += seg->tamano;
+        pthread_mutex_unlock(&mutex_tabla_huecos);
     }
-    
+
     log_info(logger, "Fin de [COMPACTACION]");
-    
+
     //6° Avisar a KS que termino de compactar
     t_paquete* paquete_fin = crear_paquete(FIN_COMPACTACION);
     enviar_paquete(paquete_fin, socket_kernel_scheduler);
+
+    //7° Avisar que ya se compactó y puede haber memoria disponible para reintentar
+    enviar_solicitud_desuspension();
 
 }
 
@@ -389,8 +429,7 @@ void alocar_segmento(uint32_t pid, t_segmento* segmento){
         t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
         enviar_paquete(nuevo_paquete, socket_kernel_scheduler_notif);
         log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
-        
-        enviar_solicitud_desuspension();
+
         return;
         //TODO: ver que hacer
     }

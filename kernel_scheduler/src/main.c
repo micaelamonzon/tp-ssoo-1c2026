@@ -1,5 +1,8 @@
 #include "main.h"
 
+
+void finalizar_por_desconexion_km(void);
+
 // Kernel Scheduler es Cliente y Servidor a la vez
 int main(int argc, char* argv[]) {
 //chequea que esté el ➜ ~ ./bin/ [Archivo Configkernel_scheduler] [Path Proceso Inicial]
@@ -415,7 +418,7 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
     if (respuesta == NULL) {
         log_error(logger, "KM se desconectó durante INIT_PROC");
         liberar_paquete(respuesta);
-        ejecutar_BSOD();
+        finalizar_por_desconexion_km();
         return;
     }
 
@@ -429,6 +432,9 @@ void enviar_init_proc_a_memory(t_pcb* pcb, char* path) {
     liberar_paquete(respuesta);
 
     if (pid_confirmado != pcb->pid) {
+        // OJO: esto no es una desconexión de KM ni una corrupción de memoria,
+        // es una desincronización de protocolo entre KS y KM. Revisar aparte
+        // si corresponde seguir usando BSOD acá o un manejo propio.
         log_error(logger, "KM confirmó PID %d pero esperábamos %d",pid_confirmado, pcb->pid);
         ejecutar_BSOD();
         return;
@@ -554,7 +560,7 @@ void gestionar_mem_alloc(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento, uint32_t 
 
         if (respuesta == NULL) {
             log_error(logger, "KM se desconectó durante MEM_ALLOC");
-            ejecutar_BSOD();
+            finalizar_por_desconexion_km();
             return;
         }
 
@@ -619,14 +625,24 @@ void intentar_despachar_mem_alloc(void) {
         t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
         pthread_mutex_unlock(&mutex_socket_km);
 
-        if (respuesta != NULL && respuesta->codigo_operacion == OK) {
+        if (respuesta == NULL) {
+            log_error(logger, "KM se desconectó durante reintento de MEM_ALLOC pendiente");
+            // soltamos el mutex ANTES de disparar el shutdown: finalizar_procesos()
+            // también toma mutex_cola_mem_alloc_pendientes para drenar la cola,
+            // así que si lo tuviéramos tomado acá, sería auto-deadlock.
+            pthread_mutex_unlock(&mutex_cola_mem_alloc_pendientes);
+            finalizar_por_desconexion_km();
+            return;
+        }
+
+        if (respuesta->codigo_operacion == OK) {
             liberar_paquete(respuesta);
             list_remove(cola_mem_alloc_pendientes, i); // no incremento i
             p->pcb->estado = READY;
             agregar_a_ready(p->pcb);
             free(p);
         } else {
-            if (respuesta != NULL) liberar_paquete(respuesta);
+            liberar_paquete(respuesta);
             i++; // este no entró, probamos el siguiente
         }
     }
@@ -644,7 +660,12 @@ void gestionar_mem_free(t_pcb* pcb, t_cpu* cpu, uint32_t id_segmento) {
     t_paquete* respuesta = recibir_paquete(socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
 
-    if (respuesta != NULL) liberar_paquete(respuesta); 
+    if (respuesta == NULL) {
+        log_error(logger, "KM se desconectó durante MEM_FREE");
+        finalizar_por_desconexion_km();
+        return;
+    }
+    liberar_paquete(respuesta);
 
     despachar_proceso(pcb, cpu);
 
@@ -1013,6 +1034,11 @@ void* timer_suspension(void* arg) {
 
     usleep(suspension_timeout * 1000);
 
+    if (sistema_esta_finalizado()) {
+        pcb_release(pcb);
+        return NULL;
+    }
+
     pthread_mutex_lock(&mutex_cola_block);
     if (pcb->estado != BLOCK) {
         // la IO ya terminó (o consiguió el mutex) antes de que venciera el timeout: no hacemos nada
@@ -1027,7 +1053,12 @@ void* timer_suspension(void* arg) {
 
     log_info(logger, "(%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
 
-    solicitar_suspension_a_memoria(pcb); // KM mueve los segmentos del proceso a SWAP (bloqueante)
+    bool suspension_ok = solicitar_suspension_a_memoria(pcb); // KM mueve los segmentos del proceso a SWAP (bloqueante)
+
+    if (!suspension_ok || sistema_esta_finalizado()) {
+        pcb_release(pcb);
+        return NULL;
+    }
 
     pthread_mutex_lock(&mutex_cola_susp_block);
     list_add(cola_susp_block, pcb);
@@ -1127,7 +1158,7 @@ void intentar_desuspender_procesos() {
 
     if (km_desconectado_en_desuspension) {
         km_desconectado_en_desuspension = false;
-        ejecutar_BSOD();
+        finalizar_por_desconexion_km();
     }
 }
 
@@ -1143,7 +1174,7 @@ bool solicitar_suspension_a_memoria(t_pcb* pcb) {
 
     if (respuesta == NULL) {
         log_error(logger, "KM se desconectó durante SUSP_PROCESO");
-        ejecutar_BSOD();
+        finalizar_por_desconexion_km();
         return false;
     }
     bool ok = (respuesta->codigo_operacion == OK);
@@ -1162,7 +1193,7 @@ bool solicitar_desuspension_a_memoria(t_pcb* pcb) {
     pthread_mutex_unlock(&mutex_socket_km);
 
     if (respuesta == NULL) {
-        log_error(logger, "KM se desconectó durante DESUSP_PROCESO");
+        log_error(logger, "Kernel Memory se desconectó durante DESUSP_PROCESO");
         km_desconectado_en_desuspension = true;
         return false;
     }
@@ -1424,12 +1455,15 @@ void* escuchar_kernel_memory(void* arg) {
         t_paquete* paquete = recibir_paquete(socket_kernel_memory_notif);
 
         if (paquete == NULL) {
-            // socket cerró -> Kernel Memory se cayó -> eso también es un BSOD
+            // socket cerró -> Kernel Memory se cayó/se cerró (ej. Ctrl+C).
+            // Esto NO es un BSOD: el enunciado reserva ese motivo específicamente
+            // para cuando KM notifica MEM_CORRUPT (por desconexión de un Memory
+            // Stick). Acá simplemente perdimos la conexión con KM.
             log_error(logger, "Kernel Memory desconectado inesperadamente");
             pthread_mutex_lock(&mutex_sistema_finalizado);
             km_desconectado = true;
             pthread_mutex_unlock(&mutex_sistema_finalizado);
-            ejecutar_BSOD();
+            finalizar_por_desconexion_km();
             break;
         }
 
@@ -1559,7 +1593,19 @@ void gestionar_compactacion(t_cpu* cpu_solicitante) {
     t_paquete* fin = recibir_paquete(socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
 
-    if (fin != NULL) liberar_paquete(fin);
+    if (fin == NULL) {
+        log_error(logger, "KM se desconectó durante la compactación");
+        // liberamos a quienes estén esperando cond_compactacion para que no
+        // queden colgados, pero SIN marcar la compactación como terminada
+        // con éxito, ya que en verdad no sabemos si se completó.
+        pthread_mutex_lock(&mutex_compactacion);
+        compactacion_en_curso = false;
+        pthread_cond_broadcast(&cond_compactacion);
+        pthread_mutex_unlock(&mutex_compactacion);
+        finalizar_por_desconexion_km();
+        return;
+    }
+    liberar_paquete(fin);
 
     log_info(logger, "Fin de compactación");
 
@@ -1580,6 +1626,8 @@ void ejecutar_BSOD(){
     sistema_finalizado = true;
     pthread_mutex_unlock(&mutex_sistema_finalizado);
 
+    motivo_finalizacion_sistema = "BSOD";
+
     log_error(logger," BSOD - Finalizando todos los procesos");
     finalizar_procesos();
 
@@ -1589,23 +1637,39 @@ void ejecutar_BSOD(){
     exit(EXIT_FAILURE);
 }
 
+void finalizar_por_desconexion_km(){
+    pthread_mutex_lock(&mutex_sistema_finalizado);
+    if (sistema_finalizado) {
+        pthread_mutex_unlock(&mutex_sistema_finalizado);
+        return;
+    }
+    sistema_finalizado = true;
+    km_desconectado = true;
+    pthread_mutex_unlock(&mutex_sistema_finalizado);
+
+    motivo_finalizacion_sistema = "KM_DESCONECTADO";
+
+    log_error(logger," Se perdió la conexión con Kernel Memory - Finalizando todos los procesos");
+    finalizar_procesos();
+
+    desconectar_cpus();
+
+    log_error(logger," Kernel Scheduler finalizado por desconexión de Kernel Memory");
+    exit(EXIT_FAILURE);
+}
+
 void destruir_pcb(void* elemento) {
-    // ya no libera directo: suelta la referencia "de vida".
-    // si hay timers (suspension/quantum) todavía con el puntero,
-    // ellos tienen su propia referencia y el free real se pospone.
     pcb_release((t_pcb*)elemento);
 }
 
-// Un timer (u otro hilo asincrónico) llama esto ANTES de guardarse el
-// puntero al pcb para usarlo después de un usleep/sem_wait.
+
 void pcb_retain(t_pcb* pcb) {
     pthread_mutex_lock(&pcb->mutex_refs);
     pcb->refs++;
     pthread_mutex_unlock(&pcb->mutex_refs);
 }
 
-// Se llama cuando ese dueño ya no necesita más el puntero (timer terminó,
-// o el proceso fue destruido). El que deja el contador en 0 libera de verdad.
+
 void pcb_release(t_pcb* pcb) {
     pthread_mutex_lock(&pcb->mutex_refs);
     pcb->refs--;
@@ -1621,7 +1685,7 @@ void pcb_release(t_pcb* pcb) {
 
 void finalizar_pcb_bsod(void* elemento) {
         t_pcb* pcb = (t_pcb*)elemento;
-        log_info(logger, "(%d) finalizó su ejecución con motivo de BSOD", pcb->pid);
+        log_info(logger, "(%d) finalizó su ejecución con motivo de %s", pcb->pid, motivo_finalizacion_sistema);
         notificar_fin_proceso_a_km(pcb->pid); 
         pcb_release(pcb); // antes hacía free() directo, salteando el refcount
     }
@@ -1665,7 +1729,6 @@ void finalizar_procesos() {
 void desconectar_cpus(void){
     pthread_mutex_lock(&mutex_lista_cpus);
 
-    // recorro la lista 
     for(int i = 0; i < list_size(lista_cpus); i++){
         t_cpu* cpu = list_get(lista_cpus, i);
 
@@ -1685,7 +1748,10 @@ void desconectar_cpus(void){
             finalizar_pcb_bsod(pcb_en_curso);
         }
         close(cpu->socket);
+        cpu_release(cpu);
     }
+
+    list_destroy(lista_cpus);
     pthread_mutex_unlock(&mutex_lista_cpus);
 }
 
@@ -1943,7 +2009,13 @@ void* esperar_fin_io_stdin(void* arg) {
     t_paquete* ok = recibir_paquete(socket_kernel_memory); 
     pthread_mutex_unlock(&mutex_socket_km);
     free(contenido);
-    if (ok != NULL) liberar_paquete(ok); 
+
+    if (ok == NULL) {
+        log_error(logger, "KM se desconectó durante escritura de STDIN");
+        finalizar_por_desconexion_km();
+        return NULL;
+    }
+    liberar_paquete(ok);
 
     t_resultado_desbloqueo resultado = desbloquear_proceso(pcb);
     if (resultado == DESBLOQUEO_A_READY) {
@@ -1990,9 +2062,16 @@ void gestionar_io_stdout(t_pcb* pcb, t_cpu* cpu, uint32_t direccion, uint32_t ta
     t_paquete* respuesta_km = recibir_paquete(socket_kernel_memory);
     pthread_mutex_unlock(&mutex_socket_km);
 
+    if (respuesta_km == NULL) {
+        log_error(logger, "KM se desconectó durante lectura de STDOUT");
+        finalizar_por_desconexion_km();
+        return;
+    }
+
     void* contenido = malloc(tamanio);
     if(!respuesta_km->buffer){
         log_error(logger, "El buffer del paquete enviado por el Kernel Memory para STDOUT llegó vació");
+        free(contenido);
         liberar_paquete(respuesta_km);
         return;
     }

@@ -58,7 +58,7 @@ t_segmento* buscar_segmento_por_direccion(t_list* tabla_de_segmentos, uint32_t d
     bool tiene_direccion(void *segmento)
     {
         t_segmento * s = (t_segmento*)segmento;
-        return s->base >= direccion && (s->base + s->tamano -1) <= direccion;
+        return direccion >= s->base && direccion <= (s->base + s->tamano - 1);
     }
     
     t_segmento* segmento_encontrado = list_find(tabla_de_segmentos, tiene_direccion);
