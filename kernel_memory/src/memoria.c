@@ -313,6 +313,9 @@ void compactar(){
     t_paquete* paquete_fin = crear_paquete(FIN_COMPACTACION);
     enviar_paquete(paquete_fin, socket_kernel_scheduler);
 
+    //7° Avisar que ya se compactó y puede haber memoria disponible para reintentar
+    enviar_solicitud_desuspension();
+
 }
 
 bool memoria_esta_compactada(){
@@ -413,8 +416,7 @@ void alocar_segmento(uint32_t pid, t_segmento* segmento){
         t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
         enviar_paquete(nuevo_paquete, socket_kernel_scheduler_notif);
         log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
-        
-        enviar_solicitud_desuspension();
+
         return;
         //TODO: ver que hacer
     }

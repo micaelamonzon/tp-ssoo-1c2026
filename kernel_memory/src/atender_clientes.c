@@ -416,8 +416,7 @@ void *atender_scheduler(void *arg)
                 t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
                 enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
                 log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
-                
-                enviar_solicitud_desuspension();
+
                 break;
             }
 
@@ -455,6 +454,8 @@ void *atender_scheduler(void *arg)
             
             t_paquete* respuesta = crear_paquete(OK);
             enviar_paquete(respuesta, socket);
+
+            enviar_solicitud_desuspension();
 
             break;
         case COMPACTAR: {
@@ -527,6 +528,8 @@ void *atender_scheduler(void *arg)
                 pthread_mutex_lock(&mutex_lista_procesos);
                 list_remove_and_destroy_element(lista_procesos, indice, finalizar_proceso);
                 pthread_mutex_unlock(&mutex_lista_procesos);
+
+                enviar_solicitud_desuspension();
 
             break;
         default:{
