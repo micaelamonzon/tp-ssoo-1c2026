@@ -43,7 +43,7 @@ int sumar_tamanios_memoria(t_list* lista, pthread_mutex_t* mutex);
 // Desuspension de Procesos
 void restaurar_proceso(int pid);
 void restaurar_de_swap(uint32_t pid, t_segmento* segmento);
-void alocar_segmento(uint32_t pid, t_segmento* segmento);
+bool alocar_segmento(uint32_t pid, t_segmento* segmento);
 unsigned char* leer_bloque_swap(uint32_t nro_bloque);
 
 
