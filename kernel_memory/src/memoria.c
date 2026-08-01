@@ -410,11 +410,10 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
 
         liberar_bit_map(segmento->base, bloques_necesarios);
 
-        alocar_segmento(pid, segmento);
-
-        // Ahora 'contenido' apunta correctamente al inicio del bloque completo inicializado
-        escribir_en_memoria(segmento->base, contenido, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
-
+        if(alocar_segmento(pid, segmento)){
+            // Ahora 'contenido' apunta correctamente al inicio del bloque completo inicializado
+            escribir_en_memoria(segmento->base, contenido, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
+        }
         free(contenido);
     } else {
         log_debug(logger, "El segmento ya estaba en MEMORIA");
@@ -422,15 +421,14 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
 }
 
 
-void alocar_segmento(uint32_t pid, t_segmento* segmento){
+bool alocar_segmento(uint32_t pid, t_segmento* segmento){
     t_hueco* hueco_disponible = seleccionar_hueco(segmento->tamano);
 
     if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
         t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
-        enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+        enviar_paquete(nuevo_paquete, socket_kernel_scheduler_notif);
         log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
-
-        return;
+        return false;
         //TODO: ver que hacer
     }
 
@@ -443,7 +441,7 @@ void alocar_segmento(uint32_t pid, t_segmento* segmento){
     agregar_mapa_segmentos(pid, segmento->id, segmento->tamano, hueco_disponible->base);
 
     log_info(logger, "PID: %u - Segmento Restaurado %u - Tamaño: %u", pid, segmento->id, segmento->tamano);
-
+    return true;
 }
 
 unsigned char* leer_bloque_swap(uint32_t nro_bloque){
