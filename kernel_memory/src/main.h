@@ -8,7 +8,7 @@ t_log_level log_level;
 char* puerto_kernel_memory;
 char* ip_kernel_memory;
 uint instruction_delay;
-uint compaction_delay;
+
 
 
 void obtenerConfig();

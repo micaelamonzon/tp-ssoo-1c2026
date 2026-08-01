@@ -5,6 +5,7 @@
 uint16_t segment_max_size;
 char* allocation_strategy;
 char* script_basepath;
+uint compaction_delay;
 
 //Mutex
 pthread_mutex_t mutex_lista_cpus;
