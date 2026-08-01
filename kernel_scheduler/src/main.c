@@ -1390,6 +1390,16 @@ void destruir_mutex(void* elemento) {
 }
 
 
+// ---------------------------------------------------------------------
+// FIX: buscar_pcb_por_pid no buscaba en colas_ready_multinivel.
+// Por eso, cuando el owner de un mutex estaba en READY dentro de una
+// cola de prioridad (y no en la cola_ready simple), la función devolvía
+// NULL y el log "Cambio de prioridad" nunca se imprimía.
+//
+// Reemplazá tu función buscar_pcb_por_pid en kernel_scheduler/src/main.c
+// por esta versión completa.
+// ---------------------------------------------------------------------
+
 t_pcb* buscar_pcb_por_pid(uint32_t pid) {
     pthread_mutex_lock(&mutex_cola_ready);
     for (int i = 0; i < list_size(cola_ready); i++) {
@@ -1397,6 +1407,16 @@ t_pcb* buscar_pcb_por_pid(uint32_t pid) {
         if (pcb->pid == pid) {
             pthread_mutex_unlock(&mutex_cola_ready);
             return pcb;
+        }
+    }
+    // FIX: también hay que buscar en las colas multinivel (READY por prioridad)
+    for (int i = 0; i < cantidad_colas; i++) {
+        for (int j = 0; j < list_size(colas_ready_multinivel[i]); j++) {
+            t_pcb* pcb = list_get(colas_ready_multinivel[i], j);
+            if (pcb->pid == pid) {
+                pthread_mutex_unlock(&mutex_cola_ready);
+                return pcb;
+            }
         }
     }
     pthread_mutex_unlock(&mutex_cola_ready);
@@ -1441,7 +1461,6 @@ t_pcb* buscar_pcb_por_pid(uint32_t pid) {
         }
     }
     pthread_mutex_unlock(&mutex_cola_susp_block);
-
 
     return NULL;
 }
