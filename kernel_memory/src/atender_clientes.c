@@ -403,7 +403,7 @@ void *atender_scheduler(void *arg)
             log_debug(logger, "Hay un total de %d Memoria Libre.", total_memoria_disponible());
             if(tamano > total_memoria_disponible()){
                 t_paquete* nuevo_paquete = crear_paquete(MEMORIA_INSUFICIENTE);
-                enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+                enviar_paquete(nuevo_paquete, socket);
                 log_error(logger, "No hay memoria suficiente para crear segmento %u  del proceso %u", id, pid);
                 
                 break;
@@ -414,7 +414,7 @@ void *atender_scheduler(void *arg)
             t_hueco* hueco_disponible = seleccionar_hueco(tamano);
             if(!hueco_disponible){ // envia pedido de desalojo para compactar si no hay hueco
                 t_paquete* nuevo_paquete = crear_paquete(DESALOJAR_PROCESOS);
-                enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+                enviar_paquete(nuevo_paquete, socket);
                 log_info(logger, "Es necesario compactar, se envia pedido de desalojo de los procesos");
 
                 break;
@@ -429,7 +429,7 @@ void *atender_scheduler(void *arg)
             ocupar_hueco(hueco_disponible, tamano);
 
             t_paquete* nuevo_paquete = crear_paquete(OK);
-            enviar_paquete(nuevo_paquete, socket_kernel_scheduler);
+            enviar_paquete(nuevo_paquete, socket);
 
             log_info(logger, "PID: %u - Segmento Creado %u - Tamaño: %u", pid, id, tamano);
 
