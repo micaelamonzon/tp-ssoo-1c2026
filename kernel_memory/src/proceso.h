@@ -42,8 +42,8 @@ void restaurar_proceso(int pid);
 void actualizar_contexto(t_proceso_memoria* proceso, t_paquete* buffer);
 uint32_t tamano_buffer_tabla_segmentos(t_proceso_memoria* proceso);
 void enviar_escritura_swap(t_segmento* segmento);
-char* tomar_seccion_cadena(int inicio, int final, char* cadena);
-void escribir_bloque_swap(uint32_t nro_bloque, char* contenido, uint32_t tamano);
+unsigned char* tomar_seccion_cadena(int inicio, int final, unsigned char* cadena);
+void escribir_bloque_swap(uint32_t nro_bloque, void* contenido, uint32_t tamano);
 void enviar_solicitud_desuspension();
 
 #endif

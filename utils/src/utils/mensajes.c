@@ -99,7 +99,9 @@ void enviar_paquete(t_paquete* paquete, int socket) {
     
 
     send(socket, a_enviar, total, 0);
+
     free(a_enviar);
+    
     liberar_paquete(paquete);
 }
 

@@ -188,7 +188,9 @@ void crear_hueco(uint32_t base, uint32_t limite){
 
 void crear_hueco_proceso_suspendido(uint32_t pid){
     t_proceso_memoria* proceso = buscar_proceso(pid);
-    if (proceso == NULL) return; // defensivo, por si hay una condición de carrera
+    if (proceso == NULL) return; // Por si hay condición de carrera
+
+    pthread_mutex_lock(&proceso->mutex_proceso);
 
     t_list_iterator* iterador = list_iterator_create(proceso->tabla_de_segmentos);
     while (list_iterator_has_next(iterador)) {
@@ -196,6 +198,10 @@ void crear_hueco_proceso_suspendido(uint32_t pid){
         crear_hueco(aux->base, aux->base + aux->tamano - 1);
     }
     list_iterator_destroy(iterador); 
+
+    pthread_mutex_unlock(&proceso->mutex_proceso);
+
+    log_debug(logger, "Se crearon un huecos porque se suspende un proceso");
 }
 
 t_hueco* encontrar_hueco_libre_en_direccion(uint32_t direccion){
@@ -327,6 +333,8 @@ bool memoria_esta_compactada(){
 void restaurar_proceso(int pid){
     t_proceso_memoria* proceso_desusp = buscar_proceso(pid);
     if(proceso_desusp){
+        pthread_mutex_lock(&proceso_desusp->mutex_proceso);
+
         t_list_iterator* iterador = list_iterator_create(proceso_desusp->tabla_de_segmentos);
         while (list_iterator_has_next(iterador)){
             t_segmento* segmento = list_iterator_next(iterador);
@@ -334,6 +342,9 @@ void restaurar_proceso(int pid){
         }
 
         list_iterator_destroy(iterador);
+
+        pthread_mutex_unlock(&proceso_desusp->mutex_proceso);
+
         log_info(logger, "Se desuspendió el proceso correctamente"); 
     }
 
@@ -372,7 +383,7 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
 void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
     if(segmento->ubicacion == SWAP){
         // Reservamos el tamaño total del segmento
-        char* contenido = malloc(segmento->tamano);
+        void* contenido = malloc(segmento->tamano);
         if(!contenido) return;
 
         // Cuántos bloques voy a leer
@@ -382,7 +393,7 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
         }
 
         for(int i = 0 ; i < bloques_necesarios; i++){
-            char* contenido_aux = leer_bloque_swap(segmento->base + i); 
+            unsigned char* contenido_aux = leer_bloque_swap(segmento->base + i); 
             if(contenido_aux != NULL){
                 // Calculamos cuántos bytes copiar en este bloque (cuidado con el último bloque)
                 uint32_t bytes_a_copiar = tamano_bloque_swap;
@@ -405,6 +416,8 @@ void restaurar_de_swap(uint32_t pid, t_segmento* segmento){
         escribir_en_memoria(segmento->base, contenido, segmento->tamano, lista_data_memory_sticks, &mutex_lista_memory_sticks);
 
         free(contenido);
+    } else {
+        log_debug(logger, "El segmento ya estaba en MEMORIA");
     }
 }
 
@@ -433,22 +446,32 @@ void alocar_segmento(uint32_t pid, t_segmento* segmento){
 
 }
 
-char* leer_bloque_swap(uint32_t nro_bloque){
+unsigned char* leer_bloque_swap(uint32_t nro_bloque){
+
     pthread_mutex_lock(&mutex_socket_swap);
+
     t_paquete* a_enviar = crear_paquete(LEER_SWAP);
+
     a_enviar->buffer= crear_buffer(sizeof(uint32_t)); // Nro bloque
+
     anadir_a_buffer(a_enviar->buffer, &nro_bloque,sizeof(uint32_t));
+
     enviar_paquete(a_enviar, socket_swap);
 
-    char* contenido; 
-    uint32_t nuevo_nro_bloque;
+    unsigned char* contenido; 
+    uint32_t bloque_confirmacion;
     t_paquete* lectura = recibir_paquete(socket_swap);
+
     pthread_mutex_unlock(&mutex_socket_swap);
+
     if(lectura->codigo_operacion == RESP_LEER_SWAP){
-        leer_buffer(lectura->buffer, &nuevo_nro_bloque, sizeof(uint32_t));
-        contenido = leer_buffer_string(lectura->buffer);
+        leer_buffer(lectura->buffer, &bloque_confirmacion, sizeof(uint32_t));
+        contenido = (unsigned char*) leer_buffer_string(lectura->buffer);
+
+        liberar_paquete(lectura);
     } else { 
         log_error(logger, "Hubo un Error en la lectura del SWAP");
+        liberar_paquete(lectura);
         return NULL;
     }
     

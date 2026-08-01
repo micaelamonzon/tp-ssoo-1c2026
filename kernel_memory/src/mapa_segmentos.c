@@ -69,10 +69,12 @@ void eliminar_mapa_segmentos(uint32_t base){
 }
 
 void eliminar_mapa_segmentos_proceso(uint32_t pid){
+
+    pthread_mutex_lock(&mutex_mapa_segmentos);
+    
     t_list_iterator* iterador = list_iterator_create(lista_mapa_segmento);
     t_mapa_segmento *seg=NULL;
 
-    pthread_mutex_lock(&mutex_mapa_segmentos);
     while(list_iterator_has_next(iterador)){
         seg = list_iterator_next(iterador);
         if (seg->pid ==pid){
@@ -80,9 +82,10 @@ void eliminar_mapa_segmentos_proceso(uint32_t pid){
             free(seg);
         }
     }
-    pthread_mutex_unlock(&mutex_mapa_segmentos);
 
     list_iterator_destroy(iterador);
+
+    pthread_mutex_unlock(&mutex_mapa_segmentos);
 }
 
 int buscar_pid_mapa_segmento(uint32_t base){

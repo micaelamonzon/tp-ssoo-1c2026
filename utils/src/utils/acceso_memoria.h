@@ -43,7 +43,7 @@ t_data_memory_stick* obtener_memory_stick(uint32_t, t_list*);
 t_list* obtener_memory_sticks_segmento(uint32_t, uint32_t, t_list*, pthread_mutex_t*);
 
 //Acceso a la memoria distribuida en los Memory Sticks
-void* leer_de_memoria(uint32_t, uint32_t, t_list*, pthread_mutex_t*);
+void* leer_de_memoria(uint32_t dir_fisica, uint32_t tamano, t_list* lista, pthread_mutex_t* mutex_lista);
 bool escribir_en_memoria(uint32_t, void*, uint32_t, t_list*, pthread_mutex_t*);
 
 #endif

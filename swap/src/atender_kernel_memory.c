@@ -19,8 +19,7 @@ void* atender_kernel_memory(void* args){
         } else {
 
             uint32_t nro_bloque;
-            uint32_t tamano_contenido;
-            char* contenido;
+            void* contenido;
             t_paquete* a_enviar;
 
             switch (paquete->codigo_operacion)
@@ -33,19 +32,22 @@ void* atender_kernel_memory(void* args){
                 
                 if(contenido){
                     a_enviar = crear_paquete(RESP_LEER_SWAP);
-                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)*2
-                                                    + tamano_contenido); 
+                    a_enviar->buffer = crear_buffer(sizeof(uint32_t)*2  //Nro de Bloque + Tamaño Contenido + Contenido
+                                                    + file_block_size); 
                     anadir_a_buffer(a_enviar->buffer, &nro_bloque , sizeof(uint32_t));
                     anadir_a_buffer(a_enviar->buffer, &file_block_size , sizeof(uint32_t));
                     anadir_a_buffer(a_enviar->buffer, contenido, file_block_size);
 
                 }else {
+
                     a_enviar = crear_paquete(ERROR_LEER_SWAP);
                     
                 }
 
                 enviar_paquete(a_enviar, socket_kernel_memory);
+
                 free(contenido);
+
                 break;
 
             case ESCRIBIR_SWAP:
@@ -61,11 +63,12 @@ void* atender_kernel_memory(void* args){
                             
                 if(escribir_archivo(nro_bloque, contenido, longitud)) {
                     a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_OK);
-                    a_enviar->buffer = crear_buffer(sizeof(uint32_t));
-                    anadir_a_buffer(a_enviar-> buffer, &nro_bloque, sizeof(uint32_t));
                 } else { 
                     a_enviar = crear_paquete(RESP_ESCRIBIR_SWAP_ERROR);
                 }
+                
+                a_enviar->buffer = crear_buffer(sizeof(uint32_t));
+                anadir_a_buffer(a_enviar-> buffer, &nro_bloque, sizeof(uint32_t));
 
                 enviar_paquete(a_enviar, socket_kernel_memory);     
                 free(contenido); 

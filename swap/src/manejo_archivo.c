@@ -47,8 +47,9 @@ void iniciar_archivo(){
 */
 
 void* leer_archivo(int nro_bloque) {
-    // 1. Usar calloc asegura que todos los bytes del bloque empiecen inicializados en 0x00
+    
     void* contenido = calloc(1, file_block_size);
+    
     if (contenido == NULL) {
         log_error(logger, "Error al asignar memoria para leer el bloque");
         return NULL;
@@ -56,7 +57,7 @@ void* leer_archivo(int nro_bloque) {
 
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
-    size_t bytes_leidos = fread(contenido, 1, file_block_size, archivo);
+    size_t bytes_leidos = fread(contenido, file_block_size, 1, archivo);
 
     // Si fread retorna 0 y hubo un error real de lectura o Fin de Archivo
     if (bytes_leidos == 0 && ferror(archivo)) {
@@ -70,10 +71,10 @@ void* leer_archivo(int nro_bloque) {
 }
 
 // La longitud es necesaria para chequear que le escritura haya sido exitosa
-int escribir_archivo(int nro_bloque, char* contenido, uint32_t longitud){
+int escribir_archivo(int nro_bloque, void* contenido, uint32_t longitud){
     fseek(archivo, nro_bloque * file_block_size, SEEK_SET);
 
-    if (fwrite(contenido, file_block_size, 1 , archivo)>longitud){
+    if (fwrite(contenido, file_block_size, 1 , archivo) < 1){
         log_error(logger, "Hubo un error al escribir el archivo");
         return 0;
     } 
