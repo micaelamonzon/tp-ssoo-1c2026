@@ -54,6 +54,8 @@ void *identificar_clientes(void *args)
             leer_buffer(paquete->buffer, &tamano_bloque_swap, sizeof(uint32_t));
             leer_buffer(paquete->buffer, &cantidad_bloques_swap, sizeof(uint32_t));
 
+            log_info(logger, "SWAP Conectado con %d bloques de Tamaño %d - FD del socket: %d", socket_swap, cantidad_bloques_swap, tamano_bloque_swap);
+
             //TODO: inicializar estructuras de manejo de swap
             inicializar_manejo_swap(cantidad_bloques_swap);
 
@@ -485,7 +487,7 @@ void *atender_scheduler(void *arg)
             paquete_stdout->buffer = crear_buffer(tamano_contenido);
             anadir_a_buffer(paquete_stdout->buffer, contenido, tamano_contenido);
 
-            enviar_paquete(paquete_stdout, socket_kernel_scheduler);
+            enviar_paquete(paquete_stdout, socket);
             free(contenido);
             break;
         }

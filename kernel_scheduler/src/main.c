@@ -220,7 +220,7 @@ void atender_cpu(int socket, int32_t id_cpu) {
 
                 pcb->estado = READY;
                 log_info(logger, " (%d) Pasa del estado EXEC al estado READY", pcb->pid);
-                 // si hay una compactación esperando confirmaciones, avisamos que esta CPU ya desalojó.
+                // si hay una compactación esperando confirmaciones, avisamos que esta CPU ya desalojó.
                 pthread_mutex_lock(&mutex_desalojo_confirmado);
                 if (compactacion_en_curso) {
                     if (strcmp(algoritmo_planificacion, "CMN") == 0) {
