@@ -14,7 +14,8 @@ El sistema planifica y ejecuta **Procesos simulados** sobre una arquitectura dis
 - **Memory Stick** (múltiples instancias): simula los chips de memoria física, atendiendo lecturas y escrituras.
 - **IO** (STDIN, STDOUT, SLEEP): simula las operaciones de entrada/salida del sistema.
 - **SWAP**: persiste en disco los segmentos de los procesos suspendidos, dividido en bloques de tamaño configurable.
-Fue responsabilidad propia el desarrollo de los módulos **Kernel Scheduler** e **IO**; el módulo **Kernel Memory** estuvo a cargo de una compañera de equipo (Lara), con integración conjunta del resto.
+
+Fue responsabilidad propia el desarrollo de los módulos **Kernel Scheduler** e **IO**.
  
 ## Características técnicas destacadas
  
